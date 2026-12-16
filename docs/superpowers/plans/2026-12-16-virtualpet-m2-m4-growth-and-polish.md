@@ -79,15 +79,15 @@ AGENTS.md / .qoder/rules/00 / 20  [改] 状态与模块摘要回填
 - [x] 本计划文档
 
 ### 阶段 1：Domain 扩展（M2 + M3）
-- [ ] `GameStateModels.swift` + `GameState.swift` 新字段与解码默认
-- [ ] 目录：ItemCatalog（药品）、JobCatalog、CourseCatalog、LeagueCatalog、AdventureCatalog、HomeCatalog、TaskCatalog、AchievementCatalog（含称号、CodexSection）
-- [ ] `RandomSource`、`GameEvents`
-- [ ] `GameRules+Progress`（evaluateProgress / refreshDaily / 回忆录 / 建档 / 生蛋）
-- [ ] `GameRules+Time`（事件驱动分段、健康、家园加成、活动完成结算）
-- [ ] `GameRules+Actions`（M2 追加 + 吃药 / 医院 / 求助）
-- [ ] `GameRules+Activities`（打工 / 学习 / 联赛 / 冒险 / 家园 / 任务）
-- [ ] `SaveRepository.clear()`、`GameStore` 扩展（toasts、事件、新意图、resetSave）
-- [ ] 更新 M1 测试签名；新增 M2/M3 单元测试；编译 + 单测通过
+- [x] `GameStateModels.swift` + `GameState.swift` 新字段与解码默认
+- [x] 目录：ItemCatalog（药品）、JobCatalog、CourseCatalog、LeagueCatalog、AdventureCatalog、HomeCatalog、TaskCatalog、AchievementCatalog（含称号、CodexSection）
+- [x] `RandomSource`、`GameEvents`
+- [x] `GameRules+Progress`（evaluateProgress / refreshDaily / 回忆录 / 建档 / 生蛋）
+- [x] `GameRules+Time`（事件驱动分段、健康、家园加成、活动完成结算）
+- [x] `GameRules+Actions`（M2 追加 + 吃药 / 医院 / 求助）
+- [x] `GameRules+Activities`（打工 / 学习 / 联赛 / 冒险 / 家园 / 任务）
+- [x] `SaveRepository.clear()`、`GameStore` 扩展（toasts、事件、新意图、resetSave）
+- [x] 更新 M1 测试签名；新增 M2/M3 单元测试；编译 + 单测通过
 
 ### 阶段 2：M2 UI
 - [ ] RootView 5 Tab（宠物/成长/商店/任务/档案）+ Toast 浮层
