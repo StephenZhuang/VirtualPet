@@ -1,0 +1,72 @@
+import SwiftUI
+
+struct GenerationNamingView: View {
+    let store: GameStore
+    let previousName: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var errorText: String?
+    @State private var isHatching = false
+
+    private var trimmedName: String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var body: some View {
+        VStack(spacing: 24) {
+            if isHatching {
+                Spacer()
+                EggHatchAnimation()
+                Spacer()
+            } else {
+                HStack {
+                    Button("取消") { dismiss() }
+                        .frame(minWidth: 44, minHeight: 44)
+                    Spacer()
+                }
+                Spacer()
+                Ellipse()
+                    .fill(Color(red: 0.96, green: 0.93, blue: 0.82))
+                    .frame(width: 120, height: 150)
+                    .overlay(Ellipse().stroke(Color.brown.opacity(0.25), lineWidth: 2))
+                TextField("给新一代取名", text: $name)
+                    .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 280)
+                    .submitLabel(.done)
+                if let errorText {
+                    Text(errorText)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+                Button("确认") { confirm() }
+                    .buttonStyle(.borderedProminent)
+                    .frame(minHeight: 44)
+                    .disabled(trimmedName.isEmpty)
+                Spacer()
+            }
+        }
+        .padding()
+    }
+
+    private func confirm() {
+        guard let valid = GameRules.validateGenerationName(name, previousName: previousName) else {
+            errorText = "名字不能为空或与上一代相同"
+            return
+        }
+        errorText = nil
+        isHatching = true
+        Task {
+            try? await Task.sleep(for: .seconds(1.2))
+            if store.breedNextGeneration(name: valid) {
+                dismiss()
+            } else {
+                isHatching = false
+            }
+        }
+    }
+}
+
+#Preview {
+    GenerationNamingView(store: .preview(), previousName: "小龟")
+}

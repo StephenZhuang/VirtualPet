@@ -43,7 +43,7 @@ struct OnboardingView: View {
     }
 }
 
-private struct EggHatchAnimation: View {
+struct EggHatchAnimation: View {
     @State private var wobble = false
 
     var body: some View {
