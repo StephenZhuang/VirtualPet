@@ -41,7 +41,11 @@
 | 文件（art/scenes/） | 内容 | App imageset | 源图（vibe_images/） | 状态 |
 |---------------------|------|--------------|----------------------|------|
 | `home_lv1_v1.png` | 纸箱小窝 Lv1 场景（无乌龟主体） | `home_lv1_cardboard` | `home_lv1_cardboard_scene_1797419662025_d23e4e28.png` | 已确认并入库（v1） |
+| `home_lv2_v1.png` | 落叶小屋 Lv2 场景（无乌龟主体） | `home_lv2_leaves` | `home_lv2_leaves_scene_1797421750679_8a69d2f4.png` | 已入库（v1，待人工验收） |
+| `home_lv3_v1.png` | 贝壳小筑 Lv3 场景（无乌龟主体） | `home_lv3_shells` | `home_lv3_shells_scene_1797421783916_7b904e32.png` | 已入库（v1，待人工验收） |
+| `home_lv4_v1.png` | 珊瑚别墅 Lv4 场景（无乌龟主体） | `home_lv4_coral` | `home_lv4_coral_scene_1797421799487_1590a81c.png` | 已入库（v1，待人工验收） |
+| `home_lv5_v1.png` | 海洋宫殿 Lv5 场景（无乌龟主体） | `home_lv5_palace` | `home_lv5_palace_scene_1797421824067_8f3bd763.png` | 已入库（v1，待人工验收） |
 
 ## 接入 App
 
-已导入 `Assets.xcassets`：24 个序列帧 imageset（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）与 1 个场景 imageset（`home_lv1_cardboard`），共 25 个。App 采用版本：序列帧 v1、Lv1 场景图 v1。
+已导入 `Assets.xcassets`：24 个序列帧 imageset（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）与 5 个场景 imageset（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`），共 29 个。App 采用版本：序列帧 v1、Lv1 场景图 v1；Lv2–Lv5 场景图 v1（待人工验收）。
