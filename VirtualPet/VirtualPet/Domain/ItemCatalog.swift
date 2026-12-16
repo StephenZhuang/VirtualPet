@@ -1,7 +1,7 @@
 import Foundation
 
 nonisolated enum ItemKind: String, Codable, Equatable {
-    case food, cleaner, toy
+    case food, cleaner, toy, medicine
 }
 
 nonisolated struct ConsumableItem: Identifiable, Equatable {
@@ -13,8 +13,11 @@ nonisolated struct ConsumableItem: Identifiable, Equatable {
     var satiety: Double = 0
     var cleanliness: Double = 0
     var mood: Double = 0
+    /// 非数值类道具的固定效果文案（如药品）；为空时按数值效果拼接
+    var effectNote: String = ""
 
     var effectText: String {
+        if !effectNote.isEmpty { return effectNote }
         var parts: [String] = []
         if satiety > 0 { parts.append("饱食 +\(Int(satiety))") }
         if cleanliness > 0 { parts.append("清洁 +\(Int(cleanliness))") }
@@ -65,7 +68,29 @@ nonisolated enum ItemCatalog {
         .init(id: "starlight_projector", name: "星空投影灯", price: 100, categoryName: "氛围", symbolName: "sparkles")
     ]
 
-    static let allConsumables: [ConsumableItem] = foods + cleaners + toys
+    static let medicines: [ConsumableItem] = [
+        .init(
+            id: "cold_medicine",
+            name: "感冒药",
+            price: 20,
+            kind: .medicine,
+            categoryName: "药品",
+            effectNote: "治愈生病，健康恢复到 60（仅生病时可用）"
+        )
+    ]
+
+    /// 医疗常量：药品与宠物医院的治疗后健康值
+    static let coldMedicineID = "cold_medicine"
+    static let medicineHealth = 60.0
+    static let hospitalName = "宠物医院"
+    static let hospitalFee = 30
+    static let hospitalHealth = 80.0
+    static let hospitalDetail = "立即治愈生病，健康恢复到 80（仅生病时可用）"
+    /// 求助兜底：贝壳低于该值时可免费求助一次
+    static let aidCurrencyThreshold = 20
+    static let aidHealth = 60.0
+
+    static let allConsumables: [ConsumableItem] = foods + cleaners + toys + medicines
 
     static func consumable(id: String) -> ConsumableItem? {
         allConsumables.first { $0.id == id }

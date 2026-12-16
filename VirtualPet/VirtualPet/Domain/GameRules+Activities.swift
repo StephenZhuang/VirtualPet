@@ -1,0 +1,188 @@
+import Foundation
+
+// MARK: - 打工 / 学习 / 冒险（活动状态机入口）
+
+extension GameRules {
+    // MARK: 打工
+
+    static func canStartJob(_ state: GameState, id: String) -> Bool {
+        guard state.activity == .idle, !isSick(state), let job = JobCatalog.job(id: id) else { return false }
+        return job.requirementMet(by: state) && state.stats.energy >= job.costEnergy
+    }
+
+    static func startJob(
+        _ state: inout GameState,
+        id: String,
+        at now: Date,
+        calendar: Calendar = .current,
+        log: GameEventLog? = nil
+    ) -> GameRuleError? {
+        guard state.activity == .idle else { return .notIdle }
+        guard !isSick(state) else { return .conditionNotMet }
+        guard let job = JobCatalog.job(id: id) else { return .unknownItem }
+        guard job.requirementMet(by: state) else { return .requirementNotMet }
+        guard state.stats.energy >= job.costEnergy else { return .insufficientEnergy }
+        state.activity = .working
+        state.activityID = id
+        state.activityEndAt = now.addingTimeInterval(job.duration)
+        return nil
+    }
+
+    // MARK: 学习
+
+    static func courseAlreadyCompleted(_ course: CourseDefinition, state: GameState) -> Bool {
+        guard !course.repeatable else { return false }
+        if state.completedCourses.contains(course.id) { return true }
+        if let award = course.educationAward, state.education >= award { return true }
+        return false
+    }
+
+    static func courseAttributeMaxed(_ course: CourseDefinition, state: GameState) -> Bool {
+        guard let attribute = course.capAttribute else { return false }
+        return attribute.value(in: state.attributes) >= 100
+    }
+
+    static func canStartCourse(_ state: GameState, id: String) -> Bool {
+        guard state.activity == .idle, !isSick(state), let course = CourseCatalog.course(id: id) else { return false }
+        guard course.requirementMet(by: state) else { return false }
+        guard !courseAlreadyCompleted(course, state: state) else { return false }
+        guard !courseAttributeMaxed(course, state: state) else { return false }
+        return state.currency >= course.tuition
+    }
+
+    static func startCourse(
+        _ state: inout GameState,
+        id: String,
+        at now: Date,
+        calendar: Calendar = .current,
+        log: GameEventLog? = nil
+    ) -> GameRuleError? {
+        guard state.activity == .idle else { return .notIdle }
+        guard !isSick(state) else { return .conditionNotMet }
+        guard let course = CourseCatalog.course(id: id) else { return .unknownItem }
+        guard course.requirementMet(by: state) else { return .requirementNotMet }
+        guard !courseAlreadyCompleted(course, state: state) else { return .alreadyCompleted }
+        guard !courseAttributeMaxed(course, state: state) else { return .attributeMaxed }
+        guard state.currency >= course.tuition else { return .insufficientShells }
+        state.currency -= course.tuition
+        state.activity = .studying
+        state.activityID = id
+        state.activityEndAt = now.addingTimeInterval(course.duration)
+        return nil
+    }
+
+    // MARK: 冒险
+
+    static func canStartAdventure(_ state: GameState, id: String) -> Bool {
+        guard state.activity == .idle, !isSick(state), let location = AdventureCatalog.location(id: id) else {
+            return false
+        }
+        return location.requirementMet(by: state) && state.stats.energy >= location.costEnergy
+    }
+
+    static func startAdventure(
+        _ state: inout GameState,
+        id: String,
+        at now: Date,
+        calendar: Calendar = .current,
+        log: GameEventLog? = nil
+    ) -> GameRuleError? {
+        guard state.activity == .idle else { return .notIdle }
+        guard !isSick(state) else { return .conditionNotMet }
+        guard let location = AdventureCatalog.location(id: id) else { return .unknownItem }
+        guard location.requirementMet(by: state) else { return .requirementNotMet }
+        guard state.stats.energy >= location.costEnergy else { return .insufficientEnergy }
+        state.activity = .adventuring
+        state.activityID = id
+        state.activityEndAt = now.addingTimeInterval(location.duration)
+        return nil
+    }
+
+    // MARK: 联赛
+
+    static func canChallengeLeague(_ state: GameState, event: LeagueEvent) -> Bool {
+        guard state.activity == .idle, !isSick(state) else { return false }
+        guard let tier = LeagueCatalog.nextTier(for: event, medals: state.codex.medals) else { return false }
+        return event.attribute.value(in: state.attributes) >= tier.threshold
+    }
+
+    static func challengeLeague(
+        _ state: inout GameState,
+        event: LeagueEvent,
+        at now: Date,
+        calendar: Calendar = .current,
+        log: GameEventLog? = nil
+    ) -> GameRuleError? {
+        guard state.activity == .idle else { return .notIdle }
+        guard !isSick(state) else { return .conditionNotMet }
+        guard let tier = LeagueCatalog.nextTier(for: event, medals: state.codex.medals) else {
+            return .conditionNotMet
+        }
+        guard event.attribute.value(in: state.attributes) >= tier.threshold else { return .requirementNotMet }
+        state.codex.medals.append(LeagueCatalog.medalID(event: event, tier: tier))
+        state.currency += tier.rewardShells
+        state.growthXp += tier.rewardGrowth
+        recordMemoir(&state, id: "league_\(event.rawValue)_\(tier.rawValue)", at: now)
+        evaluateProgress(&state, at: now, calendar: calendar, log: log)
+        return nil
+    }
+}
+
+// MARK: - 家园 / 日常任务 / 称号
+
+extension GameRules {
+    static func canUpgradeHome(_ state: GameState) -> Bool {
+        guard let next = HomeCatalog.next(after: state.homeLevel) else { return false }
+        return state.currency >= next.upgradeCost
+    }
+
+    static func upgradeHome(
+        _ state: inout GameState,
+        at now: Date,
+        calendar: Calendar = .current,
+        log: GameEventLog? = nil
+    ) -> GameRuleError? {
+        guard let next = HomeCatalog.next(after: state.homeLevel) else { return .maxLevel }
+        guard state.currency >= next.upgradeCost else { return .insufficientShells }
+        state.currency -= next.upgradeCost
+        state.homeLevel = next.level
+        recordMemoir(&state, id: "home_lv\(next.level)", at: now)
+        evaluateProgress(&state, at: now, calendar: calendar, log: log)
+        return nil
+    }
+
+    static func canClaimDailyTask(_ state: GameState, id: String) -> Bool {
+        guard let task = TaskCatalog.dailyTask(id: id) else { return false }
+        let progress = state.daily.taskProgress[id] ?? 0
+        return progress >= task.target && !state.daily.taskClaimed.contains(id)
+    }
+
+    static func claimDailyTask(
+        _ state: inout GameState,
+        id: String,
+        at now: Date,
+        calendar: Calendar = .current,
+        log: GameEventLog? = nil
+    ) -> GameRuleError? {
+        refreshDailyIfNeeded(&state, at: now, calendar: calendar)
+        guard let task = TaskCatalog.dailyTask(id: id) else { return .unknownItem }
+        guard !state.daily.taskClaimed.contains(id) else { return .alreadyClaimed }
+        guard (state.daily.taskProgress[id] ?? 0) >= task.target else { return .taskNotComplete }
+        state.daily.taskClaimed.append(id)
+        state.currency += task.rewardShells
+        state.growthXp += task.rewardGrowth
+        // .dailyTaskClaimed 事件由 recordProgressEvents 对比前后状态生成
+        evaluateProgress(&state, at: now, calendar: calendar, log: log)
+        return nil
+    }
+
+    static func equipTitle(_ state: inout GameState, id: String?) -> GameRuleError? {
+        guard let id else {
+            state.equippedTitle = nil
+            return nil
+        }
+        guard state.unlockedTitles.contains(id) else { return .titleLocked }
+        state.equippedTitle = id
+        return nil
+    }
+}

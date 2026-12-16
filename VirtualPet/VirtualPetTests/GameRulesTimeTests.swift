@@ -2,17 +2,20 @@ import XCTest
 @testable import VirtualPet
 
 final class GameRulesTimeTests: XCTestCase {
+    private let start = Date(timeIntervalSince1970: 1_800_000_000)
+
     private func makeState() -> GameState {
-        GameState(createdAt: Date(timeIntervalSince1970: 1_800_000_000), petName: "小龟")
+        GameState(createdAt: start, petName: "小龟")
     }
 
     func testAwakeDecayOneHour() {
         var state = makeState()
-        GameRules.advance(&state, by: 3600, floor: 0)
+        GameRules.advance(&state, by: 3600, floor: 0, startingAt: start)
         XCTAssertEqual(state.stats.satiety, 76, accuracy: 0.0001)
         XCTAssertEqual(state.stats.cleanliness, 77, accuracy: 0.0001)
         XCTAssertEqual(state.stats.mood, 77, accuracy: 0.0001)
         XCTAssertEqual(state.stats.energy, 76, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.health, 100, accuracy: 0.0001)
     }
 
     func testLowSatietyAndCleanlinessAddMoodPenalty() {
@@ -20,11 +23,12 @@ final class GameRulesTimeTests: XCTestCase {
         state.stats.satiety = 18
         state.stats.cleanliness = 12
         state.stats.mood = 80
-        GameRules.advance(&state, by: 3600, floor: 0)
+        GameRules.advance(&state, by: 3600, floor: 0, startingAt: start)
         XCTAssertEqual(state.stats.satiety, 14, accuracy: 0.0001)
         XCTAssertEqual(state.stats.cleanliness, 9, accuracy: 0.0001)
         XCTAssertEqual(state.stats.mood, 73, accuracy: 0.0001)
         XCTAssertEqual(state.stats.energy, 76, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.health, 96, accuracy: 0.0001)
     }
 
     func testOfflineFloorOnlyStopsDecayAndNeverRaisesStats() {
@@ -33,7 +37,7 @@ final class GameRulesTimeTests: XCTestCase {
         state.stats.cleanliness = 12
         state.stats.mood = 80
         state.stats.energy = 80
-        GameRules.advance(&state, by: 3600, floor: 10)
+        GameRules.advance(&state, by: 3600, floor: 10, startingAt: start)
         XCTAssertEqual(state.stats.satiety, 5, accuracy: 0.0001)
         XCTAssertEqual(state.stats.cleanliness, 10, accuracy: 0.0001)
         XCTAssertEqual(state.stats.mood, 73, accuracy: 0.0001)
@@ -48,7 +52,7 @@ final class GameRulesTimeTests: XCTestCase {
         state.stats.cleanliness = 80
         state.stats.mood = 80
         state.growthXp = 0
-        GameRules.advance(&state, by: 7200, floor: 0)
+        GameRules.advance(&state, by: 7200, floor: 0, startingAt: start)
         XCTAssertEqual(state.activity, .idle)
         XCTAssertEqual(state.growthXp, 3)
         XCTAssertEqual(state.stats.energy, 94, accuracy: 0.0001)
@@ -58,14 +62,14 @@ final class GameRulesTimeTests: XCTestCase {
     }
 
     func testOfflineIntervalCapsAtSevenDaysAndHandlesRollback() {
-        let start = Date(timeIntervalSince1970: 1_800_000_000)
         XCTAssertEqual(GameRules.offlineInterval(from: start, to: start.addingTimeInterval(3600)), 3600)
-        XCTAssertEqual(GameRules.offlineInterval(from: start, to: start.addingTimeInterval(8 * 86400)), 7 * 86400)
+        XCTAssertEqual(
+            GameRules.offlineInterval(from: start, to: start.addingTimeInterval(8 * 86400)), 7 * 86400
+        )
         XCTAssertEqual(GameRules.offlineInterval(from: start, to: start.addingTimeInterval(-60)), 0)
     }
 
     func testSettleOfflineAppliesFloorAndResetsTimestamp() {
-        let start = Date(timeIntervalSince1970: 1_800_000_000)
         var state = GameState(createdAt: start, petName: "小龟")
         state.lastUpdatedAt = start
         state.stats.satiety = 12
@@ -77,19 +81,17 @@ final class GameRulesTimeTests: XCTestCase {
     }
 
     func testSettleOfflineOnClockRollbackDoesNotDecay() {
-        let start = Date(timeIntervalSince1970: 1_800_000_000)
         var state = GameState(createdAt: start, petName: "小龟")
         state.lastUpdatedAt = start.addingTimeInterval(3600)
-        let earlier = start
-        GameRules.settleOffline(&state, at: earlier)
+        GameRules.settleOffline(&state, at: start)
         XCTAssertEqual(state.stats, PetStats())
-        XCTAssertEqual(state.lastUpdatedAt, earlier)
+        XCTAssertEqual(state.lastUpdatedAt, start)
     }
 
     func testOfflineAfterBriefOnlineReachesAllOfflineFloors() {
         var state = makeState()
-        GameRules.advance(&state, by: 10, floor: 0)
-        GameRules.advance(&state, by: 24 * 3600, floor: 10)
+        GameRules.advance(&state, by: 10, floor: 0, startingAt: start)
+        GameRules.advance(&state, by: 24 * 3600, floor: 10, startingAt: start)
         XCTAssertEqual(state.stats.satiety, 10, accuracy: 0.000001)
         XCTAssertEqual(state.stats.cleanliness, 10, accuracy: 0.000001)
         XCTAssertEqual(state.stats.mood, 10, accuracy: 0.000001)
@@ -98,9 +100,9 @@ final class GameRulesTimeTests: XCTestCase {
 
     func testRepeatedOfflineSettlementsKeepFloorsWithoutFreezingAtThreshold() {
         var state = makeState()
-        GameRules.advance(&state, by: 10, floor: 0)
-        GameRules.advance(&state, by: 24 * 3600, floor: 10)
-        GameRules.advance(&state, by: 12 * 3600, floor: 10)
+        GameRules.advance(&state, by: 10, floor: 0, startingAt: start)
+        GameRules.advance(&state, by: 24 * 3600, floor: 10, startingAt: start)
+        GameRules.advance(&state, by: 12 * 3600, floor: 10, startingAt: start)
         XCTAssertEqual(state.stats.satiety, 10, accuracy: 0.000001)
         XCTAssertEqual(state.stats.cleanliness, 10, accuracy: 0.000001)
         XCTAssertEqual(state.stats.mood, 10, accuracy: 0.000001)
@@ -113,7 +115,7 @@ final class GameRulesTimeTests: XCTestCase {
         state.stats.cleanliness = 80
         state.stats.mood = 80
         state.stats.energy = 80
-        GameRules.advance(&state, by: 2 * 3600, floor: 0)
+        GameRules.advance(&state, by: 2 * 3600, floor: 0, startingAt: start)
         XCTAssertEqual(state.stats.satiety, 16, accuracy: 0.0001)
         XCTAssertEqual(state.stats.cleanliness, 74, accuracy: 0.0001)
         XCTAssertEqual(state.stats.mood, 72, accuracy: 0.0001)
@@ -126,27 +128,31 @@ final class GameRulesTimeTests: XCTestCase {
         state.stats.cleanliness = 24
         state.stats.mood = 80
         state.stats.energy = 80
-        GameRules.advance(&state, by: 2 * 3600, floor: 0)
+        GameRules.advance(&state, by: 2 * 3600, floor: 0, startingAt: start)
         XCTAssertEqual(state.stats.satiety, 72, accuracy: 0.0001)
         XCTAssertEqual(state.stats.cleanliness, 18, accuracy: 0.0001)
         XCTAssertEqual(state.stats.mood, 72.6667, accuracy: 0.0001)
         XCTAssertEqual(state.stats.energy, 72, accuracy: 0.0001)
     }
 
-    func testNonIdleActivityDoesNotAdvanceStats() {
+    func testInProgressActivityWithoutEndTimeFallsBackToIdleAndDecays() {
         for activity in [ActivityState.working, .studying, .adventuring] {
             var state = makeState()
             state.activity = activity
-            GameRules.advance(&state, by: 3600, floor: 0)
-            XCTAssertEqual(state.stats, PetStats())
-            XCTAssertEqual(state.activity, activity)
+            GameRules.advance(&state, by: 3600, floor: 0, startingAt: start)
+            XCTAssertEqual(state.activity, .idle)
+            XCTAssertNil(state.activityID)
+            XCTAssertEqual(state.stats.satiety, 76, accuracy: 0.0001)
+            XCTAssertEqual(state.stats.cleanliness, 77, accuracy: 0.0001)
+            XCTAssertEqual(state.stats.mood, 77, accuracy: 0.0001)
+            XCTAssertEqual(state.stats.energy, 76, accuracy: 0.0001)
         }
     }
 
     func testZeroAndNegativeIntervalsAreNoOp() {
         var state = makeState()
-        GameRules.advance(&state, by: 0, floor: 10)
-        GameRules.advance(&state, by: -60, floor: 10)
+        GameRules.advance(&state, by: 0, floor: 10, startingAt: start)
+        GameRules.advance(&state, by: -60, floor: 10, startingAt: start)
         XCTAssertEqual(state.stats, PetStats())
     }
 }

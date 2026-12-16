@@ -1,19 +1,37 @@
 import Foundation
 import Observation
 
+struct GameToast: Identifiable, Equatable {
+    let id: UUID
+    let text: String
+
+    init(id: UUID = UUID(), text: String) {
+        self.id = id
+        self.text = text
+    }
+}
+
 @Observable
 final class GameStore {
     private(set) var state: GameState?
     private(set) var isBlocked = false
     var notice: String?
+    private(set) var toasts: [GameToast] = []
+    @ObservationIgnored var onSound: ((SoundEffect) -> Void)?
 
     private let clock: GameClock
     private let repository: SaveRepository
+    private let random: RandomSource
     private var isForeground = true
 
-    init(clock: GameClock = SystemClock(), repository: SaveRepository = JSONFileSaveRepository()) {
+    init(
+        clock: GameClock = SystemClock(),
+        repository: SaveRepository = JSONFileSaveRepository(),
+        random: RandomSource = SystemRandomSource()
+    ) {
         self.clock = clock
         self.repository = repository
+        self.random = random
         loadInitial()
     }
 
@@ -25,6 +43,32 @@ final class GameStore {
     var canPlay: Bool { state.map { GameRules.canPlay($0) } ?? false }
     var canSleep: Bool { state.map { GameRules.canSleep($0) } ?? false }
     var canWake: Bool { state.map { GameRules.canWake($0) } ?? false }
+    var isSick: Bool { state.map { GameRules.isSick($0) } ?? false }
+    var canTakeMedicine: Bool { state.map { GameRules.canTakeMedicine($0) } ?? false }
+    var canHospital: Bool { state.map { GameRules.canHospital($0) } ?? false }
+    var canRequestAid: Bool { state.map { GameRules.canRequestAid($0) } ?? false }
+    var canUpgradeHome: Bool { state.map { GameRules.canUpgradeHome($0) } ?? false }
+    var canBreed: Bool { state.map { GameRules.canBreed($0) } ?? false }
+
+    func canStartJob(_ id: String) -> Bool {
+        state.map { GameRules.canStartJob($0, id: id) } ?? false
+    }
+
+    func canStartCourse(_ id: String) -> Bool {
+        state.map { GameRules.canStartCourse($0, id: id) } ?? false
+    }
+
+    func canStartAdventure(_ id: String) -> Bool {
+        state.map { GameRules.canStartAdventure($0, id: id) } ?? false
+    }
+
+    func canChallengeLeague(_ event: LeagueEvent) -> Bool {
+        state.map { GameRules.canChallengeLeague($0, event: event) } ?? false
+    }
+
+    func canClaimDailyTask(_ id: String) -> Bool {
+        state.map { GameRules.canClaimDailyTask($0, id: id) } ?? false
+    }
 
     // MARK: - Onboarding
 
@@ -40,7 +84,7 @@ final class GameStore {
     // MARK: - Lifecycle
 
     func tick() {
-        guard isForeground, var current = state else { return }
+        guard isForeground, var current = state, !isBlocked else { return }
         let now = clock.now
         let delta = now.timeIntervalSince(current.lastUpdatedAt)
         if delta < 0 {
@@ -50,10 +94,16 @@ final class GameStore {
             return
         }
         guard delta > 0 else { return }
-        GameRules.advance(&current, by: delta, floor: 0)
+        var log = GameEventLog()
+        let before = current
+        GameRules.advance(
+            &current, by: delta, floor: 0, startingAt: current.lastUpdatedAt, random: random, log: log
+        )
         current.lastUpdatedAt = now
+        GameRules.recordProgressEvents(before: before, after: current, at: now, log: log)
         state = current
         persist()
+        emit(log)
     }
 
     func handleBackground() {
@@ -63,56 +113,138 @@ final class GameStore {
 
     func handleForeground() {
         isForeground = true
-        guard var current = state else { return }
-        GameRules.settleOffline(&current, at: clock.now)
+        guard var current = state, !isBlocked else { return }
+        let now = clock.now
+        var log = GameEventLog()
+        let before = current
+        GameRules.settleOffline(&current, at: now, random: random, log: log)
+        GameRules.recordProgressEvents(before: before, after: current, at: now, log: log)
         state = current
         persist()
+        emit(log)
     }
 
     func clearNotice() {
         notice = nil
     }
 
+    func dismissToast(_ id: UUID) {
+        toasts.removeAll { $0.id == id }
+    }
+
+    @discardableResult
+    func resetSave() -> Bool {
+        guard !isBlocked else { return false }
+        try? repository.clear()
+        state = nil
+        notice = nil
+        toasts = []
+        return true
+    }
+
     // MARK: - Intents
 
     @discardableResult
     func greet() -> Bool {
-        mutate { GameRules.greet(&$0) }
+        mutate(sound: .hello) { state, now, log in GameRules.greet(&state, at: now, log: log) }
     }
 
     @discardableResult
     func feed(itemID: String) -> Bool {
-        mutate { GameRules.feed(&$0, itemID: itemID) }
+        mutate(sound: .feed) { state, now, log in GameRules.feed(&state, itemID: itemID, at: now, log: log) }
     }
 
     @discardableResult
     func bath(itemID: String) -> Bool {
-        mutate { GameRules.bath(&$0, itemID: itemID) }
+        mutate(sound: .bath) { state, now, log in GameRules.bath(&state, itemID: itemID, at: now, log: log) }
     }
 
     @discardableResult
     func play(itemID: String) -> Bool {
-        mutate { GameRules.play(&$0, itemID: itemID) }
+        mutate(sound: .play) { state, now, log in GameRules.play(&state, itemID: itemID, at: now, log: log) }
     }
 
     @discardableResult
     func sleep() -> Bool {
-        mutate { GameRules.sleep(&$0) }
+        mutate(sound: .sleep) { state, now, log in GameRules.sleep(&state, at: now, log: log) }
     }
 
     @discardableResult
     func wake() -> Bool {
-        mutate { GameRules.wake(&$0) }
+        mutate(sound: .wake) { state, now, log in GameRules.wake(&state, at: now, log: log) }
     }
 
     @discardableResult
     func buyConsumable(itemID: String) -> Bool {
-        mutate { GameRules.purchaseConsumable(&$0, itemID: itemID) }
+        mutate(sound: .purchase) { state, now, _ in
+            GameRules.purchaseConsumable(&state, itemID: itemID, at: now)
+        }
     }
 
     @discardableResult
     func buyDecoration(itemID: String) -> Bool {
-        mutate { GameRules.purchaseDecoration(&$0, itemID: itemID) }
+        mutate(sound: .purchase) { state, now, _ in
+            GameRules.purchaseDecoration(&state, itemID: itemID, at: now)
+        }
+    }
+
+    @discardableResult
+    func takeMedicine() -> Bool {
+        mutate { state, now, log in GameRules.takeMedicine(&state, at: now, log: log) }
+    }
+
+    @discardableResult
+    func goHospital() -> Bool {
+        mutate { state, now, log in GameRules.goHospital(&state, at: now, log: log) }
+    }
+
+    @discardableResult
+    func requestAid() -> Bool {
+        mutate { state, now, log in GameRules.requestAid(&state, at: now, log: log) }
+    }
+
+    @discardableResult
+    func startJob(id: String) -> Bool {
+        mutate { state, now, log in GameRules.startJob(&state, id: id, at: now, log: log) }
+    }
+
+    @discardableResult
+    func startCourse(id: String) -> Bool {
+        mutate { state, now, log in GameRules.startCourse(&state, id: id, at: now, log: log) }
+    }
+
+    @discardableResult
+    func startAdventure(id: String) -> Bool {
+        mutate { state, now, log in GameRules.startAdventure(&state, id: id, at: now, log: log) }
+    }
+
+    @discardableResult
+    func challengeLeague(event: LeagueEvent) -> Bool {
+        mutate { state, now, log in
+            GameRules.challengeLeague(&state, event: event, at: now, log: log)
+        }
+    }
+
+    @discardableResult
+    func upgradeHome() -> Bool {
+        mutate { state, now, log in GameRules.upgradeHome(&state, at: now, log: log) }
+    }
+
+    @discardableResult
+    func claimDailyTask(id: String) -> Bool {
+        mutate { state, now, log in GameRules.claimDailyTask(&state, id: id, at: now, log: log) }
+    }
+
+    @discardableResult
+    func equipTitle(id: String?) -> Bool {
+        mutate(sound: .tap) { state, _, _ in GameRules.equipTitle(&state, id: id) }
+    }
+
+    @discardableResult
+    func breedNextGeneration(name: String) -> Bool {
+        mutate { state, now, log in
+            GameRules.breedNextGeneration(&state, name: name, at: now, log: log)
+        }
     }
 
     // MARK: - Private
@@ -122,9 +254,14 @@ final class GameStore {
         case .empty:
             state = nil
         case .loaded(var loaded):
-            GameRules.settleOffline(&loaded, at: clock.now)
+            let now = clock.now
+            var log = GameEventLog()
+            let before = loaded
+            GameRules.settleOffline(&loaded, at: now, random: random, log: log)
+            GameRules.recordProgressEvents(before: before, after: loaded, at: now, log: log)
             state = loaded
             persist()
+            emit(log)
         case .corrupted:
             state = nil
             notice = "存档损坏，已重新开始"
@@ -135,20 +272,57 @@ final class GameStore {
         }
     }
 
-    private func mutate(_ body: (inout GameState) -> GameRuleError?) -> Bool {
-        guard var current = state else { return false }
+    private func mutate(
+        sound: SoundEffect? = nil,
+        _ body: (inout GameState, Date, GameEventLog) -> GameRuleError?
+    ) -> Bool {
+        guard var current = state, !isBlocked else { return false }
         let now = clock.now
+        var log = GameEventLog()
+        let before = current
         let delta = now.timeIntervalSince(current.lastUpdatedAt)
         if delta > 0 {
-            GameRules.advance(&current, by: delta, floor: 0)
+            GameRules.advance(
+                &current, by: delta, floor: 0, startingAt: current.lastUpdatedAt, random: random, log: log
+            )
             current.lastUpdatedAt = now
         } else if delta < 0 {
             current.lastUpdatedAt = now
         }
-        let error = body(&current)
+        let error = body(&current, now, log)
+        if error == nil {
+            GameRules.recordProgressEvents(before: before, after: current, at: now, log: log)
+        }
         state = current
         persist()
+        if error == nil, let sound {
+            onSound?(sound)
+        }
+        emit(log)
         return error == nil
+    }
+
+    private func emit(_ log: GameEventLog) {
+        for event in log.events {
+            if let text = event.toastText {
+                enqueueToast(text)
+            }
+            if let sound = event.soundEffect {
+                onSound?(sound)
+            }
+        }
+    }
+
+    private func enqueueToast(_ text: String) {
+        let toast = GameToast(text: text)
+        toasts.append(toast)
+        if toasts.count > 6 {
+            toasts.removeFirst(toasts.count - 6)
+        }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2.8))
+            self?.dismissToast(toast.id)
+        }
     }
 
     private func persist() {

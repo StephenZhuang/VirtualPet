@@ -58,17 +58,29 @@ final class ItemCatalogTests: XCTestCase {
     }
 
     func testConsumablesLookup() {
-        XCTAssertEqual(ItemCatalog.allConsumables.count, 15)
+        XCTAssertEqual(ItemCatalog.allConsumables.count, 16)
         XCTAssertEqual(ItemCatalog.consumable(id: "soap")?.kind, .cleaner)
         XCTAssertEqual(ItemCatalog.consumable(id: "frisbee")?.mood, 45)
         XCTAssertNil(ItemCatalog.consumable(id: "shell_wind_chime"))
         XCTAssertNil(ItemCatalog.decoration(id: "seaweed"))
     }
 
+    func testMedicineCatalogMatchesSpec() {
+        XCTAssertEqual(ItemCatalog.medicines.map(\.id), ["cold_medicine"])
+        XCTAssertEqual(ItemCatalog.medicines.map(\.name), ["感冒药"])
+        XCTAssertEqual(ItemCatalog.medicines.map(\.price), [20])
+        XCTAssertEqual(ItemCatalog.medicines.map(\.kind), [.medicine])
+        XCTAssertEqual(ItemCatalog.medicines.map(\.categoryName), ["药品"])
+        XCTAssertEqual(ItemCatalog.consumable(id: "cold_medicine")?.effectText,
+                       "治愈生病，健康恢复到 60（仅生病时可用）")
+        XCTAssertEqual(ItemCatalog.hospitalFee, 30)
+        XCTAssertEqual(ItemCatalog.aidCurrencyThreshold, 20)
+    }
+
     func testAllItemIDsAreUnique() {
         let ids = ItemCatalog.allConsumables.map(\.id) + ItemCatalog.decorations.map(\.id)
-        XCTAssertEqual(ids.count, 21)
-        XCTAssertEqual(Set(ids).count, 21)
+        XCTAssertEqual(ids.count, 22)
+        XCTAssertEqual(Set(ids).count, 22)
     }
 
     func testEffectTextDescribesActiveEffects() {

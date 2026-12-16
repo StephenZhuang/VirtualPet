@@ -8,6 +8,7 @@ nonisolated final class PreviewSaveRepository: SaveRepository {
     }
     func load() -> SaveLoadResult { result }
     func save(_ state: GameState) throws {}
+    func clear() throws { result = .empty }
 }
 
 extension GameStore {

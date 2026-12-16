@@ -26,18 +26,18 @@ final class GameRulesActionsTests: XCTestCase {
         var state = makeState()
         state.stats.mood = 94
         XCTAssertTrue(GameRules.canGreet(state))
-        XCTAssertNil(GameRules.greet(&state))
+        XCTAssertNil(GameRules.greet(&state, at: now))
         XCTAssertEqual(state.stats.mood, 99)
         XCTAssertEqual(state.growthXp, 2)
 
         state.stats.mood = 95
         XCTAssertFalse(GameRules.canGreet(state))
-        XCTAssertEqual(GameRules.greet(&state), .conditionNotMet)
+        XCTAssertEqual(GameRules.greet(&state, at: now), .conditionNotMet)
         XCTAssertEqual(state.growthXp, 2)
 
         state.activity = .sleeping
         state.stats.mood = 50
-        XCTAssertEqual(GameRules.greet(&state), .conditionNotMet)
+        XCTAssertEqual(GameRules.greet(&state, at: now), .conditionNotMet)
     }
 
     func testFeedConsumesItemAndCapsStats() {
@@ -46,20 +46,20 @@ final class GameRulesActionsTests: XCTestCase {
         state.stats.satiety = 90
         state.stats.mood = 99
         XCTAssertTrue(GameRules.canFeed(state))
-        XCTAssertNil(GameRules.feed(&state, itemID: "turtle_food"))
+        XCTAssertNil(GameRules.feed(&state, itemID: "turtle_food", at: now))
         XCTAssertEqual(state.stats.satiety, 100)
         XCTAssertEqual(state.stats.mood, 100)
         XCTAssertEqual(state.growthXp, 10)
         XCTAssertNil(state.inventory["turtle_food"])
 
-        XCTAssertEqual(GameRules.feed(&state, itemID: "turtle_food"), .conditionNotMet)
+        XCTAssertEqual(GameRules.feed(&state, itemID: "turtle_food", at: now), .conditionNotMet)
         state.stats.satiety = 50
-        XCTAssertEqual(GameRules.feed(&state, itemID: "turtle_food"), .itemMissing)
+        XCTAssertEqual(GameRules.feed(&state, itemID: "turtle_food", at: now), .itemMissing)
         state.inventory["soap"] = 1
-        XCTAssertEqual(GameRules.feed(&state, itemID: "soap"), .unknownItem)
+        XCTAssertEqual(GameRules.feed(&state, itemID: "soap", at: now), .unknownItem)
         state.stats.satiety = 95
         state.inventory["seaweed"] = 1
-        XCTAssertEqual(GameRules.feed(&state, itemID: "seaweed"), .conditionNotMet)
+        XCTAssertEqual(GameRules.feed(&state, itemID: "seaweed", at: now), .conditionNotMet)
     }
 
     func testBathAndPlayConditionsAndEffects() {
@@ -67,7 +67,7 @@ final class GameRulesActionsTests: XCTestCase {
         state.inventory["bubble_bath"] = 1
         state.stats.cleanliness = 60
         state.stats.mood = 50
-        XCTAssertNil(GameRules.bath(&state, itemID: "bubble_bath"))
+        XCTAssertNil(GameRules.bath(&state, itemID: "bubble_bath", at: now))
         XCTAssertEqual(state.stats.cleanliness, 100)
         XCTAssertEqual(state.stats.mood, 55)
         XCTAssertEqual(state.growthXp, 10)
@@ -79,10 +79,10 @@ final class GameRulesActionsTests: XCTestCase {
         state.inventory["ball"] = 1
         state.stats.energy = 14
         XCTAssertFalse(GameRules.canPlay(state))
-        XCTAssertEqual(GameRules.play(&state, itemID: "ball"), .conditionNotMet)
+        XCTAssertEqual(GameRules.play(&state, itemID: "ball", at: now), .conditionNotMet)
         state.stats.energy = 15
         state.stats.mood = 50
-        XCTAssertNil(GameRules.play(&state, itemID: "ball"))
+        XCTAssertNil(GameRules.play(&state, itemID: "ball", at: now))
         XCTAssertEqual(state.stats.energy, 0)
         XCTAssertEqual(state.stats.mood, 85)
         XCTAssertEqual(state.growthXp, 5)
@@ -92,46 +92,46 @@ final class GameRulesActionsTests: XCTestCase {
     func testSleepAndWakeRules() {
         var state = makeState()
         XCTAssertTrue(GameRules.canSleep(state))
-        XCTAssertNil(GameRules.sleep(&state))
+        XCTAssertNil(GameRules.sleep(&state, at: now))
         XCTAssertEqual(state.activity, .sleeping)
         XCTAssertEqual(state.growthXp, 0)
         XCTAssertFalse(GameRules.canGreet(state))
-        XCTAssertEqual(GameRules.sleep(&state), .conditionNotMet)
+        XCTAssertEqual(GameRules.sleep(&state, at: now), .conditionNotMet)
         XCTAssertTrue(GameRules.canWake(state))
-        XCTAssertNil(GameRules.wake(&state))
+        XCTAssertNil(GameRules.wake(&state, at: now))
         XCTAssertEqual(state.activity, .idle)
         XCTAssertEqual(state.growthXp, 3)
-        XCTAssertEqual(GameRules.wake(&state), .conditionNotMet)
+        XCTAssertEqual(GameRules.wake(&state, at: now), .conditionNotMet)
 
         state.stats.energy = 100
         XCTAssertFalse(GameRules.canSleep(state))
-        XCTAssertEqual(GameRules.sleep(&state), .conditionNotMet)
+        XCTAssertEqual(GameRules.sleep(&state, at: now), .conditionNotMet)
     }
 
     func testPurchaseConsumableAndDecoration() {
         var state = makeState()
-        XCTAssertNil(GameRules.purchaseConsumable(&state, itemID: "seaweed_seed"))
+        XCTAssertNil(GameRules.purchaseConsumable(&state, itemID: "seaweed_seed", at: now))
         XCTAssertEqual(state.currency, 97)
         XCTAssertEqual(state.inventory["seaweed_seed"], 1)
-        XCTAssertNil(GameRules.purchaseConsumable(&state, itemID: "seaweed_seed"))
+        XCTAssertNil(GameRules.purchaseConsumable(&state, itemID: "seaweed_seed", at: now))
         XCTAssertEqual(state.inventory["seaweed_seed"], 2)
         XCTAssertEqual(state.currency, 94)
 
         state.currency = 2
-        XCTAssertEqual(GameRules.purchaseConsumable(&state, itemID: "seaweed_seed"), .insufficientShells)
+        XCTAssertEqual(GameRules.purchaseConsumable(&state, itemID: "seaweed_seed", at: now), .insufficientShells)
         XCTAssertEqual(state.currency, 2)
-        XCTAssertEqual(GameRules.purchaseConsumable(&state, itemID: "unknown"), .unknownItem)
+        XCTAssertEqual(GameRules.purchaseConsumable(&state, itemID: "unknown", at: now), .unknownItem)
 
         state.currency = 100
-        XCTAssertNil(GameRules.purchaseDecoration(&state, itemID: "shell_wind_chime"))
+        XCTAssertNil(GameRules.purchaseDecoration(&state, itemID: "shell_wind_chime", at: now))
         XCTAssertEqual(state.currency, 70)
         XCTAssertEqual(state.ownedDecorations, ["shell_wind_chime"])
-        XCTAssertEqual(GameRules.purchaseDecoration(&state, itemID: "shell_wind_chime"), .alreadyOwned)
+        XCTAssertEqual(GameRules.purchaseDecoration(&state, itemID: "shell_wind_chime", at: now), .alreadyOwned)
         XCTAssertEqual(state.currency, 70)
         XCTAssertEqual(state.ownedDecorations, ["shell_wind_chime"])
-        XCTAssertEqual(GameRules.purchaseDecoration(&state, itemID: "unknown"), .unknownItem)
+        XCTAssertEqual(GameRules.purchaseDecoration(&state, itemID: "unknown", at: now), .unknownItem)
         state.currency = 10
-        XCTAssertEqual(GameRules.purchaseDecoration(&state, itemID: "starfish_painting"), .insufficientShells)
+        XCTAssertEqual(GameRules.purchaseDecoration(&state, itemID: "starfish_painting", at: now), .insufficientShells)
         XCTAssertEqual(state.currency, 10)
     }
 }

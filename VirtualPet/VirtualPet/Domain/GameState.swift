@@ -2,6 +2,11 @@ import Foundation
 
 nonisolated enum ActivityState: String, Codable, Equatable {
     case idle, sleeping, working, studying, adventuring
+
+    /// 是否处于打工 / 学习 / 冒险等占用型活动
+    var isOccupied: Bool {
+        self == .working || self == .studying || self == .adventuring
+    }
 }
 
 nonisolated struct PetStats: Codable, Equatable {
@@ -52,14 +57,33 @@ nonisolated struct GameState: Codable, Equatable {
     var inventory: [String: Int]
     var ownedDecorations: [String]
     var growthXp: Int
+    var attributes: PetAttributes
+    var education: EducationLevel
+    var daily: DailyState
+    var onboarding: OnboardingState
+    var sicknessAidUsed: Bool
+    var achievements: [String]
+    var counters: GameCounters
+    var completedCourses: [String]
+    var generation: Int
+    var lineage: [LineageRecord]
+    var homeLevel: Int
+    var codex: CodexState
+    var unlockedTitles: [String]
+    var equippedTitle: String?
+    var memoir: [MemoirEntry]
 
     enum CodingKeys: String, CodingKey {
         case schemaVersion, createdAt, lastUpdatedAt, petName, stats
         case activity, activityID, activityEndAt, currency, inventory
         case ownedDecorations, growthXp
+        case attributes, education, daily, onboarding, sicknessAidUsed
+        case achievements, counters, completedCourses
+        case generation, lineage, homeLevel, codex
+        case unlockedTitles, equippedTitle, memoir
     }
 
-    init(createdAt: Date, petName: String) {
+    init(createdAt: Date, petName: String, calendar: Calendar = .current) {
         self.schemaVersion = 1
         self.createdAt = createdAt
         self.lastUpdatedAt = createdAt
@@ -72,6 +96,21 @@ nonisolated struct GameState: Codable, Equatable {
         self.inventory = [:]
         self.ownedDecorations = []
         self.growthXp = 0
+        self.attributes = PetAttributes()
+        self.education = .none
+        self.daily = DailyState(date: GameRules.dayKey(for: createdAt, calendar: calendar))
+        self.onboarding = OnboardingState()
+        self.sicknessAidUsed = false
+        self.achievements = []
+        self.counters = GameCounters()
+        self.completedCourses = []
+        self.generation = 1
+        self.lineage = []
+        self.homeLevel = 1
+        self.codex = CodexState()
+        self.unlockedTitles = []
+        self.equippedTitle = nil
+        self.memoir = []
     }
 
     init(from decoder: Decoder) throws {
@@ -90,5 +129,36 @@ nonisolated struct GameState: Codable, Equatable {
         inventory = rawInventory.filter { $0.value > 0 }
         ownedDecorations = try container.decodeIfPresent([String].self, forKey: .ownedDecorations) ?? []
         growthXp = max(0, try container.decodeIfPresent(Int.self, forKey: .growthXp) ?? 0)
+        attributes = try container.decodeIfPresent(PetAttributes.self, forKey: .attributes) ?? PetAttributes()
+        education = try container.decodeIfPresent(EducationLevel.self, forKey: .education) ?? .none
+        daily = try container.decodeIfPresent(DailyState.self, forKey: .daily) ?? DailyState()
+        onboarding = try container.decodeIfPresent(OnboardingState.self, forKey: .onboarding) ?? OnboardingState()
+        sicknessAidUsed = try container.decodeIfPresent(Bool.self, forKey: .sicknessAidUsed) ?? false
+        achievements = try container.decodeIfPresent([String].self, forKey: .achievements) ?? []
+        counters = try container.decodeIfPresent(GameCounters.self, forKey: .counters) ?? GameCounters()
+        completedCourses = try container.decodeIfPresent([String].self, forKey: .completedCourses) ?? []
+        generation = max(1, try container.decodeIfPresent(Int.self, forKey: .generation) ?? 1)
+        lineage = try container.decodeIfPresent([LineageRecord].self, forKey: .lineage) ?? []
+        homeLevel = min(5, max(1, try container.decodeIfPresent(Int.self, forKey: .homeLevel) ?? 1))
+        codex = try container.decodeIfPresent(CodexState.self, forKey: .codex) ?? CodexState()
+        unlockedTitles = try container.decodeIfPresent([String].self, forKey: .unlockedTitles) ?? []
+        equippedTitle = try container.decodeIfPresent(String.self, forKey: .equippedTitle)
+        let rawMemoir = try container.decodeIfPresent([MemoirEntry].self, forKey: .memoir) ?? []
+        memoir = rawMemoir.filter { !$0.id.isEmpty }
+    }
+}
+
+extension GameState {
+    var stage: GrowthStage { GrowthStage.forXp(growthXp) }
+    var level: Int { GameRules.level(forGrowthXp: growthXp) }
+    var isSick: Bool { GameRules.isSick(self) }
+    var home: HomeDefinition { HomeCatalog.home(level: homeLevel) }
+    var isBusy: Bool { activity.isOccupied }
+    /// 当前展示称谓：佩戴称号优先，未佩戴显示阶段称谓
+    var displayTitle: String {
+        if let equippedTitle, let title = TitleCatalog.title(id: equippedTitle) {
+            return title.name
+        }
+        return stage.displayName
     }
 }

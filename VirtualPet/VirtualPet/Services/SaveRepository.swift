@@ -10,6 +10,7 @@ nonisolated enum SaveLoadResult: Equatable {
 nonisolated protocol SaveRepository {
     func load() -> SaveLoadResult
     func save(_ state: GameState) throws
+    func clear() throws
 }
 
 nonisolated struct JSONFileSaveRepository: SaveRepository {
@@ -57,6 +58,11 @@ nonisolated struct JSONFileSaveRepository: SaveRepository {
         )
         let data = try JSONEncoder().encode(state)
         try data.write(to: fileURL, options: .atomic)
+    }
+
+    func clear() throws {
+        guard fileManager.fileExists(atPath: fileURL.path) else { return }
+        try fileManager.removeItem(at: fileURL)
     }
 
     private func makeBackupURL() -> URL {
