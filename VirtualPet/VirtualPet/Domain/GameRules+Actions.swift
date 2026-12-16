@@ -22,7 +22,7 @@ nonisolated enum GameRuleError: Error, Equatable {
 
 // MARK: - 起名与建档
 
-extension GameRules {
+nonisolated extension GameRules {
     static func validateName(_ raw: String) -> String? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
@@ -36,7 +36,7 @@ extension GameRules {
 
 // MARK: - 照料动作
 
-extension GameRules {
+nonisolated extension GameRules {
     static func canGreet(_ state: GameState) -> Bool {
         state.activity == .idle && state.stats.mood < 95
     }
@@ -177,7 +177,7 @@ extension GameRules {
 
 // MARK: - 购买与医疗
 
-extension GameRules {
+nonisolated extension GameRules {
     static func purchaseConsumable(
         _ state: inout GameState,
         itemID: String,

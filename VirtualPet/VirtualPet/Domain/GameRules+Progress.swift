@@ -67,7 +67,7 @@ nonisolated extension GameRules {
 
 // MARK: - 成就 / 称号 / 图鉴判定
 
-extension GameRules {
+nonisolated extension GameRules {
     static func codexEntryIDs(for section: CodexSection) -> [String] {
         switch section {
         case .foods: return ItemCatalog.foods.map(\.id)
@@ -144,7 +144,7 @@ extension GameRules {
 
 // MARK: - 进度归一化（幂等）
 
-extension GameRules {
+nonisolated extension GameRules {
     /// 每次时间推进 / 动作 / 读档结算末尾调用：刷新日常、归一化求助标记、阶段与称号回忆录、成就、图鉴完成奖励、称号解锁
     static func evaluateProgress(
         _ state: inout GameState,
@@ -242,7 +242,7 @@ extension GameRules {
 
 // MARK: - 回忆录文案
 
-extension GameRules {
+nonisolated extension GameRules {
     static func memoirText(for id: String, state: GameState) -> String {
         if id.hasPrefix("stage_"), let stage = GrowthStage(rawValue: String(id.dropFirst("stage_".count))) {
             return "成长为\(stage.displayName)"
@@ -292,7 +292,7 @@ extension GameRules {
 
 // MARK: - 生蛋传承
 
-extension GameRules {
+nonisolated extension GameRules {
     /// 新一代取名：去首尾空白后非空，且不得与上一代同名；不合法返回 nil
     static func validateGenerationName(_ raw: String, previousName: String) -> String? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)

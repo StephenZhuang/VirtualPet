@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - 打工 / 学习 / 冒险（活动状态机入口）
 
-extension GameRules {
+nonisolated extension GameRules {
     // MARK: 打工
 
     static func canStartJob(_ state: GameState, id: String) -> Bool {
@@ -130,7 +130,7 @@ extension GameRules {
 
 // MARK: - 家园 / 日常任务 / 称号
 
-extension GameRules {
+nonisolated extension GameRules {
     static func canUpgradeHome(_ state: GameState) -> Bool {
         guard let next = HomeCatalog.next(after: state.homeLevel) else { return false }
         return state.currency >= next.upgradeCost

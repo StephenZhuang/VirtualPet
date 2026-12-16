@@ -2,7 +2,7 @@ import Foundation
 
 nonisolated enum GameRules {}
 
-extension GameRules {
+nonisolated extension GameRules {
     static let maxOfflineInterval: TimeInterval = 7 * 24 * 60 * 60
     static let sickThreshold = 30.0
 
