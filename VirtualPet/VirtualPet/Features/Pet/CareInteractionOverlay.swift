@@ -163,3 +163,7 @@ private struct PlayInteractionView: View {
         }
     }
 }
+
+#Preview {
+    CareInteractionOverlay(kind: .feed, onSuccess: {}, onCancel: {})
+}

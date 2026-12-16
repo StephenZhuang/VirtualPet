@@ -14,6 +14,7 @@ struct PetHomeView: View {
     @State private var isBusy = false
     @State private var showHomeSheet = false
     @State private var showSettings = false
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     private var isLocked: Bool {
         isBusy || interaction != nil
@@ -64,6 +65,16 @@ struct PetHomeView: View {
 
     @ViewBuilder
     private func content(_ state: GameState) -> some View {
+        if verticalSizeClass == .compact {
+            ScrollView {
+                mainColumn(state)
+            }
+        } else {
+            mainColumn(state)
+        }
+    }
+
+    private func mainColumn(_ state: GameState) -> some View {
         VStack(spacing: 10) {
             header(state)
             StatsView(stats: state.stats, isSick: state.isSick)
@@ -75,6 +86,8 @@ struct PetHomeView: View {
             actionBar(state)
         }
         .padding()
+        .frame(maxWidth: 720)
+        .frame(maxWidth: .infinity)
     }
 
     private func header(_ state: GameState) -> some View {
