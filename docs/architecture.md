@@ -257,7 +257,7 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 
 | 项 | 计划 / 预期 | 实际实现与原因 |
 |----|-------------|----------------|
-| 时间规则边界 | 按阈值步进 | `advanceIdleStep` 增加边界吸附（`boundaryEpsilon = 1e-9`）并移除极小步长提前返回：避免浮点累积误差（如停在 `20.000000000000014`）算出近 0 步长导致后续整段时间被跳过；`GameRulesTimeTests` 覆盖阈值跨越与重复离线结算 |
+| 时间规则边界 | 按阈值步进 | `advanceAwakeStep` / `advanceSleepStep` 增加边界吸附（`boundaryEpsilon = 1e-9`）并移除极小步长提前返回：避免浮点累积误差（如停在 `20.000000000000014`）算出近 0 步长导致后续整段时间被跳过；`GameRulesTimeTests` 覆盖阈值跨越与重复离线结算 |
 | 损坏备份 | 移动原文件 | 移动失败时返回 `.corrupted(backupURL: nil)` 且原文件保留不删除（不静默丢档） |
 | 前后台 | `.background → store.saveNow()` | 以 `isForeground` 守卫 + `handleBackground()` / `handleForeground()` 替代 `saveNow()`，避免前台 1 秒 tick 与 `scenePhase == .active` 时序竞态绕过离线保底（详见 2.4）；`.inactive` 不处理 |
 | 舞台动画 | `playOnce` 直接串接回调；循环 `restore: true` | 单次动作以 `"action"` key 管理并加 `actionToken` 守卫；循环动画改为 `restore: false` 避免循环首尾闪回；动作播放期间切换循环延迟到动作结束生效；阶段缩放经 `setStageScale` 同步 |
@@ -271,3 +271,8 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 | 验收 | 模拟器 / 真机人工验收 | 待用户执行确认；不得以编译 / 单测通过等同于 UI / 音频 / 真机验收。发布准备（TestFlight / App Store）未做，须另行确认 |
 | 落盘 | 每次状态变更与结算后持久化 | `tick()` 每秒落盘一次（存档较小，可接受）；写入错误被 `try?` 吞掉，无失败提示 |
 | 测试数量 | M1 预估 34 个 | 现共 112 个单元测试（M1 49 个 + M2 / M3 / M4 新增 63 个），全部通过 |
+| 健康恢复阈值边界 | 规格 4.3「饱食 ≥ 20 且 清洁 ≥ 20」 | 实现按严格大于处理（`> 20 + eps`），边界点恰为 20 不触发健康恢复（已注明于 `docs/data-model.md` 3.2）；待用户确认是否按字面改回 `>=` |
+| 商店分区顺序 | 规格 8.2 列序：食品 → 清洁 → 玩具 → 装饰 → 药品 → 医院服务 | `ShopView` 实际顺序：食品 → 清洁 → 药品 → 医院服务 → 玩具 → 装饰；待用户确认是否按规格顺序调整 |
+| 低值气泡与生病 | 规格 4.9 任一数值 < 50 弹气泡 | 生病时顶栏生病横幅优先，低值气泡仅在未生病时显示（`PetHomeView.lowStatBubble` 条件含 `!state.isSick`）；待用户确认是否保留该互斥 |
+| 阶段 / 等级提升反馈 | 规格 6.3 阶段变化弹跳 + 称谓提示；等级提升数字跳动 + 轻提示 | 目前为 toast 文案 + `levelUp` 音效，未实现宠物弹跳与数字跳动动画；待用户确认是否补齐 |
+| 轻交互单测 | M1 验收要求单测覆盖轻交互成功 / 取消判定 | 喂食 / 洗澡 / 玩耍手势阈值与成功 / 取消逻辑在 `CareInteractionOverlay` 的 SwiftUI 私有视图中，无对应单元测试；待用户确认是否抽离阈值判定到可测的纯函数 |
