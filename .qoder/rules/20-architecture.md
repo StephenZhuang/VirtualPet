@@ -4,26 +4,34 @@ trigger: always_on
 
 # 架构边界与数据原则
 
-> 当前仅有 SwiftUI 脚手架，架构尚未定稿。以下为基线原则，模块划分与具体方案在设计文档确定后回填本文件。
+> 模块划分与 M1 实现细节见 `docs/architecture.md` 与 `docs/data-model.md`；本文件保留架构基线与边界原则。
 
 ## 技术形态（基线）
 
-- SwiftUI App 生命周期：入口 `VirtualPet/VirtualPet/VirtualPetApp.swift`（`WindowGroup`）→ `ContentView`；不使用 storyboard、UIKit AppDelegate、GameViewController
-- 宠物舞台默认用 SwiftUI 视图（`Image` + SwiftUI 动画）；只在出现逐帧序列动画、粒子、物理等需求时，才引入 SpriteKit —— 通过 `SpriteView` 把 `SKScene` 嵌入 SwiftUI（iOS 15+）
-- 引入 SpriteKit 后：`SKScene` 只负责渲染状态与回传输入，养成逻辑、数值、时间推进一律留在纯 Swift 层，不写进场景或节点
+- SwiftUI App 生命周期：入口 `VirtualPet/VirtualPet/VirtualPetApp.swift`（`WindowGroup`）→ `RootView`；不使用 storyboard、UIKit AppDelegate、GameViewController
+- 宠物舞台使用 SpriteKit 逐帧序列动画（需求规格 B10-C）：通过 `SpriteView` 把 `SKScene` 嵌入 SwiftUI；换图、关键帧 / 弹簧动画、状态界面等直接用 SwiftUI
+- `SKScene` 只负责渲染状态与回传输入，养成逻辑、数值、时间推进一律留在纯 Swift 层，不写进场景或节点
+
+## M1 模块划分（摘要）
+
+- **Domain**（`Domain/`）：纯 Swift `nonisolated` 值类型与 `GameRules` 纯函数（状态模型、商品目录、时间与动作规则），只 import Foundation，禁止 SwiftUI / UIKit
+- **Services**（`Services/`）：`GameClock`、`SaveRepository` 协议 + 实现（`SystemClock` / `JSONFileSaveRepository`），依赖注入便于测试替换
+- **Store**（`Store/GameStore.swift`）：`@Observable` 唯一权威状态源，意图入口、可用性计算属性、时间推进、生命周期与落盘
+- **UI**（`App/`、`Features/`、`Support/`）：SwiftUI 视图只读 `store`、经 `store` 方法改状态；`PetStageScene` 仅做 SpriteKit 渲染，不含养成逻辑
+- 依赖方向：UI → Store → Domain / Services；Domain 不依赖任何外层
 
 ## 分层原则（基线）
 
 - **领域逻辑**（养成状态、数值、规则、时间推进）：纯 Swift、值类型优先，禁止 import SwiftUI / UIKit，可脱离 UI 独立单测
 - **UI 层**（SwiftUI 视图）：只负责展示与交互，不直接改写业务状态，经 ViewModel / Store 的意图入口驱动
-- **服务层**（持久化、通知、音频等系统能力）：协议抽象、依赖注入，便于测试注入 Mock
+- **服务层**（持久化、音频等系统能力）：协议抽象、依赖注入，便于测试注入 Mock
 - 依赖方向单向：UI / 服务层 → 领域逻辑；领域逻辑不反向依赖任何外层
 
 ## 状态与数据流
 
 - 权威状态单一来源，状态变更走单向流：用户行为 → 意图入口 → 领域逻辑变更 → 视图刷新
-- 数据存储方案、是否引入账号 / 云同步 / 联网能力以需求规格为准；未经确认禁止自行引入联网、账号或第三方 SDK
-- 数据模型（字段含义、存档结构）变更必须先更新 `docs/` 下的数据结构文档（首次建模时建立），经确认后再动代码
+- 存储与系统能力：本地 JSON 存档 + 版本号、单机离线；不做账号 / 云同步 / 联网 / 通知（需求规格已确认）；新增其他系统能力仍须先经用户确认
+- 数据模型（字段含义、存档结构）变更必须先更新 `docs/data-model.md`，经确认后再动代码
 - 涉及持久化时：存档须带版本号，读档失败或损坏要有兜底，禁止静默丢档
 
 ## 资源边界

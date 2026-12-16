@@ -8,14 +8,14 @@ trigger: always_on
 
 VirtualPet 是移动端虚拟宠物养成 App（iOS 优先）。以乌龟为主角，规划有角色形象（chibi 基础形象、男孩、女孩）与日常动作（打招呼 / 进食 / 洗澡 / 玩耍 / 睡觉）等养成互动。
 
-- 具体玩法、数值、交互与范围以需求规格为准（尚未建立，见「事实源约定」）
-- 当前阶段：SwiftUI 工程脚手架已建立，业务功能与需求规格尚未开始
+- 具体玩法、数值、交互与范围以需求规格 `docs/superpowers/specs/2026-12-16-virtualpet-game-design.md` 为准（见「事实源约定」）
+- 当前阶段：M1（照料经济）代码实现与美术素材接入完成，编译与 49 项单元测试通过；模拟器人工验收待完成；M2–M4 尚未开始
 
 ## 平台与技术栈约束
 
 - 平台：仅移动端，iOS 优先；不预设 Android 等其他端，扩展平台须先更新本规则
 - 技术栈：原生 iOS —— Swift + SwiftUI（SwiftUI App 生命周期，入口 `VirtualPetApp.swift`）；不使用 storyboard / UIKit AppDelegate / GameViewController
-- SpriteKit 按需引入：换图、关键帧 / 弹簧动画、状态界面等直接用 SwiftUI；只有出现逐帧序列动画、粒子、物理等需求时，才用 `SpriteView` 把 `SKScene` 嵌入 SwiftUI，养成逻辑仍与渲染无关（见 20-architecture）
+- SpriteKit：宠物舞台逐帧序列动画通过 `SpriteView` 把 `SKScene` 嵌入 SwiftUI；换图、状态界面等仍用 SwiftUI，养成逻辑与渲染无关（见 20-architecture）
 - 不引入第三方跨平台框架（Flutter / React Native / Unity 等）
 - 同类依赖禁止引入第二套；新增第三方依赖须先经用户确认并登记在此
 - 已登记选型：无第三方依赖；测试框架 XCTest
@@ -27,21 +27,21 @@ VirtualPet 是移动端虚拟宠物养成 App（iOS 优先）。以乌龟为主�
 - Bundle ID：`com.onsoft.VirtualPet`；Development Team：`L9VJC84TY6`（Automatic 签名）
 - 最低系统版本：iOS 27.2（本机已装最高模拟器运行时为 iOS 27.2）；Device Family：iPhone + iPad（1,2）
 - Swift 语言模式 5.0；`SWIFT_APPROACHABLE_CONCURRENCY=YES`、`SWIFT_DEFAULT_ACTOR_ISOLATION=MainActor`
-- app 源码目录：`VirtualPet/VirtualPet/`（当前 `VirtualPetApp.swift`、`ContentView.swift`）
+- app 源码目录：`VirtualPet/VirtualPet/`（含 `App/`、`Domain/`、`Services/`、`Store/`、`Features/`、`Support/`，入口 `VirtualPetApp.swift`）
 
 ## 目录结构
 
 - `VirtualPet/`：Xcode 工程（app 源码在 `VirtualPet/VirtualPet/`）
 - `art/`：正式美术素材（`concepts/` 角色形象、`actions/` 动作），规范见 40-art-assets
 - `vibe_images/`：AI 生成源图存档（只读，不直接进 App）
-- `docs/`：需求规格与设计文档；`docs/art-assets.md` 为美术素材清单
+- `docs/`：需求规格、架构与数据模型文档（`docs/architecture.md`、`docs/data-model.md`）；`docs/art-assets.md` 为美术素材清单
 - `.qoder/rules/`：AI 协作规则正文
 
 ## 事实源约定
 
-- 需求规格（唯一需求事实源）建于 `docs/superpowers/specs/YYYY-MM-DD-<主题>-design.md`（尚未创建，首次立项需求时建立）；需求变更必须先改 spec 并获用户确认（见 10-change-management）
+- 需求规格（唯一需求事实源）：`docs/superpowers/specs/2026-12-16-virtualpet-game-design.md`；需求变更必须先改 spec 并获用户确认（见 10-change-management）
 - 素材归档与采用版本以 `docs/art-assets.md` 为准
-- 架构与数据模型确定后写入 `docs/` 对应文档，并回填 20-architecture
+- 架构与数据模型见 `docs/architecture.md`、`docs/data-model.md`，并回填 20-architecture
 
 ## 团队事实
 

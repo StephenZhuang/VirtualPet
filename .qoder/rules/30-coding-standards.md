@@ -31,7 +31,7 @@ globs: "*.swift"
 - 可点击的透明容器加 `.contentShape(Rectangle())` 保证命中
 - 谨慎使用 `GeometryReader`（吃满空间、影响布局性能）
 - 每个视图尽量提供 `#Preview`，并注入 Mock 数据
-- 以 iPhone 竖屏优先布局，点击热区不小于 44pt，适配安全区
+- 所有界面支持 iPhone 与 iPad 的竖屏与横屏（需求规格已确认），以手机竖屏为基准布局再适配横屏与 iPad；点击热区不小于 44pt，适配安全区
 - SpriteKit 只经 `SpriteView` 引入（见 20-architecture）；不得新增 storyboard / GameViewController
 
 ## 编辑后验证（必须执行）
