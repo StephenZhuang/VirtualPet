@@ -49,3 +49,25 @@
 ## 接入 App
 
 已导入 `Assets.xcassets`：24 个序列帧 imageset（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）与 5 个场景 imageset（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`），共 29 个。App 采用版本：序列帧 v1、Lv1 场景图 v1；Lv2–Lv5 场景图 v1（待人工验收）。
+
+## 音频（VirtualPet/VirtualPet/Audio/）
+
+- 生成方式：`tools/generate_audio.py`（Python 标准库合成单声道 WAV → macOS `afconvert` 编码 AAC `.m4a`；仓库根目录执行 `python3 tools/generate_audio.py` 可完整重建）。原创程序合成，无第三方素材，无版权限制。
+- 打包方式：`.m4a` 文件放在 `VirtualPet/VirtualPet/Audio/`，随工程目录同步自动加入 App bundle 资源（不经过 `Assets.xcassets`）。
+- 播放：`Services/AudioController.swift`（`AVAudioPlayer`，`.ambient` 会话；BGM 循环；音效 / BGM 开关见设置页）。
+
+| 文件 | 时长 | 音色说明 | 使用位置 |
+|------|------|----------|----------|
+| `sfx_tap.m4a` | 0.07s | 短促高频点击音 | 通用按钮反馈（Tab 切换、设置入口、称号佩戴/卸下、设置页开关预览） |
+| `sfx_purchase.m4a` | 0.34s | 双音上行「到账」叮声 | 购买道具 / 装饰品 |
+| `sfx_feed.m4a` | 0.30s | 三连短促低音「咀嚼」 | 喂食完成 |
+| `sfx_bath.m4a` | 0.46s | 水声噪声 + 上滑水泡音 | 洗澡完成 |
+| `sfx_play.m4a` | 0.42s | 四音上行琶音 | 玩耍完成 |
+| `sfx_hello.m4a` | 0.36s | 两音上行问候音 | 打招呼 |
+| `sfx_sleep.m4a` | 0.62s | 三音下行舒缓音 | 进入睡眠 |
+| `sfx_wake.m4a` | 0.38s | 两音上行唤醒音 | 唤醒 |
+| `sfx_levelup.m4a` | 0.78s | 琶音 + 和弦收束 | 阶段提升 / 等级提升 |
+| `sfx_claim.m4a` | 0.40s | 双音上行领取音 | 任务领取、成就 / 称号解锁、图鉴完成、活动完成结算、家园升级、联赛晋级、生蛋诞生 |
+| `sfx_sick.m4a` | 0.58s | 两音下行带颤音 | 宠物生病 |
+| `sfx_heal.m4a` | 0.60s | 三音上行清亮音 | 治疗恢复（吃药 / 医院 / 求助 / 自然自愈） |
+| `bgm_main.m4a` | 19.2s | C 大调五声音阶音乐盒循环 + 和弦铺底 | 全局背景音乐（循环播放） |
