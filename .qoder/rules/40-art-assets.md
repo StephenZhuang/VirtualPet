@@ -11,13 +11,17 @@ description: 新增、修改、归档美术素材，处理 art/ 或 vibe_images/
 - `art/`：正式素材库，按用途分目录：
   - `art/concepts/`：角色形象与概念图（基础形象、造型）
   - `art/actions/`：角色动作图
+  - `art/scenes/`：家园场景图（Lv1–Lv5 场景背景，无宠物主体）
 - 两者均不直接打包进 App；进 App 的图片走 `Assets.xcassets`（见 20-architecture）
 - 素材清单（文件 ↔ 内容 ↔ 源图）以 `docs/art-assets.md` 为单一事实源
 
 ## 命名规范
 
 - 格式：`<角色>_<主题>_v<版本>.png`，全小写 snake_case；当前角色 `turtle`（乌龟）
-- 主题用英文单词：`chibi_base` / `chibi` / `boy` / `girl` / `hello` / `eat` / `bath` / `play` / `sleep`；新主题先登记再使用
+- 逐帧序列源文件：`art/actions/<角色>_<主题>_v<版本>_<两位帧号>.png`（例：`turtle_idle_v1_01.png`）；App imageset 名去掉版本：`<角色>_<主题>_<两位帧号>`（例：`turtle_idle_01`）
+- 家园场景图：`art/scenes/home_lv<n>_v<版本>.png`（Lv1 为 `home_lv1_v1.png`）
+- 序列帧主题与帧数登记：`idle`(4) / `hello`(4) / `eat`(4) / `bath`(4) / `play`(4) / `sleep`(4)
+- 主题用英文单词：`chibi_base` / `chibi` / `boy` / `girl` / `idle` / `hello` / `eat` / `bath` / `play` / `sleep`；新主题先登记再使用
 - 版本号从 `v1` 起整数递增
 
 ## 版本与归档

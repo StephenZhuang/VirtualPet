@@ -21,6 +21,27 @@
 | `turtle_play_v1.png` | 玩耍 | `turtle_action_play_1797294550442_2c8b7cef.png` |
 | `turtle_sleep_v1.png` | 睡觉 | `turtle_action_sleep_1797294534881_2458366e.png` |
 
+> 以上单帧动作图保留为源图，App 采用序列帧 v1（见下）。
+
+## M1 动作序列（4 帧/套）
+
+每套 4 帧均为 1024×1024 RGBA 透明 PNG，由对应的 2×2 生成源图切片、去背景并放大生成，已去除「AI 生成」水印；帧命名 `turtle_<主题>_v1_<帧号>.png`，App imageset 名为 `turtle_<主题>_<帧号>`。
+
+| 主题 | 归档文件（art/actions/） | App imageset | 生成源图（vibe_images/） | 状态 |
+|------|---------------------------|--------------|--------------------------|------|
+| idle | `turtle_idle_v1_01.png` … `turtle_idle_v1_04.png` | `turtle_idle_01` … `turtle_idle_04` | `turtle_action_idle_sheet_test_1797419513779_a4efa69e.png` | 已确认并入库（v1） |
+| hello | `turtle_hello_v1_01.png` … `turtle_hello_v1_04.png` | `turtle_hello_01` … `turtle_hello_04` | `turtle_action_hello_sheet_1797419551083_50b7c3d3.png` | 已确认并入库（v1） |
+| eat | `turtle_eat_v1_01.png` … `turtle_eat_v1_04.png` | `turtle_eat_01` … `turtle_eat_04` | `turtle_action_eat_sheet_1797419571542_506bb2c3.png` | 已确认并入库（v1） |
+| bath | `turtle_bath_v1_01.png` … `turtle_bath_v1_04.png` | `turtle_bath_01` … `turtle_bath_04` | `turtle_action_bath_sheet_1797419589966_fffb791c.png` | 已确认并入库（v1） |
+| play | `turtle_play_v1_01.png` … `turtle_play_v1_04.png` | `turtle_play_01` … `turtle_play_04` | `turtle_action_play_sheet_1797419625011_38c41126.png` | 已确认并入库（v1） |
+| sleep | `turtle_sleep_v1_01.png` … `turtle_sleep_v1_04.png` | `turtle_sleep_01` … `turtle_sleep_04` | `turtle_action_sleep_sheet_1797419646572_d3280c83.png` | 已确认并入库（v1） |
+
+## 家园场景图
+
+| 文件（art/scenes/） | 内容 | App imageset | 源图（vibe_images/） | 状态 |
+|---------------------|------|--------------|----------------------|------|
+| `home_lv1_v1.png` | 纸箱小窝 Lv1 场景（无乌龟主体） | `home_lv1_cardboard` | `home_lv1_cardboard_scene_1797419662025_d23e4e28.png` | 已确认并入库（v1） |
+
 ## 接入 App
 
-App 工程（SwiftUI 脚手架）已建立，素材尚未导入 `Assets.xcassets`；接入后在此登记 imageset 名称与采用版本。
+已导入 `Assets.xcassets`：24 个序列帧 imageset（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）与 1 个场景 imageset（`home_lv1_cardboard`），共 25 个。App 采用版本：序列帧 v1、Lv1 场景图 v1。
