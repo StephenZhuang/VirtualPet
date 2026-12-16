@@ -1,7 +1,7 @@
-# VirtualPet 数据模型与规则实现事实源（M1–M3）
+# VirtualPet 数据模型与规则实现事实源（M1–M4）
 
-- 状态：M1 已实现；M2 / M3 字段、规则与目录已按本文件先行扩展，代码实现后以实际代码为准
-- 适用范围：存档结构 `schemaVersion = 1`（M2/M3 新字段全部按「缺字段补默认」向后兼容，不升级版本号），对应代码 `VirtualPet/VirtualPet/Domain/`、`Services/SaveRepository.swift`、`Services/SettingsRepository.swift`（M4）、`Store/GameStore.swift`
+- 状态：M1–M4 均已实现（M4 设置与音频亦已落地）；本文件记录当前代码的实际实现，以实际代码为准
+- 适用范围：存档结构 `schemaVersion = 1`（M2/M3 新字段全部按「缺字段补默认」向后兼容，不升级版本号），对应代码 `VirtualPet/VirtualPet/Domain/`、`Services/SaveRepository.swift`、`Services/SettingsRepository.swift`、`Services/AudioController.swift`、`Store/GameStore.swift`、`Store/SettingsStore.swift`
 - 与需求规格的关系：需求（玩法、数值基线、验收标准）的唯一事实源是 `docs/superpowers/specs/2026-12-16-virtualpet-game-design.md`；本文件记录**当前代码的实际实现**（字段、默认值、解码兜底、规则数值、目录表）。字段或结构变更须先更新本文件，再改代码
 - 架构与分层见 `docs/architecture.md`
 
@@ -73,7 +73,7 @@
 - `GameCounters`：`feed` / `bath` / `play` / `sleep` / `work` / `study` / `adventure`（Int，初始 0）；逐字段 `decodeIfPresent ?? 0` 并 `max(0, …)`。
 - `GrowthStage`（`String` 枚举，派生不存）：`baby`（幼龟，0–199，显示比例 0.8×）、`juvenile`（少年龟，200–799，0.9×）、`adult`（成年龟，800–1999，1.0×）、`elder`（长老龟，2000–4999，1.0×）、`spirit`（灵龟，≥ 5000，1.0×）；`minXp` 分别为 0 / 200 / 800 / 2000 / 5000。
 - `CodexState`：`foods` / `jobs` / `locations` / `souvenirs` / `medals`，均为 `[String]`；整块或子字段缺失回退空数组。
-- `MemoirEntry`：`{ id: String, date: Date }`；`date` 缺失回退 `Date()`？——实现为 `decodeIfPresent ?? Date()`，`id` 缺失条目丢弃（整块解码失败判损坏）。
+- `MemoirEntry`：`{ id: String, date: Date }`；解码逐字段 `decodeIfPresent`，`date` 缺失回退 `Date()`，`id` 缺失回退 `""` 并在 `GameState` 解码时整条过滤。
 - `LineageRecord`：`{ generation: Int, name: String, startedAt: Date, retiredAt: Date, finalStage: GrowthStage, finalLevel: Int }`；字段缺失按默认补齐（generation 回退 1、name 回退 `"小龟"`、时间回退 `Date()`、finalStage 回退 `.baby`、finalLevel 回退 1）。
 - 编解码使用 `JSONEncoder` / `JSONDecoder` **默认策略**（`Date` 以默认数值时间表示）。
 - 解码失败（类型不匹配、非法枚举值、非法 JSON）按「损坏」处理；缺字段旧档（如 M1 存档）按默认补齐继续，不判损坏。
@@ -121,7 +121,7 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
   - `.generationBorn(Int)`
   - `.sickBegan` / `.cured`
 - `GameEvent.toastText` 为中文提示文案（Domain 内提供，UI 直接展示）。
-- `GameStore` 每次 `mutate` / `tick` / `handleForeground` / `loadInitial` 创建 `GameEventLog` 传入规则层，收集后把事件转为 `GameToast` 追加到 `toasts: [GameToast]`（UI 顶部浮层依次显示，自动消失）；`sickBegan` / `cured` 仅用于音效不产生 toast。事件→toast 与音效映射由 Store 负责。
+- `GameStore` 每次 `mutate` / `tick` / `handleForeground` / `loadInitial` 创建 `GameEventLog` 传入规则层，收集后把事件转为 `GameToast` 追加到 `toasts: [GameToast]`（UI 顶部浮层依次显示，自动消失），并按 `GameEvent.soundEffect` 触发音效（`sickBegan` / `cured` 同样产生 toast 与音效）。事件→toast 与音效映射分别由 `GameEvent.toastText` / `GameEvent.soundEffect` 提供，Store 负责入队与回调 `onSound`。
 - 变更事件由规则层显式记录：活动完成在结算处记录；其余持久化副作用由 `recordProgressEvents(before:after:at:log:)` 对比前后状态生成（阶段、等级、成就、称号、图鉴点亮、图鉴完成、日常领取、新手链步骤、家园升级、段位晋级、世代增加、生病 / 治愈）。
 
 ---
@@ -393,7 +393,7 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 | `generation_2` | 第 2 代 | 传承 | `generation >= 2` |
 | `generation_3` | 第 3 代 | 传承 | `generation >= 3` |
 
-称号（9 个；`unlockedTitles` 追加时记回忆录 `title_<称号ID>` 并入队 `.titleUnlocked`）：
+称号（9 个；`unlockedTitles` 追加时记回忆录 `title_<称号ID>`；4 个图鉴完成称号随图鉴完成入队 `.codexCompleted`（不重复入队 `.titleUnlocked`），其余称号入队 `.titleUnlocked`）：
 
 | 称号 ID | 名称 | 解锁条件 |
 |---------|------|----------|
@@ -481,12 +481,13 @@ M2/M3 新增：`notSick`、`requirementNotMet`、`insufficientEnergy`、`already
 ### 6.1 图片（`Assets.xcassets`）
 
 - M1 已有 25 个 imageset：`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`、`home_lv1_cardboard`。
-- M3 新增家园场景图（4 个，待生成并导入后生效）：`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`。归档与采用版本见 `docs/art-assets.md`。UI 在对应 imageset 缺失时回退显示 `home_lv1_cardboard`。
+- M3 新增家园场景图（4 个，2026-12-16 已生成并导入 `Assets.xcassets`）：`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`。归档与采用版本见 `docs/art-assets.md`。UI 在对应 imageset 缺失时回退显示 `home_lv1_cardboard`。
 
 ### 6.2 音频（M4，`VirtualPet/VirtualPet/Audio/`）
 
-- 短音效 12 个（`.m4a`，由脚本合成，原始 WAV 生成脚本入库或记录于 `docs/art-assets.md`）：`sfx_tap`、`sfx_purchase`、`sfx_feed`、`sfx_bath`、`sfx_play`、`sfx_hello`、`sfx_sleep`、`sfx_wake`、`sfx_levelup`、`sfx_claim`、`sfx_sick`、`sfx_heal`。
+- 短音效 12 个（`.m4a`，由 `tools/generate_audio.py` 脚本合成，随工程目录同步打包进 App）：`sfx_tap`、`sfx_purchase`、`sfx_feed`、`sfx_bath`、`sfx_play`、`sfx_hello`、`sfx_sleep`、`sfx_wake`、`sfx_levelup`、`sfx_claim`、`sfx_sick`、`sfx_heal`；资源名映射见 `Domain/GameEvents.swift` 的 `SoundEffect.resourceName`。
 - BGM 1 首：`bgm_main`（循环播放）。
+- 播放由 `Services/AudioController.swift` 负责（`AVAudioPlayer`、`.ambient` 会话、按 `SettingsStore` 开关启停）；音频清单与使用位置见 `docs/art-assets.md`。
 
 ---
 

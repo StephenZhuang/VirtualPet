@@ -1,10 +1,10 @@
 # VirtualPet（移动端虚拟宠物）
 
-移动端虚拟宠物养成 App（iOS 优先）：以乌龟为主角，围绕角色形象与日常动作（打招呼 / 进食 / 洗澡 / 玩耍 / 睡觉）做养成互动。需求规格已评审通过（唯一需求事实源），M1（照料经济）代码实现与美术素材接入完成并通过编译与单元测试；模拟器人工验收待完成；M2–M4 尚未开始。
+移动端虚拟宠物养成 App（iOS 优先）：以乌龟为主角，围绕角色形象与日常动作（打招呼 / 进食 / 洗澡 / 玩耍 / 睡觉）做养成互动。需求规格已评审通过（唯一需求事实源），M1–M4 代码实现、美术素材与音频素材接入完成，并通过编译与单元测试；模拟器 / 真机人工验收待用户完成。
 
-- 技术栈：原生 iOS —— Swift + SwiftUI；宠物舞台逐帧动画经 `SpriteView` 嵌入 SpriteKit
+- 技术栈：原生 iOS —— Swift + SwiftUI；宠物舞台逐帧动画经 `SpriteView` 嵌入 SpriteKit；音频经 AVFoundation（`AudioController`）播放
 - 工程：`VirtualPet/VirtualPet.xcodeproj`（scheme `VirtualPet`，最低 iOS 27.2，Xcode 27.3）
-- 美术素材：`art/`（正式素材）、`vibe_images/`（AI 生成源图存档），清单见 `docs/art-assets.md`
+- 美术与音频素材：`art/`（正式素材）、`vibe_images/`（AI 生成源图存档）、`VirtualPet/VirtualPet/Audio/`（音效与 BGM），清单见 `docs/art-assets.md`
 - 详细背景见 `.qoder/rules/00-project-overview.md`；需求规格见 `docs/superpowers/specs/2026-12-16-virtualpet-game-design.md`；架构与数据模型见 `docs/architecture.md`、`docs/data-model.md`
 
 ## AI 协作规则索引

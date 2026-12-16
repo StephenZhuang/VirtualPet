@@ -12,12 +12,12 @@ trigger: always_on
 - 宠物舞台使用 SpriteKit 逐帧序列动画（需求规格 B10-C）：通过 `SpriteView` 把 `SKScene` 嵌入 SwiftUI；换图、关键帧 / 弹簧动画、状态界面等直接用 SwiftUI
 - `SKScene` 只负责渲染状态与回传输入，养成逻辑、数值、时间推进一律留在纯 Swift 层，不写进场景或节点
 
-## M1 模块划分（摘要）
+## 模块划分（摘要，M1–M4 已实现）
 
-- **Domain**（`Domain/`）：纯 Swift `nonisolated` 值类型与 `GameRules` 纯函数（状态模型、商品目录、时间与动作规则），只 import Foundation，禁止 SwiftUI / UIKit
-- **Services**（`Services/`）：`GameClock`、`SaveRepository` 协议 + 实现（`SystemClock` / `JSONFileSaveRepository`），依赖注入便于测试替换
-- **Store**（`Store/GameStore.swift`）：`@Observable` 唯一权威状态源，意图入口、可用性计算属性、时间推进、生命周期与落盘
-- **UI**（`App/`、`Features/`、`Support/`）：SwiftUI 视图只读 `store`、经 `store` 方法改状态；`PetStageScene` 仅做 SpriteKit 渲染，不含养成逻辑
+- **Domain**（`Domain/`）：纯 Swift `nonisolated` 值类型、目录（商品 / 岗位 / 课程 / 联赛 / 冒险 / 家园 / 任务 / 成就称号图鉴）与 `GameRules` 纯函数（时间推进、照料动作、经营成长、进度归一化与生蛋传承），只 import Foundation，禁止 SwiftUI / UIKit
+- **Services**（`Services/`）：`GameClock`、`SaveRepository`、`SettingsRepository` 协议 + 实现（`SystemClock` / `JSONFileSaveRepository` / `UserDefaultsSettingsRepository`），`AudioController`（AVFoundation `.ambient` 播放短音效与循环 BGM）；依赖注入便于测试替换
+- **Store**（`Store/GameStore.swift`、`Store/SettingsStore.swift`）：`GameStore` 为 `@Observable` 唯一权威状态源（意图入口、可用性、时间推进、事件 → toast / 音效、生命周期与落盘）；`SettingsStore` 独立持久化音效 / BGM 开关（重置存档不清除）
+- **UI**（`App/`、`Features/`、`Support/`）：5 Tab（宠物 / 成长 / 商店 / 任务 / 档案）+ 设置页 + 生蛋传承；SwiftUI 视图只读 `store` / `settingsStore`、经意图方法改状态；`PetStageScene` 仅做 SpriteKit 渲染，不含养成逻辑
 - 依赖方向：UI → Store → Domain / Services；Domain 不依赖任何外层
 
 ## 分层原则（基线）
@@ -37,6 +37,7 @@ trigger: always_on
 ## 资源边界
 
 - App 内图片资源统一进 `Assets.xcassets`，命名与 `docs/art-assets.md` 对应；禁止硬编码 `art/`、`vibe_images/` 路径引用
+- 音频资源放 `VirtualPet/VirtualPet/Audio/`（随目录同步打包进 App），清单见 `docs/art-assets.md`
 - `art/` 与 `vibe_images/` 是素材库，不直接打包进 App
 
 ## 禁止事项
