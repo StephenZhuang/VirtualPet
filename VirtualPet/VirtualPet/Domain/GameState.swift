@@ -148,7 +148,7 @@ nonisolated struct GameState: Codable, Equatable {
     }
 }
 
-extension GameState {
+nonisolated extension GameState {
     var stage: GrowthStage { GrowthStage.forXp(growthXp) }
     var level: Int { GameRules.level(forGrowthXp: growthXp) }
     var isSick: Bool { GameRules.isSick(self) }

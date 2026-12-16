@@ -94,7 +94,7 @@ final class GameStore {
             return
         }
         guard delta > 0 else { return }
-        var log = GameEventLog()
+        let log = GameEventLog()
         let before = current
         GameRules.advance(
             &current, by: delta, floor: 0, startingAt: current.lastUpdatedAt, random: random, log: log
@@ -115,7 +115,7 @@ final class GameStore {
         isForeground = true
         guard var current = state, !isBlocked else { return }
         let now = clock.now
-        var log = GameEventLog()
+        let log = GameEventLog()
         let before = current
         GameRules.settleOffline(&current, at: now, random: random, log: log)
         GameRules.recordProgressEvents(before: before, after: current, at: now, log: log)
@@ -255,7 +255,7 @@ final class GameStore {
             state = nil
         case .loaded(var loaded):
             let now = clock.now
-            var log = GameEventLog()
+            let log = GameEventLog()
             let before = loaded
             GameRules.settleOffline(&loaded, at: now, random: random, log: log)
             GameRules.recordProgressEvents(before: before, after: loaded, at: now, log: log)
@@ -278,7 +278,7 @@ final class GameStore {
     ) -> Bool {
         guard var current = state, !isBlocked else { return false }
         let now = clock.now
-        var log = GameEventLog()
+        let log = GameEventLog()
         let before = current
         let delta = now.timeIntervalSince(current.lastUpdatedAt)
         if delta > 0 {

@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - 派生、日常刷新与回忆录
 
-extension GameRules {
+nonisolated extension GameRules {
     static func isSick(_ state: GameState) -> Bool {
         state.stats.health <= sickThreshold
     }
