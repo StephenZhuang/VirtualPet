@@ -1,0 +1,64 @@
+import XCTest
+@testable import VirtualPet
+
+final class GameStateTests: XCTestCase {
+    func testInitialStateDefaults() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let state = GameState(createdAt: now, petName: "小龟")
+        XCTAssertEqual(state.schemaVersion, 1)
+        XCTAssertEqual(state.petName, "小龟")
+        XCTAssertEqual(state.createdAt, now)
+        XCTAssertEqual(state.lastUpdatedAt, now)
+        XCTAssertEqual(state.stats, PetStats())
+        XCTAssertEqual(state.stats.satiety, 80)
+        XCTAssertEqual(state.stats.cleanliness, 80)
+        XCTAssertEqual(state.stats.mood, 80)
+        XCTAssertEqual(state.stats.energy, 80)
+        XCTAssertEqual(state.stats.health, 100)
+        XCTAssertEqual(state.activity, .idle)
+        XCTAssertNil(state.activityID)
+        XCTAssertNil(state.activityEndAt)
+        XCTAssertEqual(state.currency, 100)
+        XCTAssertTrue(state.inventory.isEmpty)
+        XCTAssertTrue(state.ownedDecorations.isEmpty)
+        XCTAssertEqual(state.growthXp, 0)
+    }
+
+    func testDecodeFillsMissingFieldsAndClampsOutOfRangeValues() throws {
+        let json = """
+        {
+          "schemaVersion": 1,
+          "createdAt": 0,
+          "lastUpdatedAt": 0,
+          "petName": "阿龟",
+          "stats": { "satiety": 150, "cleanliness": -20 },
+          "currency": -5,
+          "inventory": { "seaweed": 2, "soap": 0 },
+          "growthXp": -3
+        }
+        """.data(using: .utf8)!
+        let state = try JSONDecoder().decode(GameState.self, from: json)
+        XCTAssertEqual(state.petName, "阿龟")
+        XCTAssertEqual(state.stats.satiety, 100)
+        XCTAssertEqual(state.stats.cleanliness, 0)
+        XCTAssertEqual(state.stats.mood, 80)
+        XCTAssertEqual(state.stats.energy, 80)
+        XCTAssertEqual(state.stats.health, 100)
+        XCTAssertEqual(state.currency, 0)
+        XCTAssertEqual(state.inventory, ["seaweed": 2])
+        XCTAssertEqual(state.ownedDecorations, [])
+        XCTAssertEqual(state.growthXp, 0)
+        XCTAssertEqual(state.activity, .idle)
+    }
+
+    func testCodableRoundTrip() throws {
+        var state = GameState(createdAt: Date(timeIntervalSince1970: 100), petName: "团团")
+        state.stats.mood = 42
+        state.inventory["ball"] = 3
+        state.ownedDecorations = ["shell_wind_chime"]
+        state.growthXp = 12
+        let data = try JSONEncoder().encode(state)
+        let decoded = try JSONDecoder().decode(GameState.self, from: data)
+        XCTAssertEqual(decoded, state)
+    }
+}
