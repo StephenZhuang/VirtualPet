@@ -4,6 +4,7 @@ import SpriteKit
 struct PetStageView: View {
     let loop: StageLoop
     let action: StageAction?
+    var stageScale: Double = 1
     @State private var scene = PetStageScene(size: .zero)
 
     var body: some View {
@@ -11,10 +12,14 @@ struct PetStageView: View {
             SpriteView(scene: scene, options: [.allowsTransparency])
                 .onAppear {
                     scene.resize(to: proxy.size)
+                    scene.setStageScale(stageScale)
                     scene.setLoop(loop)
                 }
                 .onChange(of: proxy.size) { _, newSize in
                     scene.resize(to: newSize)
+                }
+                .onChange(of: stageScale) { _, newScale in
+                    scene.setStageScale(newScale)
                 }
                 .onChange(of: loop) { _, newLoop in
                     scene.setLoop(newLoop)

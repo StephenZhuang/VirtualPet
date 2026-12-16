@@ -32,8 +32,33 @@ struct ShopView: View {
                     consumableRow(item)
                 }
             }
+            Section("药品") {
+                ForEach(ItemCatalog.medicines) { item in
+                    consumableRow(item)
+                }
+            }
+            Section("医院服务") {
+                hospitalRow
+            }
             toySections
             decorationSections
+        }
+    }
+
+    private var hospitalRow: some View {
+        HStack {
+            VStack(alignment: .leading) {
+                Text(ItemCatalog.hospitalName)
+                Text(ItemCatalog.hospitalDetail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("\(ItemCatalog.hospitalFee) 贝壳") {
+                _ = store.goHospital()
+            }
+            .buttonStyle(.bordered)
+            .disabled(!store.canHospital)
         }
     }
 
@@ -87,6 +112,13 @@ struct ShopView: View {
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
+                        if item.kind == .medicine {
+                            Button("使用") {
+                                _ = store.takeMedicine()
+                            }
+                            .buttonStyle(.bordered)
+                            .disabled(!store.canTakeMedicine)
+                        }
                         Text("×\(store.state?.inventory[item.id] ?? 0)")
                             .foregroundStyle(.secondary)
                     }

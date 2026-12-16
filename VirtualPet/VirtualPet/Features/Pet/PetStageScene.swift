@@ -36,6 +36,7 @@ final class PetStageScene: SKScene {
     ]
     private var loop: StageLoop = .idle
     private var actionToken = UUID()
+    private var stageScale: CGFloat = 1
 
     override init(size: CGSize) {
         super.init(size: size)
@@ -60,6 +61,13 @@ final class PetStageScene: SKScene {
     func resize(to newSize: CGSize) {
         guard newSize.width > 0, newSize.height > 0 else { return }
         size = newSize
+        layoutPet()
+    }
+
+    /// 按成长阶段调整宠物显示比例（0.8 / 0.9 / 1.0）
+    func setStageScale(_ scale: CGFloat) {
+        guard scale > 0 else { return }
+        stageScale = scale
         layoutPet()
     }
 
@@ -90,7 +98,7 @@ final class PetStageScene: SKScene {
     }
 
     private func layoutPet() {
-        let side = min(size.width, size.height) * 0.55
+        let side = min(size.width, size.height) * 0.55 * stageScale
         petNode.size = CGSize(width: side, height: side)
         petNode.position = CGPoint(x: size.width / 2, y: size.height * 0.45)
     }
