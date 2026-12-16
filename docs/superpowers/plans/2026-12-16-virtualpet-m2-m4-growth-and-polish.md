@@ -112,5 +112,5 @@ AGENTS.md / .qoder/rules/00 / 20  [改] 状态与模块摘要回填
 - [x] 细节：preview、无障碍标签、iPad 自适应检查
 
 ### 阶段 5：收尾
-- [ ] 回写 `docs/architecture.md`、`.qoder/rules/20-architecture.md` 摘要、`AGENTS.md` / `00-project-overview.md` 阶段状态
-- [ ] 全量编译 + 单元测试；规格逐条对照自检；整理人工验收清单交给用户
+- [x] 回写 `docs/architecture.md`、`.qoder/rules/20-architecture.md` 摘要、`AGENTS.md` / `00-project-overview.md` 阶段状态
+- [x] 全量编译 + 单元测试；规格逐条对照自检；整理人工验收清单交给用户（`docs/acceptance-checklist.md`）
