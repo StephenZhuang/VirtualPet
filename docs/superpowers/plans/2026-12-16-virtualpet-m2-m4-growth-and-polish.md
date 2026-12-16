@@ -98,10 +98,10 @@ AGENTS.md / .qoder/rules/00 / 20  [改] 状态与模块摘要回填
 - [x] ShopView：药品区、服务区（宠物医院）、背包药品使用
 
 ### 阶段 3：M3 UI + 素材
-- [ ] ArchiveView：图鉴（4 分区）/ 称号（装备/卸下）/ 成就 / 回忆录 / 世代（传承记录 + 生蛋入口）
-- [ ] 生蛋流程：确认（保留 / 重置说明）→ 新名字（必填、≠ 上一代）→ 破壳动画 → `breedNextGeneration`
-- [ ] 家园 Lv2–Lv5 场景图生成（ImageGen，去水印）→ `vibe_images/` 留原名 → `art/scenes/home_lv<n>_v1.png` → `Assets.xcassets` imageset → `docs/art-assets.md`
-- [ ] PetHomeView 舞台背景按 homeLevel 切图并回退 Lv1
+- [x] ArchiveView：图鉴（4 分区）/ 称号（装备/卸下）/ 成就 / 回忆录 / 世代（传承记录 + 生蛋入口）
+- [x] 生蛋流程：确认（保留 / 重置说明）→ 新名字（必填、≠ 上一代）→ 破壳动画 → `breedNextGeneration`
+- [x] 家园 Lv2–Lv5 场景图生成（ImageGen，去水印）→ `vibe_images/` 留原名 → `art/scenes/home_lv<n>_v1.png` → `Assets.xcassets` imageset → `docs/art-assets.md`
+- [x] PetHomeView 舞台背景按 homeLevel 切图并回退 Lv1
 
 ### 阶段 4：M4 打磨
 - [ ] `SettingsRepository` / `SettingsStore`（音效、BGM 开关持久化）
