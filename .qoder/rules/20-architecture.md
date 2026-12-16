@@ -4,7 +4,13 @@ trigger: always_on
 
 # 架构边界与数据原则
 
-> 当前项目处于立项阶段，架构尚未定稿。以下为基线原则，模块划分与具体方案在设计文档确定后回填本文件。
+> 当前仅有 SwiftUI 脚手架，架构尚未定稿。以下为基线原则，模块划分与具体方案在设计文档确定后回填本文件。
+
+## 技术形态（基线）
+
+- SwiftUI App 生命周期：入口 `VirtualPet/VirtualPet/VirtualPetApp.swift`（`WindowGroup`）→ `ContentView`；不使用 storyboard、UIKit AppDelegate、GameViewController
+- 宠物舞台默认用 SwiftUI 视图（`Image` + SwiftUI 动画）；只在出现逐帧序列动画、粒子、物理等需求时，才引入 SpriteKit —— 通过 `SpriteView` 把 `SKScene` 嵌入 SwiftUI（iOS 15+）
+- 引入 SpriteKit 后：`SKScene` 只负责渲染状态与回传输入，养成逻辑、数值、时间推进一律留在纯 Swift 层，不写进场景或节点
 
 ## 分层原则（基线）
 

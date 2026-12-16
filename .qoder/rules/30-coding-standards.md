@@ -16,10 +16,10 @@ globs: "*.swift"
 
 ## Swift 并发
 
-- Swift 6 严格并发开启，并发告警按错误处理（版本以工程初始化时确定为准）
-- UI 更新必须在 MainActor：ViewModel 标注 `@MainActor`，跨线程用 `MainActor.run` / `Task { @MainActor in }`
-- 共享可变状态用 `actor`；不碰 MainActor 的纯逻辑标 `nonisolated`
-- 绝不阻塞主线程：重计算与 IO 放到后台
+- 并发设置以工程为准：Swift 5 语言模式 + `SWIFT_DEFAULT_ACTOR_ISOLATION=MainActor` + `SWIFT_APPROACHABLE_CONCURRENCY=YES`（默认全模块 MainActor 隔离）
+- 新代码不得引入并发告警；升级 Swift 6 语言模式须先经确认
+- 不阻塞主线程：耗时计算与 IO 放后台（`Task.detached` / `actor`）；共享可变状态用 `actor`
+- 需脱离 MainActor 的纯逻辑显式标 `nonisolated`；跨隔离域调用用 `await` 或 `MainActor.run`
 - 生命周期：优先 `.task(id:)` 而非 `.onAppear`，异步任务可自动取消
 
 ## SwiftUI
@@ -32,12 +32,14 @@ globs: "*.swift"
 - 谨慎使用 `GeometryReader`（吃满空间、影响布局性能）
 - 每个视图尽量提供 `#Preview`，并注入 Mock 数据
 - 以 iPhone 竖屏优先布局，点击热区不小于 44pt，适配安全区
+- SpriteKit 只经 `SpriteView` 引入（见 20-architecture）；不得新增 storyboard / GameViewController
 
 ## 编辑后验证（必须执行）
 
-工程尚未初始化。脚手架建立后，在此回填经实证可用的最小验证命令，示例如下（scheme / destination 以实际工程为准）：
+2026-12-16 实证可用（Xcode 27.3 / iOS 27.2 模拟器），在仓库根目录执行：
 
-- **编译**：`xcodebuild -project VirtualPet.xcodeproj -scheme VirtualPet -destination 'generic/platform=iOS Simulator' build`
-- **单元测试**：`xcodebuild -project VirtualPet.xcodeproj -scheme VirtualPet -destination 'platform=iOS Simulator,name=<可用模拟器>' test -only-testing:VirtualPetTests`
+- **编译**：`xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destination 'generic/platform=iOS Simulator' build`
+- **单元测试**：`xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test -only-testing:VirtualPetTests`
 - 禁止默认执行含 UI 测试的全量 `test`（会拉起模拟器自动操作、占用用户屏幕）；UI 测试仅在用户明确要求时运行
 - 验证一律非交互后台运行；每次编辑核心文件后必须运行对应最小验证命令，失败先定位修复，再继续下一轮编辑
+- 模拟器不可用或换机器时，以 `xcodebuild -showdestinations -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet` 实际输出为准

@@ -9,18 +9,29 @@ trigger: always_on
 VirtualPet 是移动端虚拟宠物养成 App（iOS 优先）。以乌龟为主角，规划有角色形象（chibi 基础形象、男孩、女孩）与日常动作（打招呼 / 进食 / 洗澡 / 玩耍 / 睡觉）等养成互动。
 
 - 具体玩法、数值、交互与范围以需求规格为准（尚未建立，见「事实源约定」）
-- 当前阶段：项目立项，仅美术素材（`art/`、`vibe_images/`），尚无代码
+- 当前阶段：SwiftUI 工程脚手架已建立，业务功能与需求规格尚未开始
 
 ## 平台与技术栈约束
 
 - 平台：仅移动端，iOS 优先；不预设 Android 等其他端，扩展平台须先更新本规则
-- 技术栈：原生 iOS —— Swift + SwiftUI；不引入第三方跨平台框架（Flutter / React Native / Unity 等）
-- 最低系统版本、Xcode / Swift 版本、工程名与 scheme 在脚手架初始化时确定并回填本节及 30-coding-standards
+- 技术栈：原生 iOS —— Swift + SwiftUI（SwiftUI App 生命周期，入口 `VirtualPetApp.swift`）；不使用 storyboard / UIKit AppDelegate / GameViewController
+- SpriteKit 按需引入：换图、关键帧 / 弹簧动画、状态界面等直接用 SwiftUI；只有出现逐帧序列动画、粒子、物理等需求时，才用 `SpriteView` 把 `SKScene` 嵌入 SwiftUI，养成逻辑仍与渲染无关（见 20-architecture）
+- 不引入第三方跨平台框架（Flutter / React Native / Unity 等）
 - 同类依赖禁止引入第二套；新增第三方依赖须先经用户确认并登记在此
-- 已登记选型：（工程初始化后回填）
+- 已登记选型：无第三方依赖；测试框架 XCTest
+
+## 工程信息（脚手架实际配置）
+
+- 工程：`VirtualPet/VirtualPet.xcodeproj`（Xcode 27 新格式 `project.xcproj`，文件夹按目录自动纳入 target）
+- scheme：`VirtualPet`；targets：`VirtualPet`（app）、`VirtualPetTests`（单元测试）、`VirtualPetUITests`（UI 测试）
+- Bundle ID：`com.onsoft.VirtualPet`；Development Team：`L9VJC84TY6`（Automatic 签名）
+- 最低系统版本：iOS 27.2（本机已装最高模拟器运行时为 iOS 27.2）；Device Family：iPhone + iPad（1,2）
+- Swift 语言模式 5.0；`SWIFT_APPROACHABLE_CONCURRENCY=YES`、`SWIFT_DEFAULT_ACTOR_ISOLATION=MainActor`
+- app 源码目录：`VirtualPet/VirtualPet/`（当前 `VirtualPetApp.swift`、`ContentView.swift`）
 
 ## 目录结构
 
+- `VirtualPet/`：Xcode 工程（app 源码在 `VirtualPet/VirtualPet/`）
 - `art/`：正式美术素材（`concepts/` 角色形象、`actions/` 动作），规范见 40-art-assets
 - `vibe_images/`：AI 生成源图存档（只读，不直接进 App）
 - `docs/`：需求规格与设计文档；`docs/art-assets.md` 为美术素材清单
@@ -40,5 +51,5 @@ VirtualPet 是移动端虚拟宠物养成 App（iOS 优先）。以乌龟为主�
 ## 接手任务的第一步
 
 1. 读 `AGENTS.md` 与全部 `.qoder/rules/`
-2. 确认工程是否存在：不存在则先与用户确认是否进入脚手架初始化；存在则确认实际 scheme / target / 最低系统版本，回填 30-coding-standards 的验证命令
+2. 动手前先按 30-coding-standards 的最小验证命令确认工程可编译
 3. 需求边界不清时，先在 `docs/` 澄清再动代码

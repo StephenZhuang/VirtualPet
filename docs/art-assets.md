@@ -23,4 +23,4 @@
 
 ## 接入 App
 
-暂无（App 工程尚未建立；接入后在此登记 imageset 名称与采用版本）。
+App 工程（SwiftUI 脚手架）已建立，素材尚未导入 `Assets.xcassets`；接入后在此登记 imageset 名称与采用版本。
