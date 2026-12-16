@@ -104,12 +104,12 @@ AGENTS.md / .qoder/rules/00 / 20  [改] 状态与模块摘要回填
 - [x] PetHomeView 舞台背景按 homeLevel 切图并回退 Lv1
 
 ### 阶段 4：M4 打磨
-- [ ] `SettingsRepository` / `SettingsStore`（音效、BGM 开关持久化）
-- [ ] 音频资源：脚本合成 12 个 `sfx_*.m4a` + `bgm_main.m4a` → 打包进 App → 登记 `docs/art-assets.md`
-- [ ] `AudioController`（AVAudioPlayer 播放，`.ambient` 会话，BGM 循环）
-- [ ] 设置页：开关、重置存档二次确认、关于
-- [ ] 事件 → toast / 音效映射；按钮/关键操作音效
-- [ ] 细节：preview、无障碍标签、iPad 自适应检查
+- [x] `SettingsRepository` / `SettingsStore`（音效、BGM 开关持久化）
+- [x] 音频资源：脚本合成 12 个 `sfx_*.m4a` + `bgm_main.m4a` → 打包进 App → 登记 `docs/art-assets.md`
+- [x] `AudioController`（AVAudioPlayer 播放，`.ambient` 会话，BGM 循环）
+- [x] 设置页：开关、重置存档二次确认、关于
+- [x] 事件 → toast / 音效映射；按钮/关键操作音效
+- [x] 细节：preview、无障碍标签、iPad 自适应检查
 
 ### 阶段 5：收尾
 - [ ] 回写 `docs/architecture.md`、`.qoder/rules/20-architecture.md` 摘要、`AGENTS.md` / `00-project-overview.md` 阶段状态
