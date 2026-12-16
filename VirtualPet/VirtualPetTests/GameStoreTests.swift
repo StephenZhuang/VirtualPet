@@ -1,0 +1,176 @@
+import XCTest
+@testable import VirtualPet
+
+final class GameStoreTests: XCTestCase {
+    private let base = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func testEmptyRepositoryStartsWithoutStateAndRequiresValidName() {
+        let repo = InMemorySaveRepository(.empty)
+        let store = GameStore(clock: TestClock(base), repository: repo)
+        XCTAssertNil(store.state)
+        XCTAssertFalse(store.completeOnboarding(name: "   "))
+        XCTAssertNil(store.state)
+        XCTAssertTrue(repo.savedStates.isEmpty)
+        XCTAssertTrue(store.completeOnboarding(name: " 团团 "))
+        XCTAssertEqual(store.state?.petName, "团团")
+        XCTAssertEqual(store.state?.currency, 100)
+        XCTAssertEqual(store.state?.lastUpdatedAt, base)
+        XCTAssertEqual(repo.savedStates.last?.petName, "团团")
+    }
+
+    func testLoadAppliesOfflineSettlementAndPersists() {
+        var saved = GameState(createdAt: base, petName: "小龟")
+        saved.lastUpdatedAt = base
+        let repo = InMemorySaveRepository(.loaded(saved))
+        let clock = TestClock(base.addingTimeInterval(3600))
+        let store = GameStore(clock: clock, repository: repo)
+        XCTAssertEqual(store.state?.stats.satiety ?? 0, 76, accuracy: 0.0001)
+        XCTAssertEqual(store.state?.stats.mood ?? 0, 77, accuracy: 0.0001)
+        XCTAssertEqual(store.state?.lastUpdatedAt, clock.now)
+        XCTAssertEqual(repo.savedStates.last?.lastUpdatedAt, clock.now)
+    }
+
+    func testTickAdvancesOnlineWithoutFloorAndPersists() {
+        var saved = GameState(createdAt: base, petName: "小龟")
+        saved.lastUpdatedAt = base
+        saved.stats.satiety = 5
+        let repo = InMemorySaveRepository(.loaded(saved))
+        let clock = TestClock(base)
+        let store = GameStore(clock: clock, repository: repo)
+        clock.now = base.addingTimeInterval(3600)
+        store.tick()
+        XCTAssertEqual(store.state?.stats.satiety ?? 0, 1, accuracy: 0.0001)
+        XCTAssertEqual(store.state?.lastUpdatedAt, clock.now)
+        XCTAssertEqual(repo.savedStates.last?.lastUpdatedAt, clock.now)
+    }
+
+    func testClockRollbackOnTickResetsTimestampWithoutDecay() {
+        var saved = GameState(createdAt: base, petName: "小龟")
+        saved.lastUpdatedAt = base.addingTimeInterval(3600)
+        let repo = InMemorySaveRepository(.loaded(saved))
+        let clockEarlier = TestClock(base)
+        let store = GameStore(clock: clockEarlier, repository: repo)
+        XCTAssertEqual(store.state?.stats, PetStats())
+        XCTAssertEqual(store.state?.lastUpdatedAt, base)
+        clockEarlier.now = base.addingTimeInterval(-10)
+        store.tick()
+        XCTAssertEqual(store.state?.stats, PetStats())
+        XCTAssertEqual(store.state?.lastUpdatedAt, base.addingTimeInterval(-10))
+    }
+
+    func testForegroundUsesOfflineFloorWhileTickUsesOnlineRules() {
+        var saved = GameState(createdAt: base, petName: "小龟")
+        saved.lastUpdatedAt = base
+        saved.stats.satiety = 12
+        let repo = InMemorySaveRepository(.loaded(saved))
+        let clock = TestClock(base)
+        let store = GameStore(clock: clock, repository: repo)
+        clock.now = base.addingTimeInterval(3600)
+        store.handleForeground()
+        XCTAssertEqual(store.state?.stats.satiety ?? 0, 10, accuracy: 0.0001)
+        XCTAssertEqual(store.state?.lastUpdatedAt, clock.now)
+        XCTAssertEqual(repo.savedStates.last?.stats.satiety ?? 0, 10, accuracy: 0.0001)
+    }
+
+    func testTickIsIgnoredWhileInBackgroundUntilForegroundSettles() {
+        var saved = GameState(createdAt: base, petName: "小龟")
+        saved.lastUpdatedAt = base
+        saved.stats.satiety = 12
+        let repo = InMemorySaveRepository(.loaded(saved))
+        let clock = TestClock(base)
+        let store = GameStore(clock: clock, repository: repo)
+        store.handleBackground()
+        clock.now = base.addingTimeInterval(3600)
+        store.tick()
+        XCTAssertEqual(store.state?.stats, saved.stats)
+        XCTAssertEqual(store.state?.lastUpdatedAt, base)
+        store.handleForeground()
+        XCTAssertEqual(store.state?.stats.satiety ?? 0, 10, accuracy: 0.0001)
+        XCTAssertEqual(store.state?.lastUpdatedAt, clock.now)
+        XCTAssertEqual(repo.savedStates.last?.stats.satiety ?? 0, 10, accuracy: 0.0001)
+    }
+
+    func testCareAndPurchaseIntentsFlowThroughRules() {
+        let repo = InMemorySaveRepository(.empty)
+        let clock = TestClock(base)
+        let store = GameStore(clock: clock, repository: repo)
+        XCTAssertTrue(store.completeOnboarding(name: "小龟"))
+        XCTAssertTrue(store.buyConsumable(itemID: "soap"))
+        XCTAssertEqual(store.state?.currency, 94)
+        XCTAssertTrue(store.bath(itemID: "soap"))
+        XCTAssertEqual(store.state?.stats.cleanliness, 100)
+        XCTAssertEqual(store.state?.growthXp, 10)
+        XCTAssertFalse(store.bath(itemID: "soap"))
+        XCTAssertEqual(store.state?.growthXp, 10)
+
+        XCTAssertTrue(store.greet())
+        XCTAssertEqual(store.state?.growthXp, 12)
+        XCTAssertTrue(store.buyDecoration(itemID: "shell_wind_chime"))
+        XCTAssertFalse(store.buyDecoration(itemID: "shell_wind_chime"))
+        XCTAssertEqual(store.state?.ownedDecorations, ["shell_wind_chime"])
+        XCTAssertTrue(store.sleep())
+        XCTAssertEqual(store.state?.activity, .sleeping)
+        XCTAssertFalse(store.greet())
+        XCTAssertTrue(store.wake())
+        XCTAssertEqual(store.state?.growthXp, 15)
+    }
+
+    func testCorruptedAndUnsupportedSaveHandling() {
+        let corruptedRepo = InMemorySaveRepository(.corrupted(backupURL: nil))
+        let corruptedStore = GameStore(clock: TestClock(base), repository: corruptedRepo)
+        XCTAssertNil(corruptedStore.state)
+        XCTAssertFalse(corruptedStore.isBlocked)
+        XCTAssertNotNil(corruptedStore.notice)
+        corruptedStore.clearNotice()
+        XCTAssertNil(corruptedStore.notice)
+
+        let blockedRepo = InMemorySaveRepository(.unsupportedVersion(2))
+        let blockedStore = GameStore(clock: TestClock(base), repository: blockedRepo)
+        XCTAssertNil(blockedStore.state)
+        XCTAssertTrue(blockedStore.isBlocked)
+        XCTAssertFalse(blockedStore.completeOnboarding(name: "小龟"))
+        XCTAssertNil(blockedStore.state)
+        XCTAssertTrue(blockedRepo.savedStates.isEmpty)
+    }
+
+    func testMutateAdvancesOnlineTimeBeforeFailedActionAndPersists() {
+        var saved = GameState(createdAt: base, petName: "小龟")
+        saved.lastUpdatedAt = base
+        let repo = InMemorySaveRepository(.loaded(saved))
+        let clock = TestClock(base)
+        let store = GameStore(clock: clock, repository: repo)
+        clock.now = base.addingTimeInterval(3600)
+        XCTAssertFalse(store.bath(itemID: "soap")) // 无库存，动作失败
+        XCTAssertEqual(store.state?.stats.satiety ?? 0, 76, accuracy: 0.0001)
+        XCTAssertEqual(store.state?.stats.cleanliness ?? 0, 77, accuracy: 0.0001)
+        XCTAssertEqual(store.state?.growthXp, 0)
+        XCTAssertEqual(store.state?.lastUpdatedAt, clock.now)
+        XCTAssertEqual(repo.savedStates.last?.lastUpdatedAt, clock.now)
+    }
+
+    func testForegroundRestoresTickAfterOnboarding() {
+        let repo = InMemorySaveRepository(.empty)
+        let clock = TestClock(base)
+        let store = GameStore(clock: clock, repository: repo)
+        store.handleBackground()
+        store.handleForeground()
+        XCTAssertTrue(store.completeOnboarding(name: "小龟"))
+        clock.now = base.addingTimeInterval(3600)
+        store.tick()
+        XCTAssertEqual(store.state?.stats.satiety ?? 0, 76, accuracy: 0.0001)
+        XCTAssertEqual(store.state?.lastUpdatedAt, clock.now)
+    }
+
+    func testMutateResetsTimestampOnClockRollbackWithoutDecay() {
+        let repo = InMemorySaveRepository(.empty)
+        let clock = TestClock(base)
+        let store = GameStore(clock: clock, repository: repo)
+        XCTAssertTrue(store.completeOnboarding(name: "小龟"))
+        clock.now = base.addingTimeInterval(-10)
+        XCTAssertTrue(store.greet())
+        XCTAssertEqual(store.state?.stats.satiety, 80)
+        XCTAssertEqual(store.state?.stats.mood, 85)
+        XCTAssertEqual(store.state?.growthXp, 2)
+        XCTAssertEqual(store.state?.lastUpdatedAt, clock.now)
+    }
+}
