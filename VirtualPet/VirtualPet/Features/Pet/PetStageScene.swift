@@ -1,0 +1,125 @@
+import SpriteKit
+
+enum StageLoop: Equatable {
+    case idle, sleep
+}
+
+enum StageAction: Equatable {
+    case hello, eat, bath, play
+
+    var animationPrefix: String {
+        switch self {
+        case .hello: return "turtle_hello"
+        case .eat: return "turtle_eat"
+        case .bath: return "turtle_bath"
+        case .play: return "turtle_play"
+        }
+    }
+
+    var timePerFrame: TimeInterval {
+        switch self {
+        case .hello: return 0.35
+        default: return 0.30
+        }
+    }
+}
+
+final class PetStageScene: SKScene {
+    private let petNode = SKSpriteNode()
+    private let frameCounts: [String: Int] = [
+        "turtle_idle": 4,
+        "turtle_hello": 4,
+        "turtle_eat": 4,
+        "turtle_bath": 4,
+        "turtle_play": 4,
+        "turtle_sleep": 4
+    ]
+    private var loop: StageLoop = .idle
+    private var actionToken = UUID()
+
+    override init(size: CGSize) {
+        super.init(size: size)
+        scaleMode = .resizeFill
+        backgroundColor = .clear
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func didMove(to view: SKView) {
+        if petNode.parent == nil {
+            addChild(petNode)
+        }
+        layoutPet()
+        if petNode.action(forKey: "action") == nil, petNode.action(forKey: "loop") == nil {
+            playLoop(loop)
+        }
+    }
+
+    func resize(to newSize: CGSize) {
+        guard newSize.width > 0, newSize.height > 0 else { return }
+        size = newSize
+        layoutPet()
+    }
+
+    func setLoop(_ newLoop: StageLoop) {
+        if loop == newLoop, petNode.action(forKey: "loop") != nil { return }
+        loop = newLoop
+        guard petNode.action(forKey: "action") == nil else { return }
+        playLoop(newLoop)
+    }
+
+    func playOnce(_ action: StageAction, completion: (() -> Void)? = nil) {
+        actionToken = UUID()
+        let token = actionToken
+        petNode.removeAction(forKey: "loop")
+        petNode.removeAction(forKey: "action")
+        let animate = SKAction.animate(
+            with: frames(prefix: action.animationPrefix),
+            timePerFrame: action.timePerFrame,
+            resize: false,
+            restore: true
+        )
+        let finish = SKAction.run { [weak self] in
+            guard let self, self.actionToken == token else { return }
+            self.playLoop(self.loop)
+            completion?()
+        }
+        petNode.run(.sequence([animate, finish]), withKey: "action")
+    }
+
+    private func layoutPet() {
+        let side = min(size.width, size.height) * 0.55
+        petNode.size = CGSize(width: side, height: side)
+        petNode.position = CGPoint(x: size.width / 2, y: size.height * 0.45)
+    }
+
+    private func playLoop(_ target: StageLoop) {
+        let prefix: String
+        let timePerFrame: TimeInterval
+        switch target {
+        case .idle:
+            prefix = "turtle_idle"
+            timePerFrame = 0.4
+        case .sleep:
+            prefix = "turtle_sleep"
+            timePerFrame = 0.6
+        }
+        let animate = SKAction.animate(
+            with: frames(prefix: prefix),
+            timePerFrame: timePerFrame,
+            resize: false,
+            restore: false
+        )
+        petNode.removeAction(forKey: "loop")
+        petNode.run(.repeatForever(animate), withKey: "loop")
+    }
+
+    private func frames(prefix: String) -> [SKTexture] {
+        let count = frameCounts[prefix] ?? 4
+        return (1...count).map { index in
+            SKTexture(imageNamed: String(format: "%@_%02d", prefix, index))
+        }
+    }
+}
