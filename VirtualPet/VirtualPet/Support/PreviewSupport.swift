@@ -21,4 +21,19 @@ extension GameStore {
         )
     }
 }
+
+nonisolated final class PreviewSettingsRepository: SettingsRepository {
+    var settings: GameSettings
+    init(_ settings: GameSettings = GameSettings()) {
+        self.settings = settings
+    }
+    func load() -> GameSettings { settings }
+    func save(_ settings: GameSettings) { self.settings = settings }
+}
+
+extension SettingsStore {
+    static func preview() -> SettingsStore {
+        SettingsStore(repository: PreviewSettingsRepository())
+    }
+}
 #endif

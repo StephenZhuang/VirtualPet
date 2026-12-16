@@ -132,6 +132,11 @@ final class GameStore {
         toasts.removeAll { $0.id == id }
     }
 
+    /// 界面层交互反馈音效（如 Tab 切换、设置开关）
+    func playUISound(_ effect: SoundEffect) {
+        onSound?(effect)
+    }
+
     @discardableResult
     func resetSave() -> Bool {
         guard !isBlocked else { return false }

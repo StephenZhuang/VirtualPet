@@ -2,6 +2,8 @@ import SwiftUI
 
 struct RootView: View {
     let store: GameStore
+    let settingsStore: SettingsStore
+    let audio: AudioController
     @State private var selectedTab: AppTab = .pet
     @Environment(\.scenePhase) private var scenePhase
 
@@ -18,16 +20,26 @@ struct RootView: View {
             }
         }
         .task {
+            store.onSound = { effect in audio.play(effect) }
+            audio.applySettings(settingsStore.settings)
             while !Task.isCancelled {
                 store.tick()
                 try? await Task.sleep(for: .seconds(1))
             }
         }
+        .onChange(of: settingsStore.settings) { _, newSettings in
+            audio.applySettings(newSettings)
+        }
+        .onChange(of: selectedTab) { _, _ in
+            store.playUISound(.tap)
+        }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
                 store.handleForeground()
+                audio.handleForeground()
             } else if newPhase == .background {
                 store.handleBackground()
+                audio.handleBackground()
             }
         }
         .alert(
@@ -45,9 +57,14 @@ struct RootView: View {
 
     private var mainTabs: some View {
         TabView(selection: $selectedTab) {
-            PetHomeView(store: store, selectedTab: $selectedTab)
-                .tabItem { Label("宠物", systemImage: "pawprint.fill") }
-                .tag(AppTab.pet)
+            PetHomeView(
+                store: store,
+                settingsStore: settingsStore,
+                audio: audio,
+                selectedTab: $selectedTab
+            )
+            .tabItem { Label("宠物", systemImage: "pawprint.fill") }
+            .tag(AppTab.pet)
             GrowthView(store: store)
                 .tabItem { Label("成长", systemImage: "chart.line.uptrend.xyaxis") }
                 .tag(AppTab.growth)
@@ -95,5 +112,5 @@ private struct ToastOverlay: View {
 }
 
 #Preview {
-    RootView(store: .preview())
+    RootView(store: .preview(), settingsStore: .preview(), audio: AudioController())
 }

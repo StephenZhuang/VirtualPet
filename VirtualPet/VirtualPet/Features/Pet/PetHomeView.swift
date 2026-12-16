@@ -3,6 +3,8 @@ import UIKit
 
 struct PetHomeView: View {
     let store: GameStore
+    let settingsStore: SettingsStore
+    let audio: AudioController
     @Binding var selectedTab: AppTab
 
     @State private var pickerKind: ItemPickerKind?
@@ -11,6 +13,7 @@ struct PetHomeView: View {
     @State private var stageAction: StageAction?
     @State private var isBusy = false
     @State private var showHomeSheet = false
+    @State private var showSettings = false
 
     private var isLocked: Bool {
         isBusy || interaction != nil
@@ -44,6 +47,9 @@ struct PetHomeView: View {
         }
         .sheet(isPresented: $showHomeSheet) {
             HomeUpgradeSheet(store: store)
+        }
+        .sheet(isPresented: $showSettings) {
+            SettingsView(store: store, settingsStore: settingsStore, audio: audio)
         }
         .overlay {
             if let interaction {
@@ -115,6 +121,19 @@ struct PetHomeView: View {
                 .accessibilityLabel("家园 \(state.home.name) Lv.\(state.homeLevel)")
                 .accessibilityHint("打开家园升级面板")
                 Spacer()
+                Button {
+                    store.playUISound(.tap)
+                    showSettings = true
+                } label: {
+                    Image(systemName: "gearshape.fill")
+                        .font(.body)
+                        .foregroundStyle(.secondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("设置")
+                .accessibilityHint("打开设置页")
             }
             .frame(height: 44)
         }
@@ -385,5 +404,10 @@ private struct SleepingBadge: View {
 }
 
 #Preview {
-    PetHomeView(store: .preview(), selectedTab: .constant(.pet))
+    PetHomeView(
+        store: .preview(),
+        settingsStore: .preview(),
+        audio: AudioController(),
+        selectedTab: .constant(.pet)
+    )
 }
