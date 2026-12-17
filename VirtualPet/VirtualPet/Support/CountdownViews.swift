@@ -69,6 +69,7 @@ struct ActivityProgressView: View {
                 ActivityProgressView(
                     occupation: ActiveOccupation(
                         symbolName: "doc.text.fill", title: "发传单",
+                        animationTheme: "flyer", sceneName: "scene_street",
                         endAt: Date().addingTimeInterval(900), duration: 1800
                     )
                 )

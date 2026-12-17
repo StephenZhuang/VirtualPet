@@ -1,0 +1,96 @@
+import XCTest
+@testable import VirtualPet
+
+final class ActivityPresentationTests: XCTestCase {
+    /// 规格 §4 / §5：21 个活动 id → 15 张地点场景 imageset
+    private let expectedSceneByTheme: [String: String] = [
+        "flyer": "scene_street",
+        "waiter": "scene_restaurant",
+        "librarian": "scene_library",
+        "diving_guide": "scene_coral_reef",
+        "marine_researcher": "scene_lab",
+        "diving_coach": "scene_pool",
+        "aquarium_star": "scene_aquarium",
+        "deep_sea_captain": "scene_ship",
+        "primary_school": "scene_classroom",
+        "middle_school": "scene_classroom",
+        "university": "scene_classroom",
+        "reading": "scene_library",
+        "swimming": "scene_pool",
+        "music": "scene_music_room",
+        "marine_studies": "scene_lab",
+        "art_cultivation": "scene_art_room",
+        "sports_science": "scene_gym",
+        "shoal_walk": "scene_shoal",
+        "coral_reef": "scene_coral_reef",
+        "mangrove_hike": "scene_mangrove",
+        "deep_sea_treasure": "scene_deep_sea"
+    ]
+
+    private func occupation(activity: ActivityState, id: String?) -> ActiveOccupation? {
+        var state = GameState(createdAt: Date(timeIntervalSince1970: 0), petName: "测试")
+        state.activity = activity
+        state.activityID = id
+        state.activityEndAt = Date(timeIntervalSince1970: 3600)
+        return state.activeOccupation
+    }
+
+    func testJobsMapToAnimationThemeAndScene() {
+        XCTAssertEqual(JobCatalog.jobs.count, 8)
+        for job in JobCatalog.jobs {
+            guard let presentation = occupation(activity: .working, id: job.id) else {
+                XCTFail("岗位 \(job.id) 应产出展示信息")
+                continue
+            }
+            XCTAssertEqual(presentation.animationTheme, job.id, "岗位 \(job.id) 的动画主题应为活动 id")
+            XCTAssertEqual(presentation.sceneName, expectedSceneByTheme[job.id], "岗位 \(job.id) 的地点场景映射不符")
+        }
+    }
+
+    func testCoursesMapToAnimationThemeAndScene() {
+        XCTAssertEqual(CourseCatalog.courses.count, 9)
+        for course in CourseCatalog.courses {
+            guard let presentation = occupation(activity: .studying, id: course.id) else {
+                XCTFail("课程 \(course.id) 应产出展示信息")
+                continue
+            }
+            XCTAssertEqual(presentation.animationTheme, course.id, "课程 \(course.id) 的动画主题应为活动 id")
+            XCTAssertEqual(presentation.sceneName, expectedSceneByTheme[course.id], "课程 \(course.id) 的地点场景映射不符")
+        }
+    }
+
+    func testAdventuresMapToAnimationThemeAndScene() {
+        XCTAssertEqual(AdventureCatalog.locations.count, 4)
+        for location in AdventureCatalog.locations {
+            guard let presentation = occupation(activity: .adventuring, id: location.id) else {
+                XCTFail("冒险 \(location.id) 应产出展示信息")
+                continue
+            }
+            XCTAssertEqual(presentation.animationTheme, location.id, "冒险 \(location.id) 的动画主题应为活动 id")
+            XCTAssertEqual(presentation.sceneName, expectedSceneByTheme[location.id], "冒险 \(location.id) 的地点场景映射不符")
+        }
+    }
+
+    func testTwentyOneActivitiesShareFifteenScenes() {
+        let allIDs = JobCatalog.jobs.map(\.id) + CourseCatalog.courses.map(\.id) + AdventureCatalog.locations.map(\.id)
+        XCTAssertEqual(allIDs.count, 21)
+        XCTAssertEqual(Set(allIDs).count, 21)
+        XCTAssertEqual(expectedSceneByTheme.count, 21)
+        XCTAssertEqual(Set(expectedSceneByTheme.values).count, 15)
+        for id in allIDs {
+            XCTAssertNotNil(expectedSceneByTheme[id], "活动 \(id) 缺少场景映射")
+        }
+        XCTAssertNil(ActivityStageScenes.sceneName(for: "nope"))
+    }
+
+    func testIdleAndSleepingHaveNoOccupation() {
+        XCTAssertNil(occupation(activity: .idle, id: "flyer"))
+        XCTAssertNil(occupation(activity: .sleeping, id: "flyer"))
+    }
+
+    func testUnknownActivityIDHasNoOccupation() {
+        XCTAssertNil(occupation(activity: .working, id: "nope"))
+        XCTAssertNil(occupation(activity: .studying, id: "nope"))
+        XCTAssertNil(occupation(activity: .adventuring, id: "nope"))
+    }
+}
