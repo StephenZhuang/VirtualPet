@@ -2,7 +2,7 @@
 """合成 VirtualPet 的短音效与 BGM（仿 8-bit / 音乐盒音色，纯标准库）。
 
 用法（仓库根目录）：python3 tools/generate_audio.py
-输出：VirtualPet/VirtualPet/Audio/ 下 12 个 sfx_*.m4a + bgm_main.m4a
+输出：VirtualPet/VirtualPet/Audio/ 下 14 个 sfx_*.m4a + bgm_main.m4a
 依赖：Python 3 标准库 + macOS 自带 afconvert（WAV → AAC m4a）
 """
 import array
@@ -185,6 +185,25 @@ def sfx_heal():
     return buf
 
 
+def sfx_crack():
+    buf = buf_for(0.32)
+    mix(buf, 0.0, water_noise(0.12, amp=0.22, tau=0.035, smooth=0.55, seed=11))
+    mix(buf, 0.0, note(1650.00, 0.06, amp=0.30, attack=0.002, decay=0.018, harmonics=BELL))
+    mix(buf, 0.11, water_noise(0.16, amp=0.28, tau=0.04, smooth=0.6, seed=13))
+    mix(buf, 0.11, note(1380.00, 0.08, amp=0.26, attack=0.002, decay=0.022, harmonics=BELL))
+    return buf
+
+
+def sfx_hatch():
+    buf = buf_for(0.82)
+    mix(buf, 0.0, water_noise(0.20, amp=0.30, tau=0.06, smooth=0.5, seed=17))
+    mix(buf, 0.0, glide(520.00, 1040.00, 0.18, amp=0.20, attack=0.005, decay=0.10))
+    for idx, freq in enumerate((523.25, 659.25, 783.99, 1046.50)):
+        mix(buf, 0.12 + idx * 0.08, note(freq, 0.20, amp=0.34, attack=0.004, decay=0.085, harmonics=BELL))
+    mix(buf, 0.44, note(1318.51, 0.34, amp=0.32, attack=0.005, decay=0.14, harmonics=BELL))
+    return buf
+
+
 # MARK: - BGM（约 19 秒可循环的舒缓音乐盒）
 
 
@@ -260,6 +279,8 @@ SFX = {
     "sfx_claim": sfx_claim,
     "sfx_sick": sfx_sick,
     "sfx_heal": sfx_heal,
+    "sfx_crack": sfx_crack,
+    "sfx_hatch": sfx_hatch,
 }
 
 

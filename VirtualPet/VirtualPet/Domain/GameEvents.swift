@@ -2,7 +2,7 @@ import Foundation
 
 /// 短音效标识（与打包音频资源一一对应）
 nonisolated enum SoundEffect: String, CaseIterable, Equatable {
-    case tap, purchase, feed, bath, play, hello, sleep, wake, levelUp, claim, sick, heal
+    case tap, purchase, feed, bath, play, hello, sleep, wake, levelUp, claim, sick, heal, crack, hatch
 
     var resourceName: String {
         switch self {
@@ -18,6 +18,8 @@ nonisolated enum SoundEffect: String, CaseIterable, Equatable {
         case .claim: return "sfx_claim"
         case .sick: return "sfx_sick"
         case .heal: return "sfx_heal"
+        case .crack: return "sfx_crack"
+        case .hatch: return "sfx_hatch"
         }
     }
 }
