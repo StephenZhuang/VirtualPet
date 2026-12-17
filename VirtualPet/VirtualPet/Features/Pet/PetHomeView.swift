@@ -14,22 +14,20 @@ struct PetHomeView: View {
     @State private var isBusy = false
     @State private var showHomeSheet = false
     @State private var showSettings = false
+    @State private var rewards: [FloatingReward] = []
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isLocked: Bool {
         isBusy || interaction != nil
     }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if let state = store.state {
-                    content(state)
-                } else {
-                    Color.clear
-                }
+        ZStack {
+            GameBackground()
+            if let state = store.state {
+                content(state)
             }
-            .toolbar(.hidden, for: .navigationBar)
         }
         .sheet(item: $pickerKind, onDismiss: handlePickerDismiss) { kind in
             ItemPickerSheet(
@@ -75,119 +73,143 @@ struct PetHomeView: View {
     }
 
     private func mainColumn(_ state: GameState) -> some View {
-        VStack(spacing: 10) {
-            header(state)
+        VStack(spacing: 8) {
+            topHUD(state)
             StatsView(stats: state.stats, isSick: state.isSick)
-            if state.isSick {
-                sicknessBanner(state)
-            }
             stage(state)
             Spacer(minLength: 0)
             actionBar(state)
         }
-        .padding()
-        .frame(maxWidth: 720)
+        .padding(.horizontal, 14)
+        .padding(.top, 4)
+        .padding(.bottom, 6)
+        .frame(maxWidth: 600)
         .frame(maxWidth: .infinity)
     }
 
-    private func header(_ state: GameState) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(state.petName)
-                    .font(.title2.bold())
-                    .lineLimit(1)
-                Text("\(state.stage.displayName) Lv.\(state.level)")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                Spacer(minLength: 8)
-                Label("\(state.currency)", systemImage: "shell.fill")
-                    .font(.headline)
-            }
-            HStack(spacing: 10) {
-                ProgressView(value: levelProgress(state))
-                    .accessibilityLabel("等级进度")
-                Text("\(state.growthXp % 100)/100")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                Text(state.displayTitle)
-                    .font(.caption.weight(.semibold))
-                    .lineLimit(1)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(.quaternary, in: Capsule())
-            }
-            HStack {
-                Button {
-                    showHomeSheet = true
-                } label: {
-                    Label("\(state.home.name) Lv.\(state.homeLevel)", systemImage: state.home.symbolName)
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Capsule().fill(.quaternary))
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
+    // MARK: - 顶部 HUD
+
+    private func topHUD(_ state: GameState) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 6) {
+                    Text(state.petName)
+                        .font(.game(21, weight: .heavy))
+                        .foregroundStyle(GameTheme.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    hudPill(state.displayTitle, foreground: GameTheme.primaryDeep, background: GameTheme.primary.opacity(0.16))
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("家园 \(state.home.name) Lv.\(state.homeLevel)")
-                .accessibilityHint("打开家园升级面板")
-                Spacer()
-                Button {
-                    store.playUISound(.tap)
-                    showSettings = true
-                } label: {
-                    Image(systemName: "gearshape.fill")
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
+                HStack(spacing: 6) {
+                    hudPill(
+                        "\(state.stage.displayName) Lv.\(state.level)",
+                        foreground: GameTheme.leafDeep,
+                        background: GameTheme.leaf.opacity(0.22)
+                    )
+                    GameProgressBar(progress: levelProgress(state), height: 8)
+                        .frame(width: 92)
+                        .accessibilityLabel("等级进度")
+                    Text("\(state.growthXp % 100)/100")
+                        .font(.game(11, weight: .bold))
+                        .foregroundStyle(GameTheme.textSecondary)
+                        .monospacedDigit()
+                        .accessibilityHidden(true)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("设置")
-                .accessibilityHint("打开设置页")
             }
-            .frame(height: 44)
+            Spacer(minLength: 6)
+            VStack(alignment: .trailing, spacing: 2) {
+                HStack(spacing: 8) {
+                    currencyPill(state)
+                    settingsButton
+                }
+                homeButton(state)
+            }
         }
     }
 
-    private func sicknessBanner(_ state: GameState) -> some View {
-        HStack(spacing: 8) {
-            Label("生病", systemImage: "cross.case.fill")
-                .font(.caption.bold())
-                .foregroundStyle(.white)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Capsule().fill(.red))
-            Spacer(minLength: 4)
-            bannerButton("吃药", enabled: store.canTakeMedicine) {
-                _ = store.takeMedicine()
-            }
-            bannerButton("去医院", enabled: store.canHospital) {
-                _ = store.goHospital()
-            }
-            if state.currency < ItemCatalog.aidCurrencyThreshold {
-                bannerButton("求助", enabled: store.canRequestAid) {
-                    _ = store.requestAid()
-                }
-            }
-        }
-        .padding(.leading, 10)
-        .padding(.trailing, 4)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+    private func hudPill(_ text: String, foreground: Color, background: Color) -> some View {
+        Text(text)
+            .font(.game(11, weight: .bold))
+            .foregroundStyle(foreground)
+            .lineLimit(1)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(background, in: Capsule())
     }
 
-    private func bannerButton(_ title: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 6)
-                .frame(minHeight: 44)
+    private func currencyPill(_ state: GameState) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: "shell.fill")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(GameTheme.goldDeep)
+                .symbolEffect(.bounce, value: state.currency)
+            Text("\(state.currency)")
+                .font(.game(16, weight: .heavy))
+                .foregroundStyle(GameTheme.textPrimary)
+                .monospacedDigit()
+                .contentTransition(.numericText(value: Double(state.currency)))
+                .animation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.4), value: state.currency)
         }
-        .buttonStyle(.bordered)
-        .disabled(!enabled)
+        .padding(.horizontal, 12)
+        .frame(minHeight: 36)
+        .background(GameTheme.card, in: Capsule())
+        .overlay(Capsule().strokeBorder(GameTheme.cardStroke.opacity(0.6), lineWidth: 1.5))
+        .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("贝壳 \(state.currency)")
     }
+
+    private var settingsButton: some View {
+        Button {
+            store.playUISound(.tap)
+            showSettings = true
+        } label: {
+            Image(systemName: "gearshape.fill")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(GameTheme.textSecondary)
+                .frame(width: 36, height: 36)
+                .background(GameTheme.card, in: Circle())
+                .overlay(Circle().strokeBorder(GameTheme.cardStroke.opacity(0.6), lineWidth: 1.5))
+                .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(GamePressStyle(scale: 0.9))
+        .accessibilityLabel("设置")
+        .accessibilityHint("打开设置页")
+    }
+
+    private func homeButton(_ state: GameState) -> some View {
+        Button {
+            store.playUISound(.tap)
+            showHomeSheet = true
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: state.home.symbolName)
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(GameTheme.primaryDeep)
+                Text("\(state.home.name) Lv.\(state.homeLevel)")
+                    .font(.game(12, weight: .bold))
+                    .foregroundStyle(GameTheme.textPrimary)
+                    .lineLimit(1)
+                Image(systemName: "chevron.up.circle.fill")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(GameTheme.primary)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(GameTheme.card, in: Capsule())
+            .overlay(Capsule().strokeBorder(GameTheme.cardStroke.opacity(0.6), lineWidth: 1.5))
+            .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(GamePressStyle(scale: 0.95))
+        .accessibilityLabel("家园 \(state.home.name) Lv.\(state.homeLevel)")
+        .accessibilityHint("打开家园升级面板")
+    }
+
+    // MARK: - 场景舞台
 
     private func stage(_ state: GameState) -> some View {
         ZStack {
@@ -212,21 +234,105 @@ struct PetHomeView: View {
                 VStack {
                     HStack {
                         Spacer()
-                        Text(bubble)
-                            .font(.caption.weight(.semibold))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(.regularMaterial, in: Capsule())
+                        lowStatBubbleView(bubble)
                     }
                     Spacer()
                 }
-                .padding(12)
+                .padding(16)
                 .allowsHitTesting(false)
             }
+            ZStack {
+                ForEach(rewards) { reward in
+                    FloatingRewardView(reward: reward)
+                }
+            }
+            .allowsHitTesting(false)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 260)
-        .clipShape(RoundedRectangle(cornerRadius: 20))
+        .aspectRatio(1, contentMode: .fit)
+        .mask(sceneFadeMask)
+        .mask(sceneFadeMaskHorizontal)
+        .overlay(alignment: .top) {
+            if state.isSick {
+                sicknessBanner(state)
+                    .padding(.top, 4)
+            }
+        }
+    }
+
+    private var sceneFadeMask: some View {
+        LinearGradient(
+            stops: [
+                .init(color: .clear, location: 0),
+                .init(color: .black, location: 0.10),
+                .init(color: .black, location: 0.86),
+                .init(color: .clear, location: 1)
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+
+    private var sceneFadeMaskHorizontal: some View {
+        LinearGradient(
+            stops: [
+                .init(color: .clear, location: 0),
+                .init(color: .black, location: 0.05),
+                .init(color: .black, location: 0.95),
+                .init(color: .clear, location: 1)
+            ],
+            startPoint: .leading,
+            endPoint: .trailing
+        )
+    }
+
+    private func lowStatBubbleView(_ bubble: String) -> some View {
+        Text(bubble)
+            .font(.game(13, weight: .bold))
+            .foregroundStyle(GameTheme.textPrimary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(GameTheme.card, in: Capsule())
+            .overlay(Capsule().strokeBorder(GameTheme.cardStroke.opacity(0.6), lineWidth: 1.5))
+            .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
+    }
+
+    private func sicknessBanner(_ state: GameState) -> some View {
+        HStack(spacing: 6) {
+            Label("生病", systemImage: "cross.case.fill")
+                .font(.game(12, weight: .bold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .background(GameTheme.danger, in: Capsule())
+            Spacer(minLength: 2)
+            bannerButton("吃药", enabled: store.canTakeMedicine) {
+                _ = store.takeMedicine()
+            }
+            bannerButton("去医院", enabled: store.canHospital) {
+                _ = store.goHospital()
+            }
+            if state.currency < ItemCatalog.aidCurrencyThreshold {
+                bannerButton("求助", enabled: store.canRequestAid) {
+                    _ = store.requestAid()
+                }
+            }
+        }
+        .padding(.leading, 8)
+        .padding(.trailing, 4)
+        .background(GameTheme.card, in: Capsule())
+        .overlay(Capsule().strokeBorder(GameTheme.danger.opacity(0.45), lineWidth: 1.5))
+        .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
+        .padding(.horizontal, 10)
+    }
+
+    private func bannerButton(_ title: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.game(12, weight: .bold))
+        }
+        .buttonStyle(GameSecondaryButtonStyle(fontSize: 12))
+        .disabled(!enabled)
     }
 
     private func homeImageName(_ state: GameState) -> String {
@@ -239,18 +345,18 @@ struct PetHomeView: View {
 
     private func busyOverlay(_ occupation: ActiveOccupation) -> some View {
         ZStack {
-            Color.black.opacity(0.45)
+            Color.black.opacity(0.4)
             VStack(spacing: 6) {
                 Image(systemName: occupation.symbolName)
-                    .font(.title2)
+                    .font(.system(size: 22, weight: .bold))
                 Text(occupation.title)
-                    .font(.headline)
-                CountdownText(endAt: occupation.endAt, font: .title3.monospacedDigit(), color: .white)
+                    .font(.game(16, weight: .bold))
+                CountdownText(endAt: occupation.endAt, font: .game(20, weight: .heavy), color: .white)
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
-            .background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 16))
+            .background(GameTheme.textPrimary.opacity(0.78), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
@@ -287,39 +393,52 @@ struct PetHomeView: View {
         .allowsHitTesting(false)
     }
 
+    // MARK: - 动作栏
+
     @ViewBuilder
     private func actionBar(_ state: GameState) -> some View {
         if let occupation = state.activeOccupation {
-            ActivityProgressView(occupation: occupation)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
-                .frame(minHeight: 56)
-                .accessibilityElement(children: .combine)
-        } else if state.activity == .sleeping {
-            Button("唤醒") {
-                _ = store.wake()
+            GameCard(padding: 12) {
+                ActivityProgressView(occupation: occupation)
             }
-            .buttonStyle(.borderedProminent)
+            .accessibilityElement(children: .combine)
+        } else if state.activity == .sleeping {
+            Button {
+                let beforeXp = store.state?.growthXp ?? 0
+                if store.wake() {
+                    let gained = (store.state?.growthXp ?? 0) - beforeXp
+                    showReward("成长 +\(gained)", tint: GameTheme.lilac)
+                }
+            } label: {
+                Label("唤醒", systemImage: "sun.max.fill")
+            }
+            .buttonStyle(GamePrimaryButtonStyle())
             .disabled(!store.canWake || isLocked)
-            .frame(minWidth: 44, minHeight: 44)
         } else {
-            HStack(spacing: 6) {
-                actionButton("打招呼", "hand.wave.fill", enabled: store.canGreet && !isLocked) {
+            HStack(spacing: 4) {
+                actionButton("打招呼", "hand.wave.fill", tint: GameTheme.primary, enabled: store.canGreet && !isLocked) {
+                    let before = store.state?.stats
+                    let beforeXp = store.state?.growthXp ?? 0
                     if store.greet() {
                         playStage(.hello, duration: 1.5)
+                        if let before {
+                            showReward(
+                                rewardText(before: before, after: store.state?.stats, xpGain: (store.state?.growthXp ?? 0) - beforeXp),
+                                tint: GameTheme.primary
+                            )
+                        }
                     }
                 }
-                actionButton("喂食", "fork.knife", enabled: store.canFeed && !isLocked) {
+                actionButton("喂食", "fork.knife", tint: GameTheme.warning, enabled: store.canFeed && !isLocked) {
                     pickerKind = .food
                 }
-                actionButton("洗澡", "drop.fill", enabled: store.canBath && !isLocked) {
+                actionButton("洗澡", "drop.fill", tint: GameTheme.sky, enabled: store.canBath && !isLocked) {
                     pickerKind = .cleaner
                 }
-                actionButton("玩耍", "gamecontroller.fill", enabled: store.canPlay && !isLocked) {
+                actionButton("玩耍", "gamecontroller.fill", tint: GameTheme.leaf, enabled: store.canPlay && !isLocked) {
                     pickerKind = .toy
                 }
-                actionButton("睡觉", "moon.zzz.fill", enabled: store.canSleep && !isLocked) {
+                actionButton("睡觉", "moon.zzz.fill", tint: GameTheme.lilac, enabled: store.canSleep && !isLocked) {
                     _ = store.sleep()
                 }
             }
@@ -329,19 +448,35 @@ struct PetHomeView: View {
     private func actionButton(
         _ title: String,
         _ symbol: String,
+        tint: Color,
         enabled: Bool,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                Image(systemName: symbol)
+                ZStack {
+                    Circle()
+                        .fill(enabled ? GameTheme.card : GameTheme.track)
+                    Circle()
+                        .strokeBorder(GameTheme.cardStroke.opacity(enabled ? 0.6 : 0.3), lineWidth: 1.5)
+                    Image(systemName: symbol)
+                        .font(.system(size: 21, weight: .bold))
+                        .foregroundStyle(enabled ? tint : GameTheme.textSecondary.opacity(0.55))
+                }
+                .frame(width: 54, height: 54)
+                .shadow(color: enabled ? GameTheme.cardShadow : .clear, radius: 0, x: 0, y: 3)
                 Text(title)
-                    .font(.caption2)
+                    .font(.game(11, weight: .bold))
+                    .foregroundStyle(enabled ? GameTheme.textPrimary : GameTheme.textSecondary.opacity(0.6))
+                    .lineLimit(1)
             }
-            .frame(maxWidth: .infinity, minHeight: 44)
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(GamePressStyle(scale: 0.9))
         .disabled(!enabled)
+        .accessibilityLabel(title)
     }
 
     private func levelProgress(_ state: GameState) -> Double {
@@ -363,6 +498,8 @@ struct PetHomeView: View {
         state.activity == .sleeping ? .sleep : .idle
     }
 
+    // MARK: - 交互与飘字
+
     private func handlePickerDismiss() {
         if let pending = pendingSelection {
             interaction = pending
@@ -372,6 +509,8 @@ struct PetHomeView: View {
 
     private func complete(_ request: CareInteractionRequest) {
         interaction = nil
+        let before = store.state?.stats
+        let beforeXp = store.state?.growthXp ?? 0
         let succeeded: Bool
         let nextAction: StageAction
         switch request.kind {
@@ -387,6 +526,43 @@ struct PetHomeView: View {
         }
         guard succeeded else { return }
         playStage(nextAction, duration: 1.2)
+        if let before {
+            let tint: Color = switch request.kind {
+            case .feed: GameTheme.warning
+            case .bath: GameTheme.sky
+            case .play: GameTheme.leaf
+            }
+            showReward(
+                rewardText(before: before, after: store.state?.stats, xpGain: (store.state?.growthXp ?? 0) - beforeXp),
+                tint: tint
+            )
+        }
+    }
+
+    private func rewardText(before: PetStats, after: PetStats?, xpGain: Int) -> String {
+        var parts: [String] = []
+        if let after {
+            let satiety = Int((after.satiety - before.satiety).rounded())
+            if satiety > 0 { parts.append("饱食 +\(satiety)") }
+            let cleanliness = Int((after.cleanliness - before.cleanliness).rounded())
+            if cleanliness > 0 { parts.append("清洁 +\(cleanliness)") }
+            let mood = Int((after.mood - before.mood).rounded())
+            if mood > 0 { parts.append("心情 +\(mood)") }
+            let energy = Int((after.energy - before.energy).rounded())
+            if energy < 0 { parts.append("精力 \(energy)") }
+        }
+        if xpGain > 0 { parts.append("成长 +\(xpGain)") }
+        return parts.joined(separator: " · ")
+    }
+
+    private func showReward(_ text: String, tint: Color) {
+        guard !text.isEmpty else { return }
+        let reward = FloatingReward(text: text, tint: tint)
+        rewards.append(reward)
+        Task {
+            try? await Task.sleep(for: .seconds(1.05))
+            rewards.removeAll { $0.id == reward.id }
+        }
     }
 
     private func playStage(_ action: StageAction, duration: Double) {
@@ -400,12 +576,43 @@ struct PetHomeView: View {
     }
 }
 
+private struct FloatingReward: Identifiable {
+    let id = UUID()
+    let text: String
+    let tint: Color
+}
+
+private struct FloatingRewardView: View {
+    let reward: FloatingReward
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var lifted = false
+
+    var body: some View {
+        Text(reward.text)
+            .font(.game(15, weight: .heavy))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .background(reward.tint, in: Capsule())
+            .overlay(Capsule().strokeBorder(.white.opacity(0.55), lineWidth: 1.5))
+            .shadow(color: Color.black.opacity(0.18), radius: 0, x: 0, y: 2)
+            .offset(y: reduceMotion ? 0 : (lifted ? -48 : 8))
+            .opacity(lifted ? 0 : 1)
+            .onAppear {
+                withAnimation(.easeOut(duration: reduceMotion ? 0.5 : 0.95)) {
+                    lifted = true
+                }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
 private struct SleepingBadge: View {
     @State private var risen = false
 
     var body: some View {
         Text("Zzz")
-            .font(.title3.bold())
+            .font(.game(18, weight: .heavy))
             .foregroundStyle(.white)
             .shadow(color: .black.opacity(0.4), radius: 2)
             .offset(x: risen ? 6 : -2, y: risen ? -10 : 4)

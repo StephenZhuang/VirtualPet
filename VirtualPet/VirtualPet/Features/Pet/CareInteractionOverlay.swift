@@ -30,8 +30,7 @@ struct CareInteractionOverlay: View {
                 HStack {
                     Spacer()
                     Button("取消") { onCancel() }
-                        .buttonStyle(.bordered)
-                        .frame(minWidth: 44, minHeight: 44)
+                        .buttonStyle(GameSecondaryButtonStyle(fontSize: 13))
                         .padding()
                 }
                 Spacer()

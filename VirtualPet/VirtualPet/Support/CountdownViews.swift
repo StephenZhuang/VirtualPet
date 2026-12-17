@@ -33,7 +33,7 @@ struct CountdownText: View {
 /// 活动进行中：活动名 + 倒计时 + 进度条
 struct ActivityProgressView: View {
     let occupation: ActiveOccupation
-    var tint: Color = .accentColor
+    var tint: Color = GameTheme.primary
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -41,32 +41,39 @@ struct ActivityProgressView: View {
             let progress = occupation.duration > 0
                 ? min(1, max(0, 1 - remaining / occupation.duration))
                 : 1
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
                     Image(systemName: occupation.symbolName)
+                        .foregroundStyle(tint)
                     Text(occupation.title)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.game(15, weight: .bold))
+                        .foregroundStyle(GameTheme.textPrimary)
                     Spacer(minLength: 8)
                     Text(CountdownFormat.text(remaining))
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .font(.game(15, weight: .bold))
+                        .foregroundStyle(GameTheme.textSecondary)
+                        .monospacedDigit()
                 }
-                ProgressView(value: progress)
-                    .tint(tint)
+                GameProgressBar(progress: progress, tint: tint, height: 10)
             }
         }
     }
 }
 
 #Preview {
-    VStack(spacing: 16) {
-        CountdownText(endAt: Date().addingTimeInterval(3661), font: .title2.monospacedDigit())
-        ActivityProgressView(
-            occupation: ActiveOccupation(
-                symbolName: "doc.text.fill", title: "发传单",
-                endAt: Date().addingTimeInterval(900), duration: 1800
-            )
-        )
+    ZStack {
+        GameBackground()
+        VStack(spacing: 16) {
+            CountdownText(endAt: Date().addingTimeInterval(3661), font: .game(22, weight: .heavy))
+            GameCard {
+                ActivityProgressView(
+                    occupation: ActiveOccupation(
+                        symbolName: "doc.text.fill", title: "发传单",
+                        endAt: Date().addingTimeInterval(900), duration: 1800
+                    )
+                )
+            }
+        }
+        .padding()
     }
-    .padding()
 }
