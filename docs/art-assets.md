@@ -73,11 +73,11 @@
 | diving_guide | `turtle_diving_guide_v1_01.png` … `turtle_diving_guide_v1_04.png` | `turtle_diving_guide_01` … `turtle_diving_guide_04` | `turtle_busy_diving_guide_sheet_clean2_1797493280267_91fa1daa.png`（重生成后编辑补面镜与水花，种子抠图清除腿间背景残留） | 已确认并入库（v1） |
 | marine_researcher | `turtle_marine_researcher_v1_01.png` … `turtle_marine_researcher_v1_04.png` | `turtle_marine_researcher_01` … `turtle_marine_researcher_04` | `turtle_busy_marine_researcher_sheet_clean_1797493242268_a9e85eca.png`（重生成四格全穿实验服后编辑去阴影） | 已确认并入库（v1） |
 | diving_coach | `turtle_diving_coach_v1_01.png` … `turtle_diving_coach_v1_04.png` | `turtle_diving_coach_01` … `turtle_diving_coach_04` | `turtle_busy_diving_coach_sheet_clean_1797493255501_9649f245.png`（重生成后编辑补挂绳哨子并去阴影） | 已确认并入库（v1） |
-| aquarium_star | `turtle_aquarium_star_v1_01.png` … `turtle_aquarium_star_v1_04.png` | `turtle_aquarium_star_01` … `turtle_aquarium_star_04` | — | 待生成 |
-| deep_sea_captain | `turtle_deep_sea_captain_v1_01.png` … `turtle_deep_sea_captain_v1_04.png` | `turtle_deep_sea_captain_01` … `turtle_deep_sea_captain_04` | — | 待生成 |
-| primary_school | `turtle_primary_school_v1_01.png` … `turtle_primary_school_v1_04.png` | `turtle_primary_school_01` … `turtle_primary_school_04` | — | 待生成 |
-| middle_school | `turtle_middle_school_v1_01.png` … `turtle_middle_school_v1_04.png` | `turtle_middle_school_01` … `turtle_middle_school_04` | — | 待生成 |
-| university | `turtle_university_v1_01.png` … `turtle_university_v1_04.png` | `turtle_university_01` … `turtle_university_04` | — | 待生成 |
+| aquarium_star | `turtle_aquarium_star_v1_01.png` … `turtle_aquarium_star_v1_04.png` | `turtle_aquarium_star_01` … `turtle_aquarium_star_04` | `turtle_busy_aquarium_star_sheet_clean2_1797495003229_d9de8179.png`（首次编辑未去净脚底地面阴影，二次编辑去阴影后抠图） | 已确认并入库（v1） |
+| deep_sea_captain | `turtle_deep_sea_captain_v1_01.png` … `turtle_deep_sea_captain_v1_04.png` | `turtle_deep_sea_captain_01` … `turtle_deep_sea_captain_04` | `turtle_busy_deep_sea_captain_sheet_clean_1797494834767_cde3e4b0.png`（编辑去阴影并统一四格背景） | 已确认并入库（v1） |
+| primary_school | `turtle_primary_school_v1_01.png` … `turtle_primary_school_v1_04.png` | `turtle_primary_school_01` … `turtle_primary_school_04` | `turtle_busy_primary_school_sheet_clean_1797494848815_9c68135f.png`（编辑去阴影并统一四格背景） | 已确认并入库（v1） |
+| middle_school | `turtle_middle_school_v1_01.png` … `turtle_middle_school_v1_04.png` | `turtle_middle_school_01` … `turtle_middle_school_04` | `turtle_busy_middle_school_sheet_clean_1797494865713_38db3fba.png`（编辑去阴影并统一四格背景） | 已确认并入库（v1） |
+| university | `turtle_university_v1_01.png` … `turtle_university_v1_04.png` | `turtle_university_01` … `turtle_university_04` | `turtle_busy_university_sheet_clean_1797494882098_1ad7b9b1.png`（编辑去阴影并统一四格背景） | 已确认并入库（v1） |
 | reading | `turtle_reading_v1_01.png` … `turtle_reading_v1_04.png` | `turtle_reading_01` … `turtle_reading_04` | — | 待生成 |
 | swimming | `turtle_swimming_v1_01.png` … `turtle_swimming_v1_04.png` | `turtle_swimming_01` … `turtle_swimming_04` | — | 待生成 |
 | music | `turtle_music_v1_01.png` … `turtle_music_v1_04.png` | `turtle_music_01` … `turtle_music_04` | — | 待生成 |
@@ -100,9 +100,9 @@
 | `scene_library` | `scene_library_v1.png` | 木书架阅览区 | 图书管理员、阅读课 | `scene_library_clean_1797493514973_c8e7ca3c.png`（编辑将阅览桌移至左侧、腾出中央空位） | 已确认并入库（v1） |
 | `scene_lab` | `scene_lab_v1.png` | 海洋研究实验室，实验台、烧瓶、显微镜 | 海洋研究员、海洋学进修 | `scene_lab_1797493472072_2148bb7e.png` | 已确认并入库（v1） |
 | `scene_pool` | `scene_pool_v1.png` | 室内泳池 / 训练池 | 游泳课、潜水教练 | `scene_pool_1797493489721_16a081e6.png` | 已确认并入库（v1） |
-| `scene_aquarium` | `scene_aquarium_v1.png` | 海洋馆表演池，看台灯光 | 海洋馆明星 | — | 待生成 |
-| `scene_ship` | `scene_ship_v1.png` | 深海考察船甲板，舵轮、海面 | 深海考察队长 | — | 待生成 |
-| `scene_classroom` | `scene_classroom_v1.png` | 明亮教室，黑板、课桌椅 | 小学课程、中学课程、大学课程 | — | 待生成 |
+| `scene_aquarium` | `scene_aquarium_v1.png` | 海洋馆表演池，看台灯光 | 海洋馆明星 | `scene_aquarium_1797494687573_58f61c95.png` | 已确认并入库（v1） |
+| `scene_ship` | `scene_ship_v1.png` | 深海考察船甲板，舵轮、海面 | 深海考察队长 | `scene_ship_1797494702894_9169e427.png` | 已确认并入库（v1） |
+| `scene_classroom` | `scene_classroom_v1.png` | 明亮教室，黑板、课桌椅 | 小学课程、中学课程、大学课程 | `scene_classroom_1797494720003_94cc4b80.png` | 已确认并入库（v1） |
 | `scene_music_room` | `scene_music_room_v1.png` | 音符装饰、钢琴 / 谱架 | 音乐课 | — | 待生成 |
 | `scene_art_room` | `scene_art_room_v1.png` | 画架、调色盘 | 艺术修养进修 | — | 待生成 |
 | `scene_gym` | `scene_gym_v1.png` | 哑铃架、瑜伽垫 | 运动科学进修 | — | 待生成 |
