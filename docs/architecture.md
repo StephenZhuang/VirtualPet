@@ -1,4 +1,4 @@
-# VirtualPet 架构（M1–M4）
+# 丸子龟（VirtualPet）架构（M1–M4）
 
 - 状态：M1–M4 实现事实源（以实际代码为准，2026-12-16 回写）
 - 关系：需求见 `docs/superpowers/specs/2026-12-16-virtualpet-game-design.md`（唯一需求事实源）；字段、数值与存档细节见 `docs/data-model.md`；架构基线与边界原则见 `.qoder/rules/20-architecture.md`；素材与音频清单见 `docs/art-assets.md`

@@ -2,11 +2,11 @@
 trigger: always_on
 ---
 
-# VirtualPet 项目概览
+# 丸子龟（VirtualPet）项目概览
 
 ## 系统定位
 
-VirtualPet 是移动端虚拟宠物养成 App（iOS 优先）。以乌龟为主角，规划有角色形象（chibi 基础形象、男孩、女孩）与日常动作（打招呼 / 进食 / 洗澡 / 玩耍 / 睡觉）等养成互动。
+丸子龟是移动端虚拟宠物养成 App（iOS 优先）。以乌龟为主角，规划有角色形象（chibi 基础形象、男孩、女孩）与日常动作（打招呼 / 进食 / 洗澡 / 玩耍 / 睡觉）等养成互动。
 
 - 具体玩法、数值、交互与范围以需求规格 `docs/superpowers/specs/2026-12-16-virtualpet-game-design.md` 为准（见「事实源约定」）
 - 当前阶段：M1–M4 代码实现、美术素材与音频素材接入完成，编译通过、112 项单元测试通过；模拟器 / 真机人工验收待用户完成（数值试玩校准、Lv2–Lv5 家园场景与音频听感一并验收）
@@ -23,6 +23,7 @@ VirtualPet 是移动端虚拟宠物养成 App（iOS 优先）。以乌龟为主�
 
 ## 工程信息（脚手架实际配置）
 
+- 中文名 / App 显示名：**丸子龟**（`INFOPLIST_KEY_CFBundleDisplayName`）；工程、scheme、Bundle ID、存档目录等技术标识保留 `VirtualPet`
 - 工程：`VirtualPet/VirtualPet.xcodeproj`（Xcode 27 新格式 `project.xcproj`，文件夹按目录自动纳入 target）
 - scheme：`VirtualPet`；targets：`VirtualPet`（app）、`VirtualPetTests`（单元测试）、`VirtualPetUITests`（UI 测试）
 - Bundle ID：`com.onsoft.VirtualPet`；Development Team：`L9VJC84TY6`（Automatic 签名）

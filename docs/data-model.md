@@ -1,4 +1,4 @@
-# VirtualPet 数据模型与规则实现事实源（M1–M4）
+# 丸子龟（VirtualPet）数据模型与规则实现事实源（M1–M4）
 
 - 状态：M1–M4 均已实现（M4 设置与音频亦已落地）；本文件记录当前代码的实际实现，以实际代码为准
 - 适用范围：存档结构 `schemaVersion = 1`（M2/M3 新字段全部按「缺字段补默认」向后兼容，不升级版本号），对应代码 `VirtualPet/VirtualPet/Domain/`、`Services/SaveRepository.swift`、`Services/SettingsRepository.swift`、`Services/AudioController.swift`、`Store/GameStore.swift`、`Store/SettingsStore.swift`
