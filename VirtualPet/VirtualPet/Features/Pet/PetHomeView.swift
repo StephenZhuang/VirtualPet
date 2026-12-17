@@ -18,6 +18,9 @@ struct PetHomeView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// 素材是否入库在进程内恒定；`GameStore.tick()` 每秒重绘舞台，缓存掉重复的 `UIImage(named:)` 查表
+    private static var assetExistsCache: [String: Bool] = [:]
+
     private var isLocked: Bool {
         isBusy || interaction != nil
     }
@@ -222,7 +225,7 @@ struct PetHomeView: View {
 
     private func stage(_ state: GameState) -> some View {
         ZStack {
-            Image(stageImageName(state))
+            Image(decorative: stageImageName(state))
                 .resizable()
                 .scaledToFill()
                 .id(stageImageName(state))
@@ -355,15 +358,22 @@ struct PetHomeView: View {
 
     private func homeImageName(_ state: GameState) -> String {
         let name = state.home.imageName
-        if state.homeLevel > 1 && UIImage(named: name) == nil {
+        if state.homeLevel > 1 && !assetExists(name) {
             return HomeCatalog.home(level: 1).imageName
         }
         return name
     }
 
+    private func assetExists(_ name: String) -> Bool {
+        if let cached = Self.assetExistsCache[name] { return cached }
+        let exists = UIImage(named: name) != nil
+        Self.assetExistsCache[name] = exists
+        return exists
+    }
+
     /// 忙碌时切活动地点场景（素材缺失回退家园场景）；空闲 / 睡眠用家园场景
     private func stageImageName(_ state: GameState) -> String {
-        if let sceneName = state.activeOccupation?.sceneName, UIImage(named: sceneName) != nil {
+        if let sceneName = state.activeOccupation?.sceneName, assetExists(sceneName) {
             return sceneName
         }
         return homeImageName(state)
@@ -372,7 +382,7 @@ struct PetHomeView: View {
     /// 忙碌时播放活动专属循环：4 帧 imageset 须全部存在，任一缺失回退待机
     private func hasAllFrames(prefix: String) -> Bool {
         (1...4).allSatisfy { index in
-            UIImage(named: String(format: "%@_%02d", prefix, index)) != nil
+            assetExists(String(format: "%@_%02d", prefix, index))
         }
     }
 
