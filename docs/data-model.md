@@ -459,7 +459,7 @@ M2/M3 新增：`notSick`、`requirementNotMet`、`insufficientEnergy`、`already
 
 ### 5.1 食品（6 种）、清洁用品（3 种）、玩具（6 种）、装饰品（6 种）
 
-同 M1（字段与数值不变）。`ItemKind` 新增 `medicine`。
+同 M1（字段与数值不变）。`ItemKind` 新增 `medicine`。`ConsumableItem` 与 `DecorationItem` 均新增 `detail`（商品详细文案，1–2 句风味介绍，与效果说明分开展示）与只读计算属性 `assetName`（`"item_\(id)"`，对应 `Assets.xcassets` 商品美术 imageset）；`DecorationItem` 不再有 `symbolName` 字段，展示改用商品美术图。详细文案全文见 `docs/superpowers/specs/2026-12-17-shop-detail-art-confirmation-design.md` §4。
 
 ### 5.2 药品（新增，`ItemCatalog.medicines`）
 
@@ -468,7 +468,7 @@ M2/M3 新增：`notSick`、`requirementNotMet`、`insufficientEnergy`、`already
 | `cold_medicine` | 感冒药 | 20 | `medicine`（药品） | 治愈生病，健康恢复到 60（仅生病时可用） |
 
 - `ItemCatalog.allConsumables = foods + cleaners + toys + medicines`；药品进背包、可在背包或宠物页生病提示条使用；`ConsumableItem.effectText`：数值效果按 M1 拼接，药品返回固定文案。
-- 宠物医院为商店「服务」区条目（非道具，不入背包）：价格 30 贝壳，仅生病时可用，健康恢复到 80。
+- 宠物医院为商店「服务」区条目（非道具，不入背包）：价格 30 贝壳，仅生病时可用，健康恢复到 80；常量 `ItemCatalog.hospitalName` / `hospitalFee` / `hospitalDetail`（效果文案）/ `hospitalDescription`（详细文案）/ `hospitalAssetName`（`item_hospital`）。
 
 ### 5.3 岗位 / 课程 / 联赛 / 冒险 / 家园 / 任务 / 成就 / 称号
 
@@ -482,6 +482,7 @@ M2/M3 新增：`notSick`、`requirementNotMet`、`insufficientEnergy`、`already
 
 - M1 已有 25 个 imageset：`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`、`home_lv1_cardboard`。
 - M3 新增家园场景图（4 个，2026-12-16 已生成并导入 `Assets.xcassets`）：`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`。归档与采用版本见 `docs/art-assets.md`。UI 在对应 imageset 缺失时回退显示 `home_lv1_cardboard`。
+- 2026-12-17 新增 23 个商品美术 imageset：`item_<商品id>`（16 消耗品 + 6 装饰品：`item_seaweed_seed` … `item_starlight_projector`，另有医院服务 `item_hospital`），1024×1024 RGBA 透明底；归档与采用版本见 `docs/art-assets.md`。`ConsumableItem.assetName` / `DecorationItem.assetName` / `ItemCatalog.hospitalAssetName` 提供资源名。
 
 ### 6.2 音频（M4，`VirtualPet/VirtualPet/Audio/`）
 

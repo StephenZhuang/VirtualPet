@@ -111,8 +111,8 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 ### 2.6 UI 瞬时状态
 
 - `PetHomeView`：`pickerKind`、`pendingSelection`（sheet 选择后延迟到 `onDismiss` 启动交互）、`interaction`、`stageAction`、`isBusy`、`showHomeSheet`、`showSettings`、`rewards: [FloatingReward]`（舞台飘字，1.05 秒后自动移除；`accessibilityReduceMotion` 开启时只淡出不上浮）；`verticalSizeClass == .compact` 时内容列改为可滚动。
-- 游戏风弹窗（`.gameDialog`，替代系统 alert，状态 Bool + 计算属性 `Binding<GameDialogConfig?>`）：`RootView.noticeDialog`（`store.notice`）、`ArchiveView.breedDialog`（`showBreedConfirm`，确认后捕获 `breedPreviousName` 并打开 `showBreedNaming`）、`HomeUpgradeSheet.confirmDialog`（`showConfirm`）、`SettingsView.resetDialog`（`showResetConfirm`）、`OnboardingView.failureDialog`（`createFailed`）。
-- `GrowthView` / `ShopView` / `ArchiveView` 的 `segment`、`TasksView` 无分段；`ArchiveView` 的 `showBreedConfirm` / `showBreedNaming` / `breedPreviousName`（在生蛋前捕获上一代名字，避免传承后取到新名字）；`GenerationNamingView` 的 `name` / `errorText` / `pendingName`；`SettingsView` 的 `showResetConfirm`；`OnboardingView` 的 `act` / `name` / `createFailed` / `isNameFocused`（另含子视图 `OnboardingStepDots`）。
+- 游戏风弹窗（`.gameDialog`，替代系统 alert，状态 Bool + 计算属性 `Binding<GameDialogConfig?>`）：`RootView.noticeDialog`（`store.notice`）、`ArchiveView.breedDialog`（`showBreedConfirm`，确认后捕获 `breedPreviousName` 并打开 `showBreedNaming`）、`HomeUpgradeSheet.confirmDialog`（`showConfirm`）、`SettingsView.resetDialog`（`showResetConfirm`）、`OnboardingView.failureDialog`（`createFailed`）、`ShopView.purchaseDialog`（`pendingPurchase`，卡片价格按钮二次确认）、`ShopDetailSheet.confirmDialog`（`showConfirm`，详情购买 / 就医二次确认）。
+- `GrowthView` / `ShopView` / `ArchiveView` 的 `segment`、`TasksView` 无分段；`ShopView` 另有 `detailSelection: ShopDetailSelection?`（详情弹层 `.sheet`）、`pendingPurchase: ShopDetailTarget?`；`ShopDetailSheet` 另有 `showConfirm`；`ArchiveView` 的 `showBreedConfirm` / `showBreedNaming` / `breedPreviousName`（在生蛋前捕获上一代名字，避免传承后取到新名字）；`GenerationNamingView` 的 `name` / `errorText` / `pendingName`；`SettingsView` 的 `showResetConfirm`；`OnboardingView` 的 `act` / `name` / `createFailed` / `isNameFocused`（另含子视图 `OnboardingStepDots`）。
 - `RootView.selectedTab: AppTab`（`.pet` / `.growth` / `.shop` / `.tasks` / `.archive`）仅用于 UI 展示、动画与防连点锁定（`isLocked = isBusy || interaction != nil`），**不是游戏状态**，不进入 `GameState`、不落盘。
 - `CareInteractionOverlay`（喂食上拖 / 洗澡滑动擦泡泡 / 玩耍上滑）仅在手势成功（`onSuccess`）时由 `PetHomeView.complete(_:)` 调用 `store.feed/bath/play`；取消（`onCancel`）只关闭覆盖层，不调用 store、不消耗道具、不加数值。
 - 道具面板 `ItemPickerSheet` 选择道具后写入 `pendingSelection`，在 sheet `onDismiss` 时打开对应轻交互；库存为空时只显示「去商店」（切到商店 Tab，不消耗任何状态）。
@@ -171,26 +171,27 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 | `Features/Onboarding/OnboardingCopy.swift` | 开局领养文案模板与 `{名字}` 插值（`fill(_:name:)`） |
 | `Features/Onboarding/AdoptionSceneView.swift` | 领养场景组合：`AdoptionSceneMetrics`（蛋锚点 0.5176 / 0.555 与蛋宽 0.55、小龟锚点 0.5 / 0.63 与舞台 0.60、窝前圈遮挡弧中心 0.5195 / 0.6289 半径 0.21 / 0.026、蛋底接触阴影、横屏裁切锚点可见 0.58）、`AdoptionSceneLayout` 场景图映射、`adopt_nest` 等比填充 + 蛋底阴影 `NestContactShadow` + 前景槽 + 窝前圈遮挡 `NestFrontCoverShape` 遮罩 + `SparkleParticles` 漂浮星光 + `NarrationCard` 旁白卡片 / `SpeechBubble` 台词气泡（幕 4 小龟关闭阴影 / 遮挡） |
 | `Features/Onboarding/HatchPerformanceView.swift` | 可复用破壳演出：`HatchPhase`（wobble / cracked / hatched）、`HatchEggView`（蛋三态 + 摇晃 / 呼吸 / 裂纹白闪）、`HatchBurstView`（光环 + 粒子爆开）、约 4 秒单时间线（旁白 / `.crack` `.hatch` 音效 / 小龟弹出与 hello / `onFinished`）；减弱动态效果降级 |
-| `Features/Pet/PetHomeView.swift` | 宠物页（场景即界面，无 NavigationStack）：顶部 HUD（名字 + 称号或阶段称谓 / 阶段等级胶囊 + 等级进度条 + 经验值 / 贝壳胶囊（数字滚动 + 图标弹跳）/ 设置圆钮 / 家园胶囊打开升级面板）、`StatsView` 圆形仪表、满宽正方形舞台（家园场景背景按 `homeLevel` 切图、缺失回退 Lv1；忙碌时背景切活动地点场景 `scene_<地点>`、缺失回退家园，约 0.3s 淡入且减弱动态效果直接切换；四边渐隐遮罩；`PetStageView` + 装饰品覆盖层（忙碌时隐藏）；无压暗 / 中央 HUD，忙碌信息由底部活动进度卡承担；睡眠 Zzz 徽标；空闲低值气泡；顶部生病浮层条内嵌吃药 / 去医院 / 求助按钮；飘字 `FloatingRewardView`）、动作栏（活动中替换为 `ActivityProgressView` 卡片，睡眠中仅「唤醒」，否则 5 个圆形动作按钮：打招呼 / 喂食 / 洗澡 / 玩耍 / 睡觉）、道具面板与轻交互调度、演出锁定；紧凑高度下内容列可滚动、最大宽度 600 居中 |
+| `Features/Pet/PetHomeView.swift` | 宠物页（场景即界面，无 NavigationStack）：顶部 HUD（名字 + 称号或阶段称谓 / 阶段等级胶囊 + 等级进度条 + 经验值 / 贝壳胶囊（数字滚动 + 图标弹跳）/ 设置圆钮 / 家园胶囊打开升级面板）、`StatsView` 圆形仪表、满宽正方形舞台（家园场景背景按 `homeLevel` 切图、缺失回退 Lv1；忙碌时背景切活动地点场景 `scene_<地点>`、缺失回退家园，约 0.3s 淡入且减弱动态效果直接切换；四边渐隐遮罩；`PetStageView` + 装饰品覆盖层（商品美术图 `Image(item.assetName)` 透明叠加，忙碌时隐藏）；无压暗 / 中央 HUD，忙碌信息由底部活动进度卡承担；睡眠 Zzz 徽标；空闲低值气泡；顶部生病浮层条内嵌吃药 / 去医院 / 求助按钮；飘字 `FloatingRewardView`）、动作栏（活动中替换为 `ActivityProgressView` 卡片，睡眠中仅「唤醒」，否则 5 个圆形动作按钮：打招呼 / 喂食 / 洗澡 / 玩耍 / 睡觉）、道具面板与轻交互调度、演出锁定；紧凑高度下内容列可滚动、最大宽度 600 居中 |
 | `Features/Pet/PetStageScene.swift` | 渲染（SpriteKit）：`StageLoop`（`idle` / `sleep` / `busy(animationTheme:)`）、`StageAction`（`hello` / `eat` / `bath` / `play`）、`setStageScale(_:)`、帧动画播放（`actionToken` 守卫、4 帧 / 套） |
 | `Features/Pet/PetStageView.swift` | `SpriteView(scene:options: [.allowsTransparency])` 桥接；同步尺寸、`stageScale`、循环与单次动作 |
 | `Features/Pet/CareInteractionOverlay.swift` | 喂食（上拖到嘴边）、洗澡（滑动擦泡泡）、玩耍（上滑）三项轻交互覆盖层与取消按钮（`GameSecondaryButtonStyle`）；仅回调 `onSuccess` / `onCancel` |
-| `Features/Pet/ItemPickerSheet.swift` | 道具选择面板（游戏风卡片，无 NavigationStack/List）：按 `ItemPickerKind`（food / cleaner / toy）列库存 > 0 道具（`GameIconBadge` + 名称 / 效果 + 数量）；库存空显示「去商店」 |
+| `Features/Pet/ItemPickerSheet.swift` | 道具选择面板（游戏风卡片，无 NavigationStack/List）：按 `ItemPickerKind`（food / cleaner / toy）列库存 > 0 道具（`GameItemArt` 商品美术缩略图 + 名称 / 效果 + 数量）；库存空显示「去商店」 |
 | `Features/Pet/StatsView.swift` | 5 个圆形仪表 `StatGauge`（饱食 / 清洁 / 心情 / 精力按 `GameTheme.statTint` 着色；健康粉色、生病时红色 +「生病」徽标） |
 | `Features/Pet/HomeUpgradeSheet.swift` | 家园升级面板（游戏风卡片）：当前等级与效果、下一级效果与费用、升级按钮（`.gameDialog(confirmDialog)` 二次确认）、最高等级提示、贝壳余额 |
 | `Features/Growth/GrowthView.swift` | 成长页（游戏风卡片，无 NavigationStack/List）：属性卡（智力 / 体魄 / 魅力 / 学历 / 等级）、`GameSegmentedBar` 分段（打工 8 / 学习 9 / 赛事 3 / 冒险 4）、进行中活动置顶 + 倒计时卡片、各条目 `GameIconBadge` 图标卡（门槛 / 收益展示 + 状态按钮：未达门槛 / 精力不足 / 贝壳不足 / 已完成 / 已满级） |
-| `Features/Shop/ShopView.swift` | 商店 / 背包分段（`GameSegmentedBar`，游戏风卡片）：零食 / 食物 / 大餐 / 清洁用品 / 药品 / 医院服务 / 玩具三类 / 装饰品三类分区；道具图标与配色来自 `ItemPresentation`；装饰品已拥有显示「已拥有」；背包列消耗品（药品可用） |
+| `Features/Shop/ShopView.swift` | 商店 / 背包分段（`GameSegmentedBar`，游戏风卡片）：零食 / 食物 / 大餐 / 清洁用品 / 药品 / 医院服务 / 玩具三类 / 装饰品三类分区；卡片显示 `GameItemArt` 缩略图 + 名称 / 效果 + 库存 / 已拥有；卡片信息区打开商品详情弹层（`ShopDetailSelection` → `.sheet` + `ShopDetailSheet`），价格按钮与详情购买按钮共用 `ShopPurchaseConfirm` 二次确认（`.gameDialog(purchaseDialog)`，确认前不扣款）；装饰品已拥有显示「已拥有」；背包列消耗品（药品可用，卡片可看详情不提供购买） |
+| `Features/Shop/ShopDetailSheet.swift` | 商品详情与二次确认：`ShopDetailTarget`（消耗品 / 装饰品 / 医院，统一暴露名称、分类、效果、详细文案、价格、`assetName`、`tint`）、`ShopDetailSelection`（详情弹层入口，含 `allowsPurchase`）、`ShopPurchaseConfirm`（`config(for:store:)` 生成「确认购买「商品名」？」/「确认前往宠物医院？」弹窗文案与 `performPurchase`）、`ShopDetailSheet`（美术大图 150pt + 名称 / 分类 / 效果 / 详细文案 / 价格 + 购买按钮或「已拥有」/ 库存胶囊，`presentationDetents([.medium, .large])`，`.gameDialog(confirmDialog)`） |
 | `Features/Tasks/TasksView.swift` | 任务页（游戏风卡片）：日常任务（图标徽章、进度条、领取按钮 / 已领取）+ 新手任务链（步骤状态图标、进度、奖励、当前步「进行中」标记） |
 | `Features/Archive/ArchiveView.swift` | 档案页（游戏风卡片，无 NavigationStack）：生蛋入口（`canBreed` 时显示，`.gameDialog(breedDialog)` 二次确认列明保留 / 重置项）→ `fullScreenCover` 放入 `GenerationNamingView`；分段：图鉴（4 分区 `LazyVGrid` 图标瓦片 + 进度 + 完成奖励）、称号（佩戴 / 卸下）、成就、回忆录（倒序时间线）、世代（当前 + 历代） |
 | `Features/Archive/GenerationNamingView.swift` | 新一代取名页（游戏风）：必填、`validateGenerationName` 校验（非空且 ≠ 上一代）、取消放弃、确认后整屏 `HatchPerformanceView` 破壳演出，结束后 `breedNextGeneration(name:)`；失败回到取名页 |
 | `Features/Settings/SettingsView.swift` | 设置页（游戏风卡片，无 NavigationStack/Form）：音效 / BGM 开关（即时生效）、重置存档（`.gameDialog(resetDialog)` 二次确认）、关于（应用名称 + 版本号） |
 | `Support/GameTheme.swift` | 游戏化视觉主题：暖色浅色配色常量（背景渐变、卡片、描边、文字、主色 / 蓝 / 橙 / 金 / 紫与语义色）、`statTint(_:)` 数值着色、`Font.game(_:weight:relativeTo:)`（Resource Han Rounded CN 内置字体）与语义化字号（`gamePageTitle` / `gameCardTitle` / `gameBody` / `gameBold` / `gameCaption` / `gameCaptionBold` / `gameNumber`） |
 | `Support/GameBackground.swift` | 全局暖色渐变背景 `GameBackground` |
-| `Support/GameComponents.swift` | 共享组件：`GameCard`（立体阴影加在背景形状 `fill` 上）、`GamePageHeader`、`GameSectionTitle`、`GameProgressBar`、`GameSegment` / `GameSegmentedBar`、`GameIconBadge`、`GamePressStyle` |
+| `Support/GameComponents.swift` | 共享组件：`GameCard`（立体阴影加在背景形状 `fill` 上）、`GamePageHeader`、`GameSectionTitle`、`GameProgressBar`、`GameSegment` / `GameSegmentedBar`、`GameIconBadge`、`GamePressStyle`、`GameItemArt`（商品美术缩略图：透明底 PNG + 浅色圆角底） |
 | `Support/GameButtonStyles.swift` | `GamePrimaryButtonStyle`、`GameSecondaryButtonStyle`（44pt 最小高度、禁用态、按压立体下沉；阴影加在背景胶囊 `fill` 上） |
 | `Support/GameDialog.swift` | 游戏风弹窗：`GameDialogConfig` 与 `.gameDialog(_:)` 视图修饰符（overlay 弹窗，替代系统 alert；卡片阴影加在背景形状 `fill` 上） |
 | `Support/GameTabBar.swift` | 自绘底部导航胶囊栏 `GameTabBar`（配合 `RootView` 隐藏系统 tab bar；胶囊阴影 / 描边加在背景形状上） |
-| `Support/ItemPresentation.swift` | `ConsumableItem` 的 SF Symbol 图标与配色映射（`symbolName` / `tint`），商店 / 背包 / 道具面板共用 |
+| `Support/ItemPresentation.swift` | `ConsumableItem` / `DecorationItem` 的配色映射（`tint`），商店 / 背包 / 道具面板 / 宠物页装饰品共用 |
 | `Support/ActivityPresentation.swift` | `ActiveOccupation`（符号、名称、动画主题 = 活动 id、地点场景名、结束时刻、时长）与 `GameState.activeOccupation`：把 `working` / `studying` / `adventuring` 映射为展示信息；`ActivityStageScenes` 为 21 个活动主题 → 15 张地点场景 imageset 的纯函数映射表 |
 | `Support/CountdownViews.swift` | `CountdownFormat`（mm:ss / h:mm:ss）、`ActivityProgressView`（`TimelineView` 每秒刷新 + 游戏字体 + `GameProgressBar`） |
 | `Support/PreviewSupport.swift` | `#if DEBUG` 下的 `PreviewSaveRepository`、`PreviewSettingsRepository`、`GameStore.preview(state:)`、`SettingsStore.preview()` |
@@ -199,18 +200,19 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 
 | 路径 | 内容 |
 |------|------|
-| `VirtualPet/VirtualPet/Assets.xcassets/` | 133 个 imageset：24 个基础动作序列帧（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）+ 84 个忙碌活动循环序列帧（`turtle_<主题>_{01..04}`，21 主题）+ 5 个家园场景（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）+ 15 个活动地点场景（`scene_<地点>`）+ 1 个领养场景（`adopt_nest`）+ 3 个宠物蛋三态（`turtle_egg_01` … `turtle_egg_03`）+ 1 个启动屏居中图（`launch_mascot`）、`AccentColor`、`AppIcon`、`launch_background`（启动屏背景色） |
+| `VirtualPet/VirtualPet/Assets.xcassets/` | 156 个 imageset：24 个基础动作序列帧（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）+ 84 个忙碌活动循环序列帧（`turtle_<主题>_{01..04}`，21 主题）+ 5 个家园场景（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）+ 15 个活动地点场景（`scene_<地点>`）+ 1 个领养场景（`adopt_nest`）+ 3 个宠物蛋三态（`turtle_egg_01` … `turtle_egg_03`）+ 23 个商品美术（`item_<商品id>`，16 消耗品 + 6 装饰品 + `item_hospital`）+ 1 个启动屏居中图（`launch_mascot`）、`AccentColor`、`AppIcon`、`launch_background`（启动屏背景色） |
 | `VirtualPet/VirtualPet/Audio/` | 14 个 `sfx_*.m4a` + `bgm_main.m4a`（随目录同步打包进 App） |
 | `VirtualPet/VirtualPet/Fonts/` | 内置界面字体 Resource Han Rounded CN v0.990 子集（`ResourceHanRoundedCN-{Regular,Bold,Heavy}.ttf` + `OFL.txt`，随目录同步打包进 App；清单见 `docs/art-assets.md`） |
 | `VirtualPet/Info.plist` | 工程根（SRCROOT）部分 Info.plist：`UIAppFonts` 注册三项字体 + `UILaunchScreen` 启动屏字典（`UIColorName` / `UIImageName` / `UIImageRespectsSafeAreaInsets`，无 storyboard）；经 `INFOPLIST_FILE` 与 Xcode 自动生成的 Info.plist 合并（不可放入同步目录，否则与生成产物冲突） |
 | `tools/generate_audio.py` | 音频合成脚本（Python 标准库 + `afconvert`），完整重建全部 `.m4a` |
+| `tools/slice_item_sheet.py` | 商品美术 2×2 套图切片脚本（切 4 格 512→1024 LANCZOS，按 `item_<id>_v1.png` 命名） |
 
 ### 测试与验证
 
 | 文件 | 内容 | 用例数 |
 |------|------|--------|
 | `VirtualPet/VirtualPetTests/GameStateTests.swift` | 初始默认值、缺字段补齐与越界钳制、Codable 往返 | 3 |
-| `VirtualPet/VirtualPetTests/ItemCatalogTests.swift` | 食品 / 清洁 / 玩具 / 装饰品 / 药品目录与规格一致、查询、ID 唯一、`effectText` | 7 |
+| `VirtualPet/VirtualPetTests/ItemCatalogTests.swift` | 食品 / 清洁 / 玩具 / 装饰品 / 药品目录与规格一致、详细文案与 `assetName`、查询、ID 唯一、`effectText`、23 个商品美术 imageset 已入库 | 9 |
 | `VirtualPet/VirtualPetTests/GameRulesTimeTests.swift` | 清醒衰减、心情附加衰减与阈值跨越、离线保底不抬高、睡眠自动醒与成长值、7 天上限与回退、时钟回退、重复离线结算、非 idle 不推进、零 / 负区间 | 13 |
 | `VirtualPet/VirtualPetTests/GameRulesActionsTests.swift` | 取名校验与建档、打招呼、喂食、洗澡 / 玩耍、睡眠 / 唤醒、购买消耗品 / 装饰品 | 6 |
 | `VirtualPet/VirtualPetTests/GameRulesActionsM2Tests.swift` | 吃药 / 医院 / 求助兜底、生病自然恢复、动作追加计数 / 图鉴 / 新手链 / 回忆录 | 8 |
@@ -223,11 +225,12 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 | `VirtualPet/VirtualPetTests/GameStoreTests.swift` | 空仓库与领养、读档离线结算并落盘、tick 在线推进与落盘、时钟回退、前后台规则差异、后台忽略 tick、意图流、损坏 / 高版本处理、失败意图补齐时间、领养后 tick、mutate 时钟回退 | 11 |
 | `VirtualPet/VirtualPetTests/SettingsStoreTests.swift` | 设置默认开启、开关即时落盘与同值不重复写、仓库恢复、重置存档保留设置、`UserDefaultsSettingsRepository` 往返 | 5 |
 | `VirtualPet/VirtualPetTests/ActivityPresentationTests.swift` | 21 个活动 → 动画主题（= 活动 id）与地点场景映射（8 岗位 / 9 课程 / 4 冒险）、21 主题归并 15 场景、空闲 / 睡眠 / 未知 id 无展示、映射的 84 张动画帧与 15 张场景 imageset 确实已入库 | 7 |
+| `VirtualPet/VirtualPetTests/ShopDetailTests.swift` | 商品详情目标文案与资源映射、二次确认弹窗文案、确认前不扣款与确认后扣款 / 入拥有 | 3 |
 | `VirtualPet/VirtualPetTests/TestSupport.swift` | 测试替身：`TestClock`、`InMemorySaveRepository`、`TestCalendar`、`StubRandomSource` | — |
 | `VirtualPet/VirtualPetTests/VirtualPetTests.swift` | Xcode 模板用例 | 2 |
 | `VirtualPet/VirtualPetUITests/VirtualPetUITests.swift` | Xcode 模板 UI 测试；不运行，仅在用户明确要求时运行 / 补充 | 2（不运行） |
 
-单元测试合计 **119** 个（2026-12-17 实测：0 失败，0 跳过）。
+单元测试合计 **124** 个（2026-12-17 实测：0 失败，0 跳过）。
 
 验证命令（仓库根目录执行）：
 
@@ -236,7 +239,7 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test -only-testing:VirtualPetTests
 ```
 
-预期：`** BUILD SUCCEEDED **`（0 警告）且 `** TEST SUCCEEDED **`（119 个单元测试，0 失败）。UI 测试仅在用户明确要求时运行；模拟器人工验收由用户完成。
+预期：`** BUILD SUCCEEDED **`（0 警告）且 `** TEST SUCCEEDED **`（124 个单元测试，0 失败）。UI 测试仅在用户明确要求时运行；模拟器人工验收由用户完成。
 
 ---
 
@@ -255,7 +258,7 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 - 舞台叠加态：忙碌时不显示压暗与中央 HUD（活动名 / 倒计时 / 进度由底部动作栏 `ActivityProgressView` 承担）；睡眠显示 Zzz 徽标；空闲低值时右上角显示短气泡（肚子饿了 / 想洗澡 / 想玩 / 困了）；生病时舞台顶部浮层条显示生病胶囊与吃药 / 去医院 / 求助按钮；动作成功后在舞台中央飘出 `FloatingRewardView`（数值变化摘要，1.05 秒上浮淡出，减弱动态效果时只淡出）。
 - 外观与字体：App 锁定暖色浅色外观（工程设置 `INFOPLIST_KEY_UIUserInterfaceStyle = Light`，不跟随系统暗色）；全部游戏化页面文字经 `Font.game(_:weight:)` 使用内置 Resource Han Rounded CN（`UIAppFonts` 注册见 `VirtualPet/Info.plist`），开局领养四幕本体保持系统字体。
 - 立体阴影约定：SwiftUI `.shadow` 是内容级投影，挂在容器上会给文字 / 图标各自投影出重影；因此 `GameCard` / `GameTabBar` / `.gameDialog` / 按钮样式 / `StatsView` 仪表 / `PetHomeView` 各胶囊与圆钮等所有硬阴影统一加在背景形状的 `fill` 上（`Shape().fill(...).shadow(radius: 0, x: 0, y: 2~4)` 放在 `.background(...)` 内），前景文字与图标不再被投影。
-- **当前资源状态**：24 个基础序列帧 + 84 个忙碌循环序列帧 + 5 个家园场景 + 15 个活动地点场景 + 1 个领养场景 + 3 个宠物蛋三态 + 1 个启动屏居中图 imageset（共 133 个，已导入 `Assets.xcassets`）；归档与采用版本见 `docs/art-assets.md`（忙碌动画与活动地点场景为 2026-12-17 新增，待用户人工验收；Lv2–Lv5 场景图、领养场景与蛋三态待用户人工验收）。
+- **当前资源状态**：24 个基础序列帧 + 84 个忙碌循环序列帧 + 5 个家园场景 + 15 个活动地点场景 + 1 个领养场景 + 3 个宠物蛋三态 + 23 个商品美术（`item_<商品id>`，16 消耗品 + 6 装饰品 + `item_hospital`，待用户人工验收）+ 1 个启动屏居中图 imageset（共 156 个，已导入 `Assets.xcassets`）；归档与采用版本见 `docs/art-assets.md`（忙碌动画与活动地点场景为 2026-12-17 新增，待用户人工验收；Lv2–Lv5 场景图、领养场景与蛋三态待用户人工验收）。
 - 开局领养：`adopt_nest` 场景按 1024×1536 构图以等比铺满（等效 `scaledToFill`）计算尺寸，并按 `AdoptionSceneMetrics` 对位前景（蛋宽 = 场景宽 × 0.55，蛋锚点 (0.5176, 0.555) 对准窝口；小龟舞台边长 = 场景宽 × 0.60，锚点 (0.5, 0.63)；横屏裁切锚点可见 0.58，含 `anchorVisibleY` 纵向偏移）；蛋融入场景的融合层：蛋底接触阴影（暖深棕椭圆 + 高斯模糊，位于蛋下），窝前圈遮挡（重绘 `adopt_nest` 并以 `NestFrontCoverShape` 宽弧以下区域做 mask 盖在蛋上，遮住蛋底一截、像坐进窝里）——幕 1 / 2 / 3 启用，幕 4 小龟关闭；蛋三态 `turtle_egg_01..03`（v2 素材）由 SwiftUI `Image` 切换 + `TimelineView` 驱动摇晃 / 呼吸 / 白闪；小龟复用 `PetStageView`（先传 `action: nil`，出场 0.45s 后切 `.hello` 触发单次打招呼，再 `idle` 循环）；粒子与光效由 `Canvas` 程序绘制。
 
 ---
@@ -294,7 +297,7 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 | 验收 | 模拟器 / 真机人工验收 | 待用户执行确认；不得以编译 / 单测通过等同于 UI / 音频 / 真机验收。TestFlight 本机发布配置已补齐（2026-12-17）：隐私清单 `PrivacyInfo.xcprivacy`（UserDefaults CA92.1，不追踪、不收集数据）、`ITSAppUsesNonExemptEncryption = NO`、最低版本 iOS 27.0；`PreviewSupport` 去 `#if DEBUG` 以通过 Release 编译；已实测 Release archive + `app-store-connect` 导出 IPA（Apple Distribution 签名 + Store 描述文件）通过；App Store Connect 记录已建（App ID 6848489327，2026-12-17）；构建 1.0 (1) 已上传并提交 TestFlight Beta 版审核（状态：正在等待审核）；TestFlight 测试信息已填（隐私政策 `docs/privacy-policy.md`、反馈邮箱 379128008@qq.com、联系人沿用账号信息）；已建内部群组 `开发自测`（已邀请 postmaster@onsoft.cn）与外部群组 `玩家测试`（公开链接 https://testflight.apple.com/join/tUMvXqAy，审核通过后可加入）；App 隐私 / 类别 / 年龄分级待 App Store 提审前补齐 |
 | 发布配置 | TestFlight / App Store 分发 | `TARGETED_DEVICE_FAMILY = 1,2`（iPhone + iPad，iPad 端要求 iPadOS 27.0+，共用同一部署目标）；`CFBundleShortVersionString = 1.0` / `CFBundleVersion = 1`；`ITSAppUsesNonExemptEncryption = NO`；隐私清单声明仅使用 `UserDefaults`（CA92.1）；上传用 `xcodebuild -exportArchive`（`destination = upload`，Xcode 账号 `postmaster@onsoft.cn` 会话）；1.0 (1) 已于 2026-12-17 上传成功并提交 TestFlight Beta 版审核 |
 | 落盘 | 每次状态变更与结算后持久化 | `tick()` 每秒落盘一次（存档较小，可接受）；写入错误被 `try?` 吞掉，无失败提示 |
-| 测试数量 | M1 预估 34 个 | 现共 119 个单元测试（M1 49 个 + M2 / M3 / M4 新增 63 个 + 忙碌动画映射 7 个），全部通过 |
+| 测试数量 | M1 预估 34 个 | 现共 124 个单元测试（M1 49 个 + M2 / M3 / M4 新增 63 个 + 忙碌动画映射 7 个 + 商店详情与二次确认 5 个），全部通过 |
 | 健康恢复阈值边界 | 规格 4.3「饱食 ≥ 20 且 清洁 ≥ 20」 | 实现按严格大于处理（`> 20 + eps`），边界点恰为 20 不触发健康恢复（已注明于 `docs/data-model.md` 3.2）；待用户确认是否按字面改回 `>=` |
 | 商店分区顺序 | 规格 8.2 列序：食品 → 清洁 → 玩具 → 装饰 → 药品 → 医院服务 | `ShopView` 实际顺序：食品 → 清洁 → 药品 → 医院服务 → 玩具 → 装饰；待用户确认是否按规格顺序调整 |
 | 低值气泡与生病 | 规格 4.9 任一数值 < 50 弹气泡 | 生病时顶栏生病横幅优先，低值气泡仅在未生病时显示（`PetHomeView.lowStatBubble` 条件含 `!state.isSick`）；待用户确认是否保留该互斥 |
