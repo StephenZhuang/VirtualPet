@@ -77,6 +77,8 @@ final class AudioController {
         isSessionConfigured = true
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
-        try? session.setActive(true)
+        Task {
+            try? await session.activate(options: [])
+        }
     }
 }
