@@ -46,6 +46,8 @@ def cutout(src_path, dst_path, tolerance=48):
             if visited[y][x]:
                 px[x, y] = (0, 0, 0, 0)
 
+    is_green_bg = bg[1] > bg[0] + 16 and bg[1] > bg[2] + 16
+
     edge = []
     for y in range(height):
         for x in range(width):
@@ -61,11 +63,12 @@ def cutout(src_path, dst_path, tolerance=48):
         alpha = max(40, min(255, int(255 * dist / (tolerance * 2))))
         px[x, y] = (r, g, b, alpha)
 
-    for y in range(height):
-        for x in range(width):
-            r, g, b, a = px[x, y]
-            if a and g > r + 6:
-                px[x, y] = (0, 0, 0, 0)
+    if is_green_bg:
+        for y in range(height):
+            for x in range(width):
+                r, g, b, a = px[x, y]
+                if a and g > r + 6:
+                    px[x, y] = (0, 0, 0, 0)
 
     image.save(dst_path)
 
