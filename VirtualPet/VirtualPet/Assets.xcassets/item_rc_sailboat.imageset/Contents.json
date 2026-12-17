@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "item_rc_sailboat.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

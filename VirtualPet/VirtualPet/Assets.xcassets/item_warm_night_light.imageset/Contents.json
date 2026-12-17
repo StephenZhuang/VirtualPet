@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "item_warm_night_light.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

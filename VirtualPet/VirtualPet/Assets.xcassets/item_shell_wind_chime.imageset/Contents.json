@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "item_shell_wind_chime.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

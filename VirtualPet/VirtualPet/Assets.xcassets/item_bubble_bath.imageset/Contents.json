@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "item_bubble_bath.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

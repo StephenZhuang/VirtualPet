@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 @testable import VirtualPet
 
 final class ItemCatalogTests: XCTestCase {
@@ -134,5 +135,16 @@ final class ItemCatalogTests: XCTestCase {
             "专门为小龟配制的温和药剂，生病时服下能缓解不适、恢复元气。"
         ])
         XCTAssertTrue(ItemCatalog.allConsumables.allSatisfy { !$0.detail.isEmpty && $0.assetName == "item_\($0.id)" })
+    }
+
+    func testItemArtAssetsExistInCatalog() {
+        let names = ItemCatalog.allConsumables.map(\.assetName)
+            + ItemCatalog.decorations.map(\.assetName)
+            + [ItemCatalog.hospitalAssetName]
+        XCTAssertEqual(names.count, 23)
+        XCTAssertEqual(Set(names).count, 23)
+        for name in names {
+            XCTAssertNotNil(UIImage(named: name), "缺少商品美术 imageset：\(name)")
+        }
     }
 }

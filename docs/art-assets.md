@@ -111,6 +111,36 @@
 | `scene_mangrove` | `scene_mangrove_v1.png` | 红树林栈道 / 林间 | 红树林远足 | `scene_mangrove_1797496195129_2d37d403.png` | 已确认并入库（v1） |
 | `scene_deep_sea` | `scene_deep_sea_v1.png` | 深蓝海底、微光 | 深海寻宝 | `scene_deep_sea_1797496212291_3ae52d9a.png` | 已确认并入库（v1） |
 
+## 商品美术（23 张，2026-12-17）
+
+每张为 1024×1024 RGBA 透明底 PNG，由 6 张 2×2 生成套图经纯平蓝底编辑 + `tools/cutout_background.py` 抠透明底 + `tools/slice_item_sheet.py` 切片放大生成（生成源图无「AI 生成」水印）；归档命名 `item_<商品id>_v1.png`，App imageset 名为 `item_<商品id>`（含 `item_hospital`）；画风为暖色 3D 黏土 / 玩具质感。
+
+| imageset | 归档文件（art/items/） | 内容 | 源图（vibe_images/） | 状态 |
+|----------|------------------------|------|----------------------|------|
+| `item_seaweed_seed` | `item_seaweed_seed_v1.png` | 海草种子：一撮草绿色圆润种子，顶部冒出两片嫩芽 | `item_sheet1_food_v1_clean2_1797502355792_76c20472.png`（原始生成 `item_sheet1_food_v1_1797501967664_97607ccb.png`） | 已入库（v1，待人工验收） |
+| `item_small_shrimp` | `item_small_shrimp_v1.png` | 小虾米：一小堆粉橘色小虾米，干燥酥脆 | 同上（套图 1） | 已入库（v1，待人工验收） |
+| `item_seaweed` | `item_seaweed_v1.png` | 海草：一束新鲜翠绿的宽叶海草，叶片舒展 | 同上（套图 1） | 已入库（v1，待人工验收） |
+| `item_turtle_food` | `item_turtle_food_v1.png` | 龟粮：一小碗浅棕色圆粒龟粮，点缀果蔬色颗粒 | 同上（套图 1） | 已入库（v1，待人工验收） |
+| `item_fruit_platter` | `item_fruit_platter_v1.png` | 水果拼盘：圆盘上摆满切块水果，色彩缤纷 | `item_sheet2_care_v1_clean2_1797502402113_d9a5f250.png`（原始生成 `item_sheet2_care_v1_1797502013364_54f81d69.png`） | 已入库（v1，待人工验收） |
+| `item_seafood_feast` | `item_seafood_feast_v1.png` | 海鲜大餐：大盘海鲜（小鱼、虾仁、贝肉）堆叠，丰盛诱人 | 同上（套图 2） | 已入库（v1，待人工验收） |
+| `item_soap` | `item_soap_v1.png` | 普通香皂：奶白色圆角香皂，表面带细腻泡沫 | 同上（套图 2） | 已入库（v1，待人工验收） |
+| `item_bubble_bath` | `item_bubble_bath_v1.png` | 泡泡浴液：淡蓝色泡泡浴液瓶，瓶口飘出几颗彩色泡泡 | 同上（套图 2） | 已入库（v1，待人工验收） |
+| `item_spa_package` | `item_spa_package_v1.png` | SPA 套餐：洗护瓶、叠好的毛巾与一朵小花 | `item_sheet3_play_v1_clean2_1797502428627_9d9cf892.png`（原始生成 `item_sheet3_play_v1_1797502036522_35d4f589.png`） | 已入库（v1，待人工验收） |
+| `item_ball` | `item_ball_v1.png` | 皮球：彩色条纹小皮球，圆滚滚带高光 | 同上（套图 3） | 已入库（v1，待人工验收） |
+| `item_frisbee` | `item_frisbee_v1.png` | 飞盘：亮色圆形飞盘，微微倾斜带动感 | 同上（套图 3） | 已入库（v1，待人工验收） |
+| `item_blocks` | `item_blocks_v1.png` | 积木：几块彩色木质积木堆叠成小塔 | 同上（套图 3） | 已入库（v1，待人工验收） |
+| `item_puzzle` | `item_puzzle_v1.png` | 拼图：散落并已拼合几块的海洋图案拼图 | `item_sheet4_models_v1_clean2_1797502503025_202a2108.png`（原始生成 `item_sheet4_models_v1_1797502070734_0adca8d4.png`） | 已入库（v1，待人工验收） |
+| `item_rc_sailboat` | `item_rc_sailboat_v1.png` | 遥控帆船：迷你遥控帆船，白色船帆配木色船身与小遥控器 | 同上（套图 4） | 已入库（v1，待人工验收） |
+| `item_rc_submarine` | `item_rc_submarine_v1.png` | 遥控潜水艇：圆润的黄色迷你潜水艇模型，带舷窗与螺旋桨 | 同上（套图 4） | 已入库（v1，待人工验收） |
+| `item_cold_medicine` | `item_cold_medicine_v1.png` | 感冒药：小药瓶配两粒胶囊，浅蓝标签 | 同上（套图 4） | 已入库（v1，待人工验收） |
+| `item_shell_wind_chime` | `item_shell_wind_chime_v1.png` | 贝壳风铃：奶白与粉色小贝壳串成的风铃，顶部挂环、下垂铃绳 | `item_sheet5_decor_v1_clean2_1797502518024_5b346946.png`（原始生成 `item_sheet5_decor_v1_1797502110479_6567445c.png`） | 已入库（v1，待人工验收） |
+| `item_starfish_painting` | `item_starfish_painting_v1.png` | 海星挂画：木质画框里画着一只橘色海星，背景浅蓝海水 | 同上（套图 5） | 已入库（v1，待人工验收） |
+| `item_seaweed_pot` | `item_seaweed_pot_v1.png` | 海草盆栽：圆润陶盆里种着一丛翠绿海草 | 同上（套图 5） | 已入库（v1，待人工验收） |
+| `item_coral_ornament` | `item_coral_ornament_v1.png` | 珊瑚摆件：粉橘色鹿角珊瑚造型小摆件，带底座 | 同上（套图 5） | 已入库（v1，待人工验收） |
+| `item_warm_night_light` | `item_warm_night_light_v1.png` | 暖光小夜灯：圆润小夜灯，灯罩透出柔和橘色暖光 | `item_sheet6_ambience_v3_clean2_1797502589174_33611655.png`（原始生成 `item_sheet6_ambience_v3_1797502242227_b2a94b3d.png`；v1/v2 弃用留档 `item_sheet6_ambience_v1_1797502136508_be183f3b.png`、`item_sheet6_ambience_v2_1797502174778_e622aadf.png`） | 已入库（v1，待人工验收） |
+| `item_starlight_projector` | `item_starlight_projector_v1.png` | 星空投影灯：圆球形星空投影灯，灯身带星月图案，周围点缀小星星 | 同上（套图 6） | 已入库（v1，待人工验收） |
+| `item_hospital` | `item_hospital_v1.png` | 宠物医院：圆润暖色小诊所建筑，门牌带爱心与十字标识 | 同上（套图 6） | 已入库（v1，待人工验收） |
+
 ## 应用图标（art/icons/）
 
 | 文件 | 内容 | App 使用位置 | 源图（vibe_images/） | 状态 |
@@ -128,7 +158,7 @@
 
 ## 接入 App
 
-已导入 `Assets.xcassets`，共 133 个 imageset：24 个基础动作序列帧 imageset（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）、84 个忙碌活动专属序列帧 imageset（21 个活动主题 `turtle_<主题>_{01..04}`）、5 个家园场景 imageset（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）、15 个活动地点场景 imageset（`scene_street` 等，见上表）、1 个领养场景 imageset（`adopt_nest`）、3 个宠物蛋三态 imageset（`turtle_egg_01` … `turtle_egg_03`）与 1 个启动屏居中图 imageset（`launch_mascot`）；另有 `AppIcon.appiconset`（应用图标 `turtle_appicon_v1.png`，深色 / 着色外观槽位暂留空由系统自动处理）与 `launch_background` colorset（启动屏背景色）。App 采用版本：序列帧 v1（含 21 套忙碌活动动画）、Lv1 场景图 v1、领养场景 v1、宠物蛋三态 v2（待人工验收）；Lv2–Lv5 场景图 v1（待人工验收）；15 张活动地点场景 v1（待人工验收）；应用图标 v1（待人工验收）；启动屏素材 v1（待人工验收）。
+已导入 `Assets.xcassets`，共 156 个 imageset：24 个基础动作序列帧 imageset（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）、84 个忙碌活动专属序列帧 imageset（21 个活动主题 `turtle_<主题>_{01..04}`）、5 个家园场景 imageset（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）、15 个活动地点场景 imageset（`scene_street` 等，见上表）、1 个领养场景 imageset（`adopt_nest`）、3 个宠物蛋三态 imageset（`turtle_egg_01` … `turtle_egg_03`）、23 个商品美术 imageset（`item_<商品id>`，16 消耗品 + 6 装饰品 + `item_hospital`）与 1 个启动屏居中图 imageset（`launch_mascot`）；另有 `AppIcon.appiconset`（应用图标 `turtle_appicon_v1.png`，深色 / 着色外观槽位暂留空由系统自动处理）与 `launch_background` colorset（启动屏背景色）。App 采用版本：序列帧 v1（含 21 套忙碌活动动画）、Lv1 场景图 v1、领养场景 v1、宠物蛋三态 v2（待人工验收）；Lv2–Lv5 场景图 v1（待人工验收）；15 张活动地点场景 v1（待人工验收）；应用图标 v1（待人工验收）；启动屏素材 v1（待人工验收）；商品美术 23 张 v1（待人工验收）。
 
 ## 界面字体（VirtualPet/VirtualPet/Fonts/）
 

@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "item_cold_medicine.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

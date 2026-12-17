@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "item_spa_package.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}
