@@ -37,6 +37,7 @@ private struct StatGauge: View {
             ZStack {
                 Circle()
                     .fill(GameTheme.card)
+                    .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
                 Circle()
                     .stroke(GameTheme.track, lineWidth: 5)
                 Circle()
@@ -57,7 +58,6 @@ private struct StatGauge: View {
                 .padding(.horizontal, 4)
             }
             .frame(width: 52, height: 52)
-            .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
             .overlay(alignment: .topTrailing) {
                 if let badge {
                     Text(badge)

@@ -5,6 +5,8 @@ struct RootView: View {
     let settingsStore: SettingsStore
     let audio: AudioController
     @State private var selectedTab: AppTab = .pet
+    /// 自绘导航栏块高度（含上下留白）：首帧取默认值，渲染后由实测值校正
+    @State private var tabBarHeight: CGFloat = 66
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -75,42 +77,73 @@ struct RootView: View {
 
     private var mainTabs: some View {
         TabView(selection: $selectedTab) {
-            PetHomeView(
-                store: store,
-                settingsStore: settingsStore,
-                audio: audio,
-                selectedTab: $selectedTab
-            )
+            TabPage(bottomInset: tabBarHeight) {
+                PetHomeView(
+                    store: store,
+                    settingsStore: settingsStore,
+                    audio: audio,
+                    selectedTab: $selectedTab
+                )
+            }
             .tabItem { Label("宠物", systemImage: "pawprint.fill") }
             .tag(AppTab.pet)
             .toolbar(.hidden, for: .tabBar)
-            GrowthView(store: store)
-                .tabItem { Label("成长", systemImage: "chart.line.uptrend.xyaxis") }
-                .tag(AppTab.growth)
-                .toolbar(.hidden, for: .tabBar)
-            ShopView(store: store)
-                .tabItem { Label("商店", systemImage: "cart.fill") }
-                .tag(AppTab.shop)
-                .toolbar(.hidden, for: .tabBar)
-            TasksView(store: store)
-                .tabItem { Label("任务", systemImage: "checklist") }
-                .tag(AppTab.tasks)
-                .toolbar(.hidden, for: .tabBar)
-            ArchiveView(store: store)
-                .tabItem { Label("档案", systemImage: "book.closed.fill") }
-                .tag(AppTab.archive)
-                .toolbar(.hidden, for: .tabBar)
+            TabPage(bottomInset: tabBarHeight) {
+                GrowthView(store: store)
+            }
+            .tabItem { Label("成长", systemImage: "chart.line.uptrend.xyaxis") }
+            .tag(AppTab.growth)
+            .toolbar(.hidden, for: .tabBar)
+            TabPage(bottomInset: tabBarHeight) {
+                ShopView(store: store)
+            }
+            .tabItem { Label("商店", systemImage: "cart.fill") }
+            .tag(AppTab.shop)
+            .toolbar(.hidden, for: .tabBar)
+            TabPage(bottomInset: tabBarHeight) {
+                TasksView(store: store)
+            }
+            .tabItem { Label("任务", systemImage: "checklist") }
+            .tag(AppTab.tasks)
+            .toolbar(.hidden, for: .tabBar)
+            TabPage(bottomInset: tabBarHeight) {
+                ArchiveView(store: store)
+            }
+            .tabItem { Label("档案", systemImage: "book.closed.fill") }
+            .tag(AppTab.archive)
+            .toolbar(.hidden, for: .tabBar)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             GameTabBar(selection: $selectedTab)
                 .padding(.horizontal, 20)
                 .padding(.top, 6)
                 .padding(.bottom, 2)
-                .background(GameTheme.backgroundBottom.ignoresSafeArea(edges: .bottom))
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { newHeight in
+                    tabBarHeight = newHeight
+                }
         }
         .overlay(alignment: .top) {
             ToastOverlay(store: store)
         }
+    }
+}
+
+/// Tab 页容器：TabView 不会把外层 safeAreaInset 传进各页面的安全区，
+/// 这里按导航栏高度给页面内容补一块底部安全区，避免动作栏 / 滚动内容被胶囊导航遮挡
+private struct TabPage<Content: View>: View {
+    let bottomInset: CGFloat
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        content()
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear
+                    .frame(height: bottomInset)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
     }
 }
 
@@ -128,9 +161,12 @@ private struct ToastOverlay: View {
                         .foregroundStyle(GameTheme.textPrimary)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
-                        .background(GameTheme.card, in: Capsule())
+                        .background(
+                            Capsule()
+                                .fill(GameTheme.card)
+                                .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
+                        )
                         .overlay(Capsule().strokeBorder(GameTheme.cardStroke.opacity(0.7), lineWidth: 1.5))
-                        .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
                 }
                 .buttonStyle(.plain)
                 .transition(.move(edge: .top).combined(with: .opacity))

@@ -152,9 +152,12 @@ struct PetHomeView: View {
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 36)
-        .background(GameTheme.card, in: Capsule())
+        .background(
+            Capsule()
+                .fill(GameTheme.card)
+                .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
+        )
         .overlay(Capsule().strokeBorder(GameTheme.cardStroke.opacity(0.6), lineWidth: 1.5))
-        .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("贝壳 \(state.currency)")
     }
@@ -168,9 +171,12 @@ struct PetHomeView: View {
                 .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(GameTheme.textSecondary)
                 .frame(width: 36, height: 36)
-                .background(GameTheme.card, in: Circle())
+                .background(
+                    Circle()
+                        .fill(GameTheme.card)
+                        .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
+                )
                 .overlay(Circle().strokeBorder(GameTheme.cardStroke.opacity(0.6), lineWidth: 1.5))
-                .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -198,9 +204,12 @@ struct PetHomeView: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(GameTheme.card, in: Capsule())
+            .background(
+                Capsule()
+                    .fill(GameTheme.card)
+                    .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
+            )
             .overlay(Capsule().strokeBorder(GameTheme.cardStroke.opacity(0.6), lineWidth: 1.5))
-            .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
@@ -292,9 +301,12 @@ struct PetHomeView: View {
             .foregroundStyle(GameTheme.textPrimary)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(GameTheme.card, in: Capsule())
+            .background(
+                Capsule()
+                    .fill(GameTheme.card)
+                    .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
+            )
             .overlay(Capsule().strokeBorder(GameTheme.cardStroke.opacity(0.6), lineWidth: 1.5))
-            .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
     }
 
     private func sicknessBanner(_ state: GameState) -> some View {
@@ -320,9 +332,12 @@ struct PetHomeView: View {
         }
         .padding(.leading, 8)
         .padding(.trailing, 4)
-        .background(GameTheme.card, in: Capsule())
+        .background(
+            Capsule()
+                .fill(GameTheme.card)
+                .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
+        )
         .overlay(Capsule().strokeBorder(GameTheme.danger.opacity(0.45), lineWidth: 1.5))
-        .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
         .padding(.horizontal, 10)
     }
 
@@ -457,6 +472,7 @@ struct PetHomeView: View {
                 ZStack {
                     Circle()
                         .fill(enabled ? GameTheme.card : GameTheme.track)
+                        .shadow(color: enabled ? GameTheme.cardShadow : .clear, radius: 0, x: 0, y: 3)
                     Circle()
                         .strokeBorder(GameTheme.cardStroke.opacity(enabled ? 0.6 : 0.3), lineWidth: 1.5)
                     Image(systemName: symbol)
@@ -464,7 +480,6 @@ struct PetHomeView: View {
                         .foregroundStyle(enabled ? tint : GameTheme.textSecondary.opacity(0.55))
                 }
                 .frame(width: 54, height: 54)
-                .shadow(color: enabled ? GameTheme.cardShadow : .clear, radius: 0, x: 0, y: 3)
                 Text(title)
                     .font(.game(11, weight: .bold))
                     .foregroundStyle(enabled ? GameTheme.textPrimary : GameTheme.textSecondary.opacity(0.6))
@@ -593,9 +608,12 @@ private struct FloatingRewardView: View {
             .foregroundStyle(.white)
             .padding(.horizontal, 14)
             .padding(.vertical, 7)
-            .background(reward.tint, in: Capsule())
+            .background(
+                Capsule()
+                    .fill(reward.tint)
+                    .shadow(color: Color.black.opacity(0.18), radius: 0, x: 0, y: 2)
+            )
             .overlay(Capsule().strokeBorder(.white.opacity(0.55), lineWidth: 1.5))
-            .shadow(color: Color.black.opacity(0.18), radius: 0, x: 0, y: 2)
             .offset(y: reduceMotion ? 0 : (lifted ? -48 : 8))
             .opacity(lifted ? 0 : 1)
             .onAppear {

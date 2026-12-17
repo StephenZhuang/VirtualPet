@@ -11,12 +11,15 @@ struct GameCard<Content: View>: View {
         content()
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(GameTheme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(GameTheme.card)
+                    .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 3)
+            )
             .overlay(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .strokeBorder(GameTheme.cardStroke.opacity(0.6), lineWidth: 1.5)
             )
-            .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 3)
     }
 }
 

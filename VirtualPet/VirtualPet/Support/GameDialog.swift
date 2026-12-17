@@ -96,12 +96,15 @@ private struct GameDialogView: View {
         }
         .padding(20)
         .frame(maxWidth: 340)
-        .background(GameTheme.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(GameTheme.card)
+                .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 4)
+        )
         .overlay(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .strokeBorder(GameTheme.cardStroke.opacity(0.7), lineWidth: 1.5)
         )
-        .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 4)
     }
 
     private func cancel() {

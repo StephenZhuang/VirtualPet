@@ -13,9 +13,12 @@ struct GameTabBar: View {
             }
         }
         .padding(5)
-        .background(GameTheme.card, in: Capsule())
+        .background(
+            Capsule()
+                .fill(GameTheme.card)
+                .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 3)
+        )
         .overlay(Capsule().strokeBorder(GameTheme.cardStroke.opacity(0.7), lineWidth: 1.5))
-        .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 3)
     }
 
     private func tabButton(_ tab: AppTab) -> some View {
