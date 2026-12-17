@@ -222,15 +222,17 @@ struct PetHomeView: View {
 
     private func stage(_ state: GameState) -> some View {
         ZStack {
-            Image(homeImageName(state))
+            Image(stageImageName(state))
                 .resizable()
                 .scaledToFill()
+                .id(stageImageName(state))
+                .transition(.opacity)
             PetStageView(loop: loop(for: state), action: stageAction, stageScale: state.stage.scale)
                 .allowsHitTesting(false)
-            decorationsOverlay(state.ownedDecorations)
-            if let occupation = state.activeOccupation {
-                busyOverlay(occupation)
-            } else if state.activity == .sleeping {
+            if state.activeOccupation == nil {
+                decorationsOverlay(state.ownedDecorations)
+            }
+            if state.activity == .sleeping {
                 VStack {
                     HStack {
                         Spacer()
@@ -259,6 +261,7 @@ struct PetHomeView: View {
         }
         .frame(maxWidth: .infinity)
         .aspectRatio(1, contentMode: .fit)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: stageImageName(state))
         .mask(sceneFadeMask)
         .mask(sceneFadeMaskHorizontal)
         .overlay(alignment: .top) {
@@ -358,23 +361,19 @@ struct PetHomeView: View {
         return name
     }
 
-    private func busyOverlay(_ occupation: ActiveOccupation) -> some View {
-        ZStack {
-            Color.black.opacity(0.4)
-            VStack(spacing: 6) {
-                Image(systemName: occupation.symbolName)
-                    .font(.system(size: 22, weight: .bold))
-                Text(occupation.title)
-                    .font(.game(16, weight: .bold))
-                CountdownText(endAt: occupation.endAt, font: .game(20, weight: .heavy), color: .white)
-            }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 12)
-            .background(GameTheme.textPrimary.opacity(0.78), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    /// 忙碌时切活动地点场景（素材缺失回退家园场景）；空闲 / 睡眠用家园场景
+    private func stageImageName(_ state: GameState) -> String {
+        if let sceneName = state.activeOccupation?.sceneName, UIImage(named: sceneName) != nil {
+            return sceneName
         }
-        .allowsHitTesting(false)
-        .accessibilityElement(children: .combine)
+        return homeImageName(state)
+    }
+
+    /// 忙碌时播放活动专属循环：4 帧 imageset 须全部存在，任一缺失回退待机
+    private func hasAllFrames(prefix: String) -> Bool {
+        (1...4).allSatisfy { index in
+            UIImage(named: String(format: "%@_%02d", prefix, index)) != nil
+        }
     }
 
     private func decorationsOverlay(_ owned: [String]) -> some View {
@@ -510,7 +509,11 @@ struct PetHomeView: View {
     }
 
     private func loop(for state: GameState) -> StageLoop {
-        state.activity == .sleeping ? .sleep : .idle
+        if let occupation = state.activeOccupation,
+           hasAllFrames(prefix: "turtle_\(occupation.animationTheme)") {
+            return .busy(animationTheme: occupation.animationTheme)
+        }
+        return state.activity == .sleeping ? .sleep : .idle
     }
 
     // MARK: - 交互与飘字
