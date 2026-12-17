@@ -83,11 +83,11 @@
 | music | `turtle_music_v1_01.png` … `turtle_music_v1_04.png` | `turtle_music_01` … `turtle_music_04` | `turtle_busy_music_sheet_clean_1797495421043_6997cd89.png`（编辑去阴影并统一四格背景） | 已确认并入库（v1） |
 | marine_studies | `turtle_marine_studies_v1_01.png` … `turtle_marine_studies_v1_04.png` | `turtle_marine_studies_01` … `turtle_marine_studies_04` | `turtle_busy_marine_studies_sheet_clean_1797495437753_23d851be.png`（编辑去阴影、统一背景并去掉四格分隔线；容差 30 抠图并连通域清除器械与身体间背景残留） | 已确认并入库（v1） |
 | art_cultivation | `turtle_art_cultivation_v1_01.png` … `turtle_art_cultivation_v1_04.png` | `turtle_art_cultivation_01` … `turtle_art_cultivation_04` | `turtle_busy_art_cultivation_sheet_clean2_1797495679313_df6c1ef3.png`（首次编辑去阴影统一背景，二次编辑把画布面提白以免与奶油底同色被抠穿；容差 30 抠图并连通域清除画架与手臂间背景残留） | 已确认并入库（v1） |
-| sports_science | `turtle_sports_science_v1_01.png` … `turtle_sports_science_v1_04.png` | `turtle_sports_science_01` … `turtle_sports_science_04` | — | 待生成 |
-| shoal_walk | `turtle_shoal_walk_v1_01.png` … `turtle_shoal_walk_v1_04.png` | `turtle_shoal_walk_01` … `turtle_shoal_walk_04` | — | 待生成 |
-| coral_reef | `turtle_coral_reef_v1_01.png` … `turtle_coral_reef_v1_04.png` | `turtle_coral_reef_01` … `turtle_coral_reef_04` | — | 待生成 |
-| mangrove_hike | `turtle_mangrove_hike_v1_01.png` … `turtle_mangrove_hike_v1_04.png` | `turtle_mangrove_hike_01` … `turtle_mangrove_hike_04` | — | 待生成 |
-| deep_sea_treasure | `turtle_deep_sea_treasure_v1_01.png` … `turtle_deep_sea_treasure_v1_04.png` | `turtle_deep_sea_treasure_01` … `turtle_deep_sea_treasure_04` | — | 待生成 |
+| sports_science | `turtle_sports_science_v1_01.png` … `turtle_sports_science_v1_04.png` | `turtle_sports_science_01` … `turtle_sports_science_04` | `turtle_busy_sports_science_sheet_clean2_1797496581593_662a1303.png`（首次编辑去阴影统一背景，二次编辑在第 4 格地面补上同款哑铃以免道具凭空消失） | 已确认并入库（v1） |
+| shoal_walk | `turtle_shoal_walk_v1_01.png` … `turtle_shoal_walk_v1_04.png` | `turtle_shoal_walk_01` … `turtle_shoal_walk_04` | `turtle_busy_shoal_walk_sheet_clean_1797496487640_f2f8a55c.png`（编辑去地面阴影但保留脚边浅蓝水花，统一四格背景） | 已确认并入库（v1） |
+| coral_reef | `turtle_coral_reef_v1_01.png` … `turtle_coral_reef_v1_04.png` | `turtle_coral_reef_01` … `turtle_coral_reef_04` | `turtle_busy_coral_reef_sheet_clean_1797496503312_1e972b9f.png`（编辑去阴影统一背景；容差 24 抠图并连通域清除珊瑚与贝壳间背景残留，贝壳与眼白完好） | 已确认并入库（v1） |
+| mangrove_hike | `turtle_mangrove_hike_v1_01.png` … `turtle_mangrove_hike_v1_04.png` | `turtle_mangrove_hike_01` … `turtle_mangrove_hike_04` | `turtle_busy_mangrove_hike_sheet_clean_1797496516177_86886a85.png`（编辑去阴影统一背景并把地图提白以免与奶油底同色被抠穿；容差 24 抠图并连通域清除第 1 格背景残留） | 已确认并入库（v1） |
+| deep_sea_treasure | `turtle_deep_sea_treasure_v1_01.png` … `turtle_deep_sea_treasure_v1_04.png` | `turtle_deep_sea_treasure_01` … `turtle_deep_sea_treasure_04` | `turtle_busy_deep_sea_treasure_sheet_clean_1797496534542_0074bf6c.png`（编辑去阴影统一背景并把贝壳与珍珠提白；容差 24 抠图。已知小瑕疵：装饰珍珠下半与原奶油底同色被抠成半珠形，尺寸极小） | 已确认并入库（v1） |
 
 ## 活动地点场景（15 张，2026-12-17）
 
@@ -105,11 +105,11 @@
 | `scene_classroom` | `scene_classroom_v1.png` | 明亮教室，黑板、课桌椅 | 小学课程、中学课程、大学课程 | `scene_classroom_1797494720003_94cc4b80.png` | 已确认并入库（v1） |
 | `scene_music_room` | `scene_music_room_v1.png` | 音符装饰、钢琴 / 谱架 | 音乐课 | `scene_music_room_1797495290516_7808853c.png` | 已确认并入库（v1） |
 | `scene_art_room` | `scene_art_room_v1.png` | 画架、调色盘 | 艺术修养进修 | `scene_art_room_1797495308809_7d754c03.png` | 已确认并入库（v1） |
-| `scene_gym` | `scene_gym_v1.png` | 哑铃架、瑜伽垫 | 运动科学进修 | — | 待生成 |
-| `scene_shoal` | `scene_shoal_v1.png` | 阳光浅滩、水波、小石子 | 浅滩漫步 | — | 待生成 |
+| `scene_gym` | `scene_gym_v1.png` | 哑铃架、瑜伽垫 | 运动科学进修 | `scene_gym_1797496160103_505d3b62.png` | 已确认并入库（v1） |
+| `scene_shoal` | `scene_shoal_v1.png` | 阳光浅滩、水波、小石子 | 浅滩漫步 | `scene_shoal_1797496177362_8109b571.png` | 已确认并入库（v1） |
 | `scene_coral_reef` | `scene_coral_reef_v1.png` | 清澈海底珊瑚礁 | 珊瑚礁探索、潜水导游 | `scene_coral_reef_1797493452765_9536a1e5.png` | 已确认并入库（v1） |
-| `scene_mangrove` | `scene_mangrove_v1.png` | 红树林栈道 / 林间 | 红树林远足 | — | 待生成 |
-| `scene_deep_sea` | `scene_deep_sea_v1.png` | 深蓝海底、微光 | 深海寻宝 | — | 待生成 |
+| `scene_mangrove` | `scene_mangrove_v1.png` | 红树林栈道 / 林间 | 红树林远足 | `scene_mangrove_1797496195129_2d37d403.png` | 已确认并入库（v1） |
+| `scene_deep_sea` | `scene_deep_sea_v1.png` | 深蓝海底、微光 | 深海寻宝 | `scene_deep_sea_1797496212291_3ae52d9a.png` | 已确认并入库（v1） |
 
 ## 应用图标（art/icons/）
 
@@ -128,7 +128,7 @@
 
 ## 接入 App
 
-已导入 `Assets.xcassets`，共 34 个 imageset：24 个动作序列帧 imageset（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）、5 个家园场景 imageset（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）、1 个领养场景 imageset（`adopt_nest`）、3 个宠物蛋三态 imageset（`turtle_egg_01` … `turtle_egg_03`）与 1 个启动屏居中图 imageset（`launch_mascot`）；另有 `AppIcon.appiconset`（应用图标 `turtle_appicon_v1.png`，深色 / 着色外观槽位暂留空由系统自动处理）与 `launch_background` colorset（启动屏背景色）。App 采用版本：序列帧 v1、Lv1 场景图 v1、领养场景 v1、宠物蛋三态 v2（待人工验收）；Lv2–Lv5 场景图 v1（待人工验收）；应用图标 v1（待人工验收）；启动屏素材 v1（待人工验收）。
+已导入 `Assets.xcassets`，共 133 个 imageset：24 个基础动作序列帧 imageset（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）、84 个忙碌活动专属序列帧 imageset（21 个活动主题 `turtle_<主题>_{01..04}`）、5 个家园场景 imageset（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）、15 个活动地点场景 imageset（`scene_street` 等，见上表）、1 个领养场景 imageset（`adopt_nest`）、3 个宠物蛋三态 imageset（`turtle_egg_01` … `turtle_egg_03`）与 1 个启动屏居中图 imageset（`launch_mascot`）；另有 `AppIcon.appiconset`（应用图标 `turtle_appicon_v1.png`，深色 / 着色外观槽位暂留空由系统自动处理）与 `launch_background` colorset（启动屏背景色）。App 采用版本：序列帧 v1（含 21 套忙碌活动动画）、Lv1 场景图 v1、领养场景 v1、宠物蛋三态 v2（待人工验收）；Lv2–Lv5 场景图 v1（待人工验收）；15 张活动地点场景 v1（待人工验收）；应用图标 v1（待人工验收）；启动屏素材 v1（待人工验收）。
 
 ## 界面字体（VirtualPet/VirtualPet/Fonts/）
 
