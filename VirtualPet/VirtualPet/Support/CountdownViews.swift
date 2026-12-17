@@ -14,22 +14,6 @@ nonisolated enum CountdownFormat {
     }
 }
 
-/// 每秒刷新的倒计时文本
-struct CountdownText: View {
-    let endAt: Date
-    var font: Font = .caption.monospacedDigit()
-    var color: Color = .secondary
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            Text(CountdownFormat.text(endAt.timeIntervalSince(context.date)))
-                .font(font)
-                .foregroundStyle(color)
-                .monospacedDigit()
-        }
-    }
-}
-
 /// 活动进行中：活动名 + 倒计时 + 进度条
 struct ActivityProgressView: View {
     let occupation: ActiveOccupation
@@ -63,17 +47,14 @@ struct ActivityProgressView: View {
 #Preview {
     ZStack {
         GameBackground()
-        VStack(spacing: 16) {
-            CountdownText(endAt: Date().addingTimeInterval(3661), font: .game(22, weight: .heavy))
-            GameCard {
-                ActivityProgressView(
-                    occupation: ActiveOccupation(
-                        symbolName: "doc.text.fill", title: "发传单",
-                        animationTheme: "flyer", sceneName: "scene_street",
-                        endAt: Date().addingTimeInterval(900), duration: 1800
-                    )
+        GameCard {
+            ActivityProgressView(
+                occupation: ActiveOccupation(
+                    symbolName: "doc.text.fill", title: "发传单",
+                    animationTheme: "flyer", sceneName: "scene_street",
+                    endAt: Date().addingTimeInterval(900), duration: 1800
                 )
-            }
+            )
         }
         .padding()
     }
