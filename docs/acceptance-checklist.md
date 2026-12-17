@@ -1,6 +1,6 @@
 # 丸子龟人工验收清单（M1–M4 + 开局领养）
 
-> 自动验证范围：编译通过 + 118 项单元测试通过（`-only-testing:VirtualPetTests`）。
+> 自动验证范围：编译通过 + 119 项单元测试通过（`-only-testing:VirtualPetTests`）。
 > 本清单覆盖模拟器 / 真机上的人工验收项（UI、美术观感、音频听感、设备适配、数值手感）；未勾选前不视为验收通过。
 > 建议环境：Xcode 27.3，scheme `VirtualPet`，iPhone 18 Pro 模拟器（iOS 27.2）或真机。需要重来时：设置 → 存档 → 「重置存档」（音效 / BGM 开关不会被清）。
 

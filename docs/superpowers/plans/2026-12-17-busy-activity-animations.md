@@ -126,7 +126,7 @@ Expected: 每帧 `(1024, 1024) RGBA` 且 bbox 非空；同一主题四帧 bbox �
 - Modify: `VirtualPet/VirtualPet/Support/ActivityPresentation.swift`
 - Modify: `VirtualPet/VirtualPet/Support/CountdownViews.swift`（仅 `#Preview` 适配 `ActiveOccupation` 新字段）
 
-- [ ] **Step 1: 写失败测试 `ActivityPresentationTests.swift`**
+- [x] **Step 1: 写失败测试 `ActivityPresentationTests.swift`**
 
 ```swift
 import XCTest
@@ -227,13 +227,13 @@ final class ActivityPresentationTests: XCTestCase {
 }
 ```
 
-- [ ] **Step 2: 运行测试确认失败（编译报错）**
+- [x] **Step 2: 运行测试确认失败（编译报错）**
 
 Run: `xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test -only-testing:VirtualPetTests/ActivityPresentationTests 2>&1 | tail -n 30`
 
 Expected: `** TEST FAILED **`，编译错误含 `value of type 'ActiveOccupation' has no member 'animationTheme'` 与 `cannot find 'ActivityStageScenes' in scope` 一类信息。
 
-- [ ] **Step 3: 实现映射（`ActivityPresentation.swift` 全量替换为以下内容）**
+- [x] **Step 3: 实现映射（`ActivityPresentation.swift` 全量替换为以下内容）**
 
 ```swift
 import Foundation
@@ -313,7 +313,7 @@ extension GameState {
 }
 ```
 
-- [ ] **Step 4: 同步 `CountdownViews.swift` 的 `#Preview`**
+- [x] **Step 4: 同步 `CountdownViews.swift` 的 `#Preview`**
 
 把 `CountdownViews.swift` 第 69–74 行的：
 
@@ -338,19 +338,19 @@ extension GameState {
                 )
 ```
 
-- [ ] **Step 5: 运行新测试确认通过**
+- [x] **Step 5: 运行新测试确认通过**
 
 Run: `xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test -only-testing:VirtualPetTests/ActivityPresentationTests 2>&1 | tail -n 30`
 
 Expected: `** TEST SUCCEEDED **`，`ActivityPresentationTests` 6 个用例全部通过。
 
-- [ ] **Step 6: 跑全量单测**
+- [x] **Step 6: 跑全量单测**
 
 Run: `xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test -only-testing:VirtualPetTests 2>&1 | tail -n 40`
 
 Expected: `** TEST SUCCEEDED **`，118 个单元测试 0 失败（原 112 + 新增 6）。
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add VirtualPet/VirtualPet/Support/ActivityPresentation.swift VirtualPet/VirtualPet/Support/CountdownViews.swift VirtualPet/VirtualPetTests/ActivityPresentationTests.swift
@@ -364,7 +364,7 @@ git commit -m "feat: 活动展示补充动画主题与地点场景映射"
 **Files:**
 - Modify: `VirtualPet/VirtualPet/Features/Pet/PetStageScene.swift`
 
-- [ ] **Step 1: 扩展 `StageLoop`**
+- [x] **Step 1: 扩展 `StageLoop`**
 
 把 `PetStageScene.swift` 顶部的枚举改为：
 
@@ -374,7 +374,7 @@ enum StageLoop: Equatable {
 }
 ```
 
-- [ ] **Step 2: 在 `playLoop(_:)` 增加 `busy` 分支**
+- [x] **Step 2: 在 `playLoop(_:)` 增加 `busy` 分支**
 
 把 `playLoop(_ target: StageLoop)` 中的 `switch target` 改为：
 
@@ -394,19 +394,19 @@ enum StageLoop: Equatable {
 
 说明：`frames(prefix:)` 已有 `frameCounts[prefix] ?? 4` 默认 4 帧，新主题前缀无需登记到 `frameCounts`；`setLoop` / `playOnce` / `didMove` 逻辑不变（`.busy` 与 `.idle` / `.sleep` 同等参与 `==` 比较与循环恢复）。
 
-- [ ] **Step 3: 编译验证**
+- [x] **Step 3: 编译验证**
 
 Run: `xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destination 'generic/platform=iOS Simulator' build 2>&1 | tail -n 25`
 
 Expected: `** BUILD SUCCEEDED **`（0 警告）。
 
-- [ ] **Step 4: 跑全量单测**
+- [x] **Step 4: 跑全量单测**
 
 Run: `xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test -only-testing:VirtualPetTests 2>&1 | tail -n 40`
 
 Expected: `** TEST SUCCEEDED **`，118 个单元测试 0 失败。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add VirtualPet/VirtualPet/Features/Pet/PetStageScene.swift
@@ -420,7 +420,7 @@ git commit -m "feat: 舞台循环支持忙碌活动专属动画主题"
 **Files:**
 - Modify: `VirtualPet/VirtualPet/Features/Pet/PetHomeView.swift`
 
-- [ ] **Step 1: 改写 `PetHomeView.stage(_:)`**
+- [x] **Step 1: 改写 `PetHomeView.stage(_:)`**
 
 把 `stage(_ state: GameState)` 整个方法替换为（背景图加 `.id` + `.transition(.opacity)` + `.animation(...)`；装饰品忙碌隐藏；删除 `busyOverlay` 分支）：
 
@@ -478,7 +478,7 @@ git commit -m "feat: 舞台循环支持忙碌活动专属动画主题"
     }
 ```
 
-- [ ] **Step 2: 新增 `stageImageName` / `hasAllFrames`，删除 `busyOverlay`，替换 `loop(for:)`**
+- [x] **Step 2: 新增 `stageImageName` / `hasAllFrames`，删除 `busyOverlay`，替换 `loop(for:)`**
 
 把 `homeImageName(_:)` 与 `busyOverlay(_:)` 两个方法（原 `homeImageName` 之后紧跟 `busyOverlay` 整段）替换为：
 
@@ -529,19 +529,19 @@ git commit -m "feat: 舞台循环支持忙碌活动专属动画主题"
 
 核对：`busyOverlay` 不再被引用（整段删除）；`actionBar(_:)` 中 `ActivityProgressView` 卡片分支保持不变；`homeImageName` 仍被 `stageImageName` 调用。
 
-- [ ] **Step 3: 编译验证**
+- [x] **Step 3: 编译验证**
 
 Run: `xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destination 'generic/platform=iOS Simulator' build 2>&1 | tail -n 25`
 
 Expected: `** BUILD SUCCEEDED **`（0 警告）。
 
-- [ ] **Step 4: 跑全量单测**
+- [x] **Step 4: 跑全量单测**
 
 Run: `xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test -only-testing:VirtualPetTests 2>&1 | tail -n 40`
 
 Expected: `** TEST SUCCEEDED **`，118 个单元测试 0 失败。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add VirtualPet/VirtualPet/Features/Pet/PetHomeView.swift
@@ -556,7 +556,7 @@ git commit -m "feat: 首页忙碌态改为专属循环动画与活动地点场�
 - Modify: `.qoder/rules/40-art-assets.md`
 - Modify: `docs/art-assets.md`
 
-- [ ] **Step 1: 更新 `.qoder/rules/40-art-assets.md` 命名规范**
+- [x] **Step 1: 更新 `.qoder/rules/40-art-assets.md` 命名规范**
 
 在「家园场景图」与「领养场景图」条目之后新增一行：
 
@@ -576,7 +576,7 @@ git commit -m "feat: 首页忙碌态改为专属循环动画与活动地点场�
 - 主题用英文单词：`chibi_base` / `chibi` / `boy` / `girl` / `idle` / `hello` / `eat` / `bath` / `play` / `sleep` / `egg`（3 状态）/ `appicon`（应用图标）/ 21 个活动忙碌循环主题（同上）；场景名：`home_lv<n>` / `adopt_nest` / `scene_<地点>`（15 个：`street` / `restaurant` / `library` / `lab` / `pool` / `aquarium` / `ship` / `classroom` / `music_room` / `art_room` / `gym` / `shoal` / `coral_reef` / `mangrove` / `deep_sea`）；新主题先登记再使用
 ```
 
-- [ ] **Step 2: 在 `docs/art-assets.md` 新增两节登记表（放在「领养场景与宠物蛋（2026-12-17）」之后、「应用图标（art/icons/）」之前）**
+- [x] **Step 2: 在 `docs/art-assets.md` 新增两节登记表（放在「领养场景与宠物蛋（2026-12-17）」之后、「应用图标（art/icons/）」之前）**
 
 ```markdown
 ## 活动忙碌循环序列（21 套 × 4 帧，2026-12-17）
@@ -632,7 +632,7 @@ git commit -m "feat: 首页忙碌态改为专属循环动画与活动地点场�
 
 说明：「接入 App」一节的 imageset 总数与清单在 Task 9 全部素材入库后统一更新为 133。
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add .qoder/rules/40-art-assets.md docs/art-assets.md
@@ -652,7 +652,7 @@ git commit -m "docs: 登记忙碌活动动画主题与地点场景命名"
 - 确认后 Create：`art/actions/turtle_flyer_v1_0{1..4}.png`、`art/scenes/scene_street_v1.png`、`VirtualPet/VirtualPet/Assets.xcassets/{turtle_flyer_01..04,scene_street}.imageset/`
 - Modify: `docs/art-assets.md`
 
-- [ ] **Step 1: 新建切片脚本 `tools/slice_action_sheet.py`**
+- [x] **Step 1: 新建切片脚本 `tools/slice_action_sheet.py`**
 
 ```python
 #!/usr/bin/env python3
@@ -694,7 +694,7 @@ if __name__ == "__main__":
     main()
 ```
 
-- [ ] **Step 2: 生成发传单 2×2 套图（ImageGen）**
+- [x] **Step 2: 生成发传单 2×2 套图（ImageGen）**
 
 调用 `ImageGen`（`name`: `turtle_busy_flyer_sheet`，`size`: `1024x1024`，`images`: `["/Users/stephenzhuang/workspace/qoderWorkspace/VirtualPet/art/concepts/turtle_chibi_base_v2.png"]`），`prompt` 为「素材生产模板 · 动画套图模板」原文，`{四帧动作描述}` 替换为：
 
@@ -704,7 +704,7 @@ if __name__ == "__main__":
 
 `Read` 查看：2×2 四格等大无缝、角色一致、纯色暖奶油底、无水印；若有「AI 生成」水印，按「去水印模板」再做一次 ImageGen 编辑并 `Read` 复核；仍有问题则调整描述重新生成。记下最终源图路径。
 
-- [ ] **Step 3: 生成街角场景（ImageGen）**
+- [x] **Step 3: 生成街角场景（ImageGen）**
 
 调用 `ImageGen`（`name`: `scene_street`，`size`: `1024x1024`，`images`: `["/Users/stephenzhuang/workspace/qoderWorkspace/VirtualPet/art/scenes/home_lv1_v1.png"]`），`prompt` 为「素材生产模板 · 场景图模板」原文，`{地点画面}` 替换为：
 
@@ -714,7 +714,7 @@ if __name__ == "__main__":
 
 `Read` 查看：与 `home_lv1_v1.png` 画风一致、中央留出小龟位置、无乌龟 / 文字 / 水印；有水印按模板去除并复核。记下最终源图路径。
 
-- [ ] **Step 4: 最终源图存入 `vibe_images/`**
+- [x] **Step 4: 最终源图存入 `vibe_images/`**
 
 ```bash
 TS=$(python3 -c 'import time,secrets; print(f"{int(time.time()*1000)}_{secrets.token_hex(4)}")')
@@ -726,7 +726,7 @@ ls -1 vibe_images | grep -E 'turtle_action_flyer_sheet|scene_street_'
 
 记下两个实际文件名（确认后写进 `docs/art-assets.md`）。
 
-- [ ] **Step 5: 套图抠图 + 切片 + 校验**
+- [x] **Step 5: 套图抠图 + 切片 + 校验**
 
 ```bash
 mkdir -p /tmp/busy-assets/flyer
@@ -746,11 +746,11 @@ PY
 
 Expected: 四帧均 `(1024, 1024) RGBA` 且 alpha bbox 非空、四帧 bbox 最大差 ≤ 150；场景 `(1024, 1024)`。用 `Read` 逐张查看四帧与场景：透明底无奶油残留 / 无绿边洞、无水印、角色比例位置一致、场景中央留位合适。若抠图残留或破洞：调小 / 调大 `cutout_background.py` 第三个参数（容差，默认 48）重跑，或重新生成源图。
 
-- [ ] **Step 6: 用户看图确认（门禁）**
+- [x] **Step 6: 用户看图确认（门禁）**
 
 向用户展示候选：`/tmp/busy-assets/flyer/frames/turtle_flyer_v1_01.png` … `_04.png` 四帧与 `vibe_images/<scene_street 源图文件名>`（可直接用 `Read` 附图或列出路径），用 `AskUserQuestion` 请用户确认画风与规格（采用 / 重生成）。**只有用户确认后才能进入 Step 7；要求调整则回到 Step 2–5 重新生成。**
 
-- [ ] **Step 7: 归档、导入 imageset、更新清单、验证**
+- [x] **Step 7: 归档、导入 imageset、更新清单、验证**
 
 ```bash
 mkdir -p art/actions art/scenes
@@ -805,7 +805,7 @@ Expected: 5 个文件均 1024×1024；`Assets.xcassets` 下出现 `turtle_flyer_
 
 在 `docs/art-assets.md` 把 `flyer` 一行与 `scene_street` 一行的「生成源图（vibe_images/）」填为实际源图文件名、状态改为 `已确认并入库（v1）`。
 
-- [ ] **Step 8: 编译验证并 Commit**
+- [x] **Step 8: 编译验证并 Commit**
 
 Run: `xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destination 'generic/platform=iOS Simulator' build 2>&1 | tail -n 25`
 
@@ -828,7 +828,7 @@ git commit -m "feat(assets): 新增发传单动画与街角场景样片"
 - 确认后 Create：`art/actions/turtle_<主题>_v1_0{1..4}.png`、`art/scenes/scene_<地点>_v1.png`、对应 25 个 imageset
 - Modify: `docs/art-assets.md`
 
-- [ ] **Step 1: 逐套生成 2×2 套图（ImageGen，动画套图模板，角色参考 `art/concepts/turtle_chibi_base_v2.png`，`size`: `1024x1024`）**
+- [x] **Step 1: 逐套生成 2×2 套图（ImageGen，动画套图模板，角色参考 `art/concepts/turtle_chibi_base_v2.png`，`size`: `1024x1024`）**
 
 | ImageGen `name` | `{四帧动作描述}` |
 |-----------------|------------------|
@@ -840,7 +840,7 @@ git commit -m "feat(assets): 新增发传单动画与街角场景样片"
 
 每张生成后 `Read` 检查：2×2 四格等大无缝、角色一致、纯色暖奶油底、无水印；有水印按「去水印模板」编辑并复核；不合格则调整描述重生成。记下每张最终源图路径。
 
-- [ ] **Step 2: 逐张生成 5 张地点场景（ImageGen，场景图模板，画风参考 `art/scenes/home_lv1_v1.png`，`size`: `1024x1024`）**
+- [x] **Step 2: 逐张生成 5 张地点场景（ImageGen，场景图模板，画风参考 `art/scenes/home_lv1_v1.png`，`size`: `1024x1024`）**
 
 | ImageGen `name` | `{地点画面}` |
 |-----------------|--------------|
@@ -852,7 +852,7 @@ git commit -m "feat(assets): 新增发传单动画与街角场景样片"
 
 每张 `Read` 检查：与家园场景画风一致、中央留出小龟位置、无乌龟 / 文字 / 水印；有水印按模板去除并复核。记下最终源图路径。
 
-- [ ] **Step 3: 最终源图存入 `vibe_images/`**
+- [x] **Step 3: 最终源图存入 `vibe_images/`**
 
 ```bash
 TS=$(python3 -c 'import time,secrets; print(f"{int(time.time()*1000)}_{secrets.token_hex(4)}")')
@@ -864,7 +864,7 @@ ls -1 vibe_images | grep -E 'turtle_action_(waiter|librarian|diving_guide|marine
 
 记下 10 个实际源图文件名。
 
-- [ ] **Step 4: 抠图 + 切片 + 校验**
+- [x] **Step 4: 抠图 + 切片 + 校验**
 
 ```bash
 for theme in waiter librarian diving_guide marine_researcher diving_coach; do
@@ -900,11 +900,11 @@ PY
 
 Expected: 5 套共 20 帧均 `(1024, 1024) RGBA`、alpha bbox 非空、每套四帧 bbox 最大差 ≤ 150；5 张场景 `(1024, 1024)`。`Read` 逐套查看四帧与 5 张场景（无奶油残留 / 无绿边洞 / 无水印；各活动画面与设计 §4 / §5 语义一致；共用场景中央留位一致）。不合格则重生成对应素材。
 
-- [ ] **Step 5: 用户看图确认（门禁）**
+- [x] **Step 5: 用户看图确认（门禁）**
 
 把 5 套四帧与 5 张场景展示给用户（`Read` 附图或路径），`AskUserQuestion` 确认采用 / 哪套重生成。**只有确认后才进入 Step 6。**
 
-- [ ] **Step 6: 归档、导入 25 个 imageset、更新清单**
+- [x] **Step 6: 归档、导入 25 个 imageset、更新清单**
 
 ```bash
 for theme in waiter librarian diving_guide marine_researcher diving_coach; do
@@ -963,7 +963,7 @@ cd -
 
 在 `docs/art-assets.md` 把本批 5 个动画主题行与 5 个场景行的「生成源图（vibe_images/）」填为实际源图文件名、状态改为 `已确认并入库（v1）`。
 
-- [ ] **Step 7: 编译验证并 Commit**
+- [x] **Step 7: 编译验证并 Commit**
 
 Run: `xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destination 'generic/platform=iOS Simulator' build 2>&1 | tail -n 25`
 
@@ -986,7 +986,7 @@ git commit -m "feat(assets): 新增打工五套忙碌动画与对应地点场景
 - 确认后 Create：84 帧中的 20 帧、3 张场景、对应 23 个 imageset
 - Modify: `docs/art-assets.md`
 
-- [ ] **Step 1: 逐套生成 2×2 套图（ImageGen，动画套图模板，角色参考 `art/concepts/turtle_chibi_base_v2.png`，`size`: `1024x1024`）**
+- [x] **Step 1: 逐套生成 2×2 套图（ImageGen，动画套图模板，角色参考 `art/concepts/turtle_chibi_base_v2.png`，`size`: `1024x1024`）**
 
 | ImageGen `name` | `{四帧动作描述}` |
 |-----------------|------------------|
@@ -998,7 +998,7 @@ git commit -m "feat(assets): 新增打工五套忙碌动画与对应地点场景
 
 每张生成后 `Read` 检查（2×2 四格等大无缝、角色一致、纯色暖奶油底、无水印；有水印按模板去除并复核；不合格重生成）。记下最终源图路径。
 
-- [ ] **Step 2: 逐张生成 3 张地点场景（ImageGen，场景图模板，画风参考 `art/scenes/home_lv1_v1.png`，`size`: `1024x1024`）**
+- [x] **Step 2: 逐张生成 3 张地点场景（ImageGen，场景图模板，画风参考 `art/scenes/home_lv1_v1.png`，`size`: `1024x1024`）**
 
 | ImageGen `name` | `{地点画面}` |
 |-----------------|--------------|
@@ -1008,7 +1008,7 @@ git commit -m "feat(assets): 新增打工五套忙碌动画与对应地点场景
 
 每张 `Read` 检查（画风一致、中央留位、无乌龟 / 文字 / 水印）。记下最终源图路径。
 
-- [ ] **Step 3: 最终源图存入 `vibe_images/`**
+- [x] **Step 3: 最终源图存入 `vibe_images/`**
 
 ```bash
 TS=$(python3 -c 'import time,secrets; print(f"{int(time.time()*1000)}_{secrets.token_hex(4)}")')
@@ -1020,7 +1020,7 @@ ls -1 vibe_images | grep -E 'turtle_action_(aquarium_star|deep_sea_captain|prima
 
 记下 8 个实际源图文件名。
 
-- [ ] **Step 4: 抠图 + 切片 + 校验**
+- [x] **Step 4: 抠图 + 切片 + 校验**
 
 ```bash
 for theme in aquarium_star deep_sea_captain primary_school middle_school university; do
@@ -1056,11 +1056,11 @@ PY
 
 Expected: 5 套共 20 帧均 `(1024, 1024) RGBA`、alpha bbox 非空、每套四帧 bbox 最大差 ≤ 150；3 张场景 `(1024, 1024)`。`Read` 逐套查看四帧与 3 张场景。不合格则重生成对应素材。
 
-- [ ] **Step 5: 用户看图确认（门禁）**
+- [x] **Step 5: 用户看图确认（门禁）**
 
 展示 5 套四帧与 3 张场景，`AskUserQuestion` 确认采用 / 重生成。**只有确认后才进入 Step 6。**
 
-- [ ] **Step 6: 归档、导入 23 个 imageset、更新清单**
+- [x] **Step 6: 归档、导入 23 个 imageset、更新清单**
 
 ```bash
 for theme in aquarium_star deep_sea_captain primary_school middle_school university; do
@@ -1119,7 +1119,7 @@ cd -
 
 在 `docs/art-assets.md` 把本批 5 个动画主题行与 3 个场景行的「生成源图（vibe_images/）」填为实际源图文件名、状态改为 `已确认并入库（v1）`。
 
-- [ ] **Step 7: 编译验证并 Commit**
+- [x] **Step 7: 编译验证并 Commit**
 
 Run: `xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destination 'generic/platform=iOS Simulator' build 2>&1 | tail -n 25`
 
@@ -1142,7 +1142,7 @@ git commit -m "feat(assets): 新增海洋馆明星与考察队长动画及三张
 - 确认后 Create：20 帧、2 张场景、对应 22 个 imageset
 - Modify: `docs/art-assets.md`
 
-- [ ] **Step 1: 逐套生成 2×2 套图（ImageGen，动画套图模板，角色参考 `art/concepts/turtle_chibi_base_v2.png`，`size`: `1024x1024`）**
+- [x] **Step 1: 逐套生成 2×2 套图（ImageGen，动画套图模板，角色参考 `art/concepts/turtle_chibi_base_v2.png`，`size`: `1024x1024`）**
 
 | ImageGen `name` | `{四帧动作描述}` |
 |-----------------|------------------|
@@ -1154,7 +1154,7 @@ git commit -m "feat(assets): 新增海洋馆明星与考察队长动画及三张
 
 每张生成后 `Read` 检查（2×2 四格等大无缝、角色一致、纯色暖奶油底、无水印；有水印按模板去除并复核；不合格重生成）。记下最终源图路径。
 
-- [ ] **Step 2: 逐张生成 2 张地点场景（ImageGen，场景图模板，画风参考 `art/scenes/home_lv1_v1.png`，`size`: `1024x1024`）**
+- [x] **Step 2: 逐张生成 2 张地点场景（ImageGen，场景图模板，画风参考 `art/scenes/home_lv1_v1.png`，`size`: `1024x1024`）**
 
 | ImageGen `name` | `{地点画面}` |
 |-----------------|--------------|
@@ -1163,7 +1163,7 @@ git commit -m "feat(assets): 新增海洋馆明星与考察队长动画及三张
 
 每张 `Read` 检查（画风一致、中央留位、无乌龟 / 文字 / 水印）。记下最终源图路径。
 
-- [ ] **Step 3: 最终源图存入 `vibe_images/`**
+- [x] **Step 3: 最终源图存入 `vibe_images/`**
 
 ```bash
 TS=$(python3 -c 'import time,secrets; print(f"{int(time.time()*1000)}_{secrets.token_hex(4)}")')
@@ -1175,7 +1175,7 @@ ls -1 vibe_images | grep -E 'turtle_action_(reading|swimming|music|marine_studie
 
 记下 7 个实际源图文件名。
 
-- [ ] **Step 4: 抠图 + 切片 + 校验**
+- [x] **Step 4: 抠图 + 切片 + 校验**
 
 ```bash
 for theme in reading swimming music marine_studies art_cultivation; do
@@ -1211,11 +1211,11 @@ PY
 
 Expected: 5 套共 20 帧均 `(1024, 1024) RGBA`、alpha bbox 非空、每套四帧 bbox 最大差 ≤ 150；2 张场景 `(1024, 1024)`。`Read` 逐套查看四帧与 2 张场景。不合格则重生成对应素材。
 
-- [ ] **Step 5: 用户看图确认（门禁）**
+- [x] **Step 5: 用户看图确认（门禁）**
 
 展示 5 套四帧与 2 张场景，`AskUserQuestion` 确认采用 / 重生成。**只有确认后才进入 Step 6。**
 
-- [ ] **Step 6: 归档、导入 22 个 imageset、更新清单**
+- [x] **Step 6: 归档、导入 22 个 imageset、更新清单**
 
 ```bash
 for theme in reading swimming music marine_studies art_cultivation; do
@@ -1274,7 +1274,7 @@ cd -
 
 在 `docs/art-assets.md` 把本批 5 个动画主题行与 2 个场景行的「生成源图（vibe_images/）」填为实际源图文件名、状态改为 `已确认并入库（v1）`。
 
-- [ ] **Step 7: 编译验证并 Commit**
+- [x] **Step 7: 编译验证并 Commit**
 
 Run: `xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destination 'generic/platform=iOS Simulator' build 2>&1 | tail -n 25`
 
@@ -1297,7 +1297,7 @@ git commit -m "feat(assets): 新增学习五套忙碌动画与音乐美术教室
 - 确认后 Create：20 帧、4 张场景、对应 24 个 imageset
 - Modify: `docs/art-assets.md`
 
-- [ ] **Step 1: 逐套生成 2×2 套图（ImageGen，动画套图模板，角色参考 `art/concepts/turtle_chibi_base_v2.png`，`size`: `1024x1024`）**
+- [x] **Step 1: 逐套生成 2×2 套图（ImageGen，动画套图模板，角色参考 `art/concepts/turtle_chibi_base_v2.png`，`size`: `1024x1024`）**
 
 | ImageGen `name` | `{四帧动作描述}` |
 |-----------------|------------------|
@@ -1309,7 +1309,7 @@ git commit -m "feat(assets): 新增学习五套忙碌动画与音乐美术教室
 
 每张生成后 `Read` 检查（2×2 四格等大无缝、角色一致、纯色暖奶油底、无水印；有水印按模板去除并复核；不合格重生成）。记下最终源图路径。
 
-- [ ] **Step 2: 逐张生成 4 张地点场景（ImageGen，场景图模板，画风参考 `art/scenes/home_lv1_v1.png`，`size`: `1024x1024`）**
+- [x] **Step 2: 逐张生成 4 张地点场景（ImageGen，场景图模板，画风参考 `art/scenes/home_lv1_v1.png`，`size`: `1024x1024`）**
 
 | ImageGen `name` | `{地点画面}` |
 |-----------------|--------------|
@@ -1320,7 +1320,7 @@ git commit -m "feat(assets): 新增学习五套忙碌动画与音乐美术教室
 
 每张 `Read` 检查（画风一致、中央留位、无乌龟 / 文字 / 水印）。记下最终源图路径。
 
-- [ ] **Step 3: 最终源图存入 `vibe_images/`**
+- [x] **Step 3: 最终源图存入 `vibe_images/`**
 
 ```bash
 TS=$(python3 -c 'import time,secrets; print(f"{int(time.time()*1000)}_{secrets.token_hex(4)}")')
@@ -1332,7 +1332,7 @@ ls -1 vibe_images | grep -E 'turtle_action_(sports_science|shoal_walk|coral_reef
 
 记下 9 个实际源图文件名。
 
-- [ ] **Step 4: 抠图 + 切片 + 校验**
+- [x] **Step 4: 抠图 + 切片 + 校验**
 
 ```bash
 for theme in sports_science shoal_walk coral_reef mangrove_hike deep_sea_treasure; do
@@ -1368,11 +1368,11 @@ PY
 
 Expected: 5 套共 20 帧均 `(1024, 1024) RGBA`、alpha bbox 非空、每套四帧 bbox 最大差 ≤ 150；4 张场景 `(1024, 1024)`。`Read` 逐套查看四帧与 4 张场景。不合格则重生成对应素材。
 
-- [ ] **Step 5: 用户看图确认（门禁）**
+- [x] **Step 5: 用户看图确认（门禁）**
 
 展示 5 套四帧与 4 张场景，`AskUserQuestion` 确认采用 / 重生成。**只有确认后才进入 Step 6。**
 
-- [ ] **Step 6: 归档、导入 24 个 imageset、更新清单**
+- [x] **Step 6: 归档、导入 24 个 imageset、更新清单**
 
 ```bash
 for theme in sports_science shoal_walk coral_reef mangrove_hike deep_sea_treasure; do
@@ -1437,7 +1437,7 @@ cd -
 已导入 `Assets.xcassets`，共 133 个 imageset：24 个基础动作序列帧 imageset（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）、84 个活动忙碌循环序列帧 imageset（21 主题 × 4 帧 `turtle_<主题>_{01..04}`）、5 个家园场景 imageset（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）、15 个活动地点场景 imageset（`scene_street` / `scene_restaurant` / `scene_library` / `scene_lab` / `scene_pool` / `scene_aquarium` / `scene_ship` / `scene_classroom` / `scene_music_room` / `scene_art_room` / `scene_gym` / `scene_shoal` / `scene_coral_reef` / `scene_mangrove` / `scene_deep_sea`）、1 个领养场景 imageset（`adopt_nest`）、3 个宠物蛋三态 imageset（`turtle_egg_01` … `turtle_egg_03`）与 1 个启动屏居中图 imageset（`launch_mascot`）；另有 `AppIcon.appiconset`（应用图标 `turtle_appicon_v1.png`，深色 / 着色外观槽位暂留空由系统自动处理）与 `launch_background` colorset（启动屏背景色）。App 采用版本：基础序列帧 v1、忙碌循环序列帧 v1（待人工验收）、Lv1 场景图 v1、活动地点场景 v1（待人工验收）、领养场景 v1、宠物蛋三态 v2（待人工验收）；Lv2–Lv5 场景图 v1（待人工验收）；应用图标 v1（待人工验收）；启动屏素材 v1（待人工验收）。
 ```
 
-- [ ] **Step 7: 核对全部素材与 imageset 数量、编译验证并 Commit**
+- [x] **Step 7: 核对全部素材与 imageset 数量、编译验证并 Commit**
 
 ```bash
 ls art/actions/turtle_*_v1_0*.png | wc -l                        # 期望 108（6 基础 + 21 活动，各 4 帧）
@@ -1466,13 +1466,13 @@ git commit -m "feat(assets): 新增运动科学及冒险四套动画与四张地
 - Modify: `AGENTS.md`
 - Modify: `.qoder/rules/00-project-overview.md`
 
-- [ ] **Step 1: 更新 `docs/architecture.md`（UI 文件职责表）**
+- [x] **Step 1: 更新 `docs/architecture.md`（UI 文件职责表）**
 
 1. `Features/Pet/PetHomeView.swift` 行：把「满宽正方形舞台（家园场景背景按 `homeLevel` 切图、缺失回退 Lv1，四边渐隐遮罩；`PetStageView` + 装饰品覆盖层；活动中压暗 + 卡片倒计时；睡眠 Zzz 徽标；空闲低值气泡；顶部生病浮层条内嵌吃药 / 去医院 / 求助按钮；飘字 `FloatingRewardView`）」替换为「满宽正方形舞台（家园场景背景按 `homeLevel` 切图、缺失回退 Lv1；忙碌时背景切活动地点场景 `scene_<地点>`、缺失回退家园，约 0.3s 淡入且减弱动态效果直接切换；四边渐隐遮罩；`PetStageView` + 装饰品覆盖层（忙碌时隐藏）；无压暗 / 中央 HUD，忙碌信息由底部活动进度卡承担；睡眠 Zzz 徽标；空闲低值气泡；顶部生病浮层条内嵌吃药 / 去医院 / 求助按钮；飘字 `FloatingRewardView`）」。
 2. `Features/Pet/PetStageScene.swift` 行：`StageLoop`（`idle` / `sleep`）改为 `StageLoop`（`idle` / `sleep` / `busy(animationTheme:)`）。
 3. `Support/ActivityPresentation.swift` 行：替换为「`ActiveOccupation`（符号、名称、动画主题 = 活动 id、地点场景名、结束时刻、时长）与 `GameState.activeOccupation`：把 `working` / `studying` / `adventuring` 映射为展示信息；`ActivityStageScenes` 为 21 个活动主题 → 15 张地点场景 imageset 的纯函数映射表」。
 
-- [ ] **Step 2: 更新 `docs/architecture.md`（资源与测试）**
+- [x] **Step 2: 更新 `docs/architecture.md`（资源与测试）**
 
 1. `Assets.xcassets/` 行替换为：「133 个 imageset：24 个基础动作序列帧（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）+ 84 个忙碌活动循环序列帧（`turtle_<主题>_{01..04}`，21 主题）+ 5 个家园场景（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）+ 15 个活动地点场景（`scene_<地点>`）+ 1 个领养场景（`adopt_nest`）+ 3 个宠物蛋三态（`turtle_egg_01` … `turtle_egg_03`）+ 1 个启动屏居中图（`launch_mascot`）、`AccentColor`、`AppIcon`、`launch_background`（启动屏背景色）」。
 2. 测试表 `TestSupport.swift` 行之前新增一行：
@@ -1481,7 +1481,7 @@ git commit -m "feat(assets): 新增运动科学及冒险四套动画与四张地
 4. 「预期：`** BUILD SUCCEEDED **`（0 警告）且 `** TEST SUCCEEDED **`（112 个单元测试，0 失败）。」中的 112 改为 118。
 5. 偏差表「测试数量」行改为：`| 测试数量 | M1 预估 34 个 | 现共 118 个单元测试（M1 49 个 + M2 / M3 / M4 新增 63 个 + 忙碌动画映射 6 个），全部通过 |`。
 
-- [ ] **Step 3: 更新 `docs/architecture.md`（§4 渲染）**
+- [x] **Step 3: 更新 `docs/architecture.md`（§4 渲染）**
 
 1. 循环 bullet 第一行改为：
    `  - \`idle\` → 前缀 \`turtle_idle\`，每帧 0.4s；\`sleep\` → 前缀 \`turtle_sleep\`，每帧 0.6s；\`busy(animationTheme:)\` → 前缀 \`turtle_<主题>\`（主题 = 活动 id），每帧 0.4s。`
@@ -1493,7 +1493,7 @@ git commit -m "feat(assets): 新增运动科学及冒险四套动画与四张地
 5. 当前资源状态行替换为：
    `- **当前资源状态**：24 个基础序列帧 + 84 个忙碌循环序列帧 + 5 个家园场景 + 15 个活动地点场景 + 1 个领养场景 + 3 个宠物蛋三态 + 1 个启动屏居中图 imageset（共 133 个，已导入 \`Assets.xcassets\`）；归档与采用版本见 \`docs/art-assets.md\`（忙碌动画与活动地点场景为 2026-12-17 新增，待用户人工验收；Lv2–Lv5 场景图、领养场景与蛋三态待用户人工验收）。`
 
-- [ ] **Step 4: 更新 `docs/acceptance-checklist.md`**
+- [x] **Step 4: 更新 `docs/acceptance-checklist.md`**
 
 1. 第 3 行「编译通过 + 112 项单元测试通过」改为「编译通过 + 118 项单元测试通过」。
 2. B 节原条目「`- [ ] 活动中（打工 / 学习 / 冒险 / 联赛 / 睡觉）：动作栏置顶显示进行中与倒计时，其余动作禁用 / 压暗`」之后插入：
@@ -1509,12 +1509,12 @@ git commit -m "feat(assets): 新增运动科学及冒险四套动画与四张地
 - [ ] 新素材观感确认：21 套动画帧间比例与位置一致、无「AI 生成」水印、首尾衔接自然；15 张场景与家园场景画风一致、无乌龟主体、中央留出小龟位置
 ```
 
-- [ ] **Step 5: 更新 `AGENTS.md` 与 `.qoder/rules/00-project-overview.md`**
+- [x] **Step 5: 更新 `AGENTS.md` 与 `.qoder/rules/00-project-overview.md`**
 
 1. `AGENTS.md` 第 3 行：把「开局领养分幕式开场（相遇 → 取名 → 破壳 → 初见）已实现（2026-12-17）。」替换为「开局领养分幕式开场（相遇 → 取名 → 破壳 → 初见）已实现（2026-12-17）；首页忙碌态专属循环动画与活动地点场景切换（21 套动画 + 15 张场景）已实现（2026-12-17），待随人工验收一并确认。」。
 2. `.qoder/rules/00-project-overview.md` 第 12 行：把「编译通过、112 项单元测试通过」改为「编译通过、118 项单元测试通过」；把「开局领养分幕式开场（四幕：相遇 → 取名 → 破壳 → 初见，2026-12-17）已实现，待随人工验收一并确认；」替换为「开局领养分幕式开场（四幕：相遇 → 取名 → 破壳 → 初见，2026-12-17）已实现，待随人工验收一并确认；首页忙碌态专属循环动画与活动地点场景切换（21 套动画 + 15 张场景，2026-12-17）已实现，待随人工验收一并确认；」。
 
-- [ ] **Step 6: 全量构建 + 单测 + 规格逐条核对**
+- [x] **Step 6: 全量构建 + 单测 + 规格逐条核对**
 
 Run:
 ```bash
@@ -1533,7 +1533,7 @@ Expected: `** BUILD SUCCEEDED **`（0 警告）且 `** TEST SUCCEEDED **`（118 
 - 构建与单测全绿 → 本步实测输出
 - 真机 / 模拟器观感由用户按 `docs/acceptance-checklist.md` B 节人工验收（AI 不得声称已人工验证）
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add docs/architecture.md docs/acceptance-checklist.md AGENTS.md .qoder/rules/00-project-overview.md

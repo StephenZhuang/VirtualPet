@@ -9,7 +9,7 @@ trigger: always_on
 丸子龟是移动端虚拟宠物养成 App（iOS 优先）。以乌龟为主角，规划有角色形象（chibi 基础形象、男孩、女孩）与日常动作（打招呼 / 进食 / 洗澡 / 玩耍 / 睡觉）等养成互动。
 
 - 具体玩法、数值、交互与范围以需求规格 `docs/superpowers/specs/2026-12-16-virtualpet-game-design.md` 为准（见「事实源约定」）
-- 当前阶段：M1–M4 代码实现、美术素材与音频素材接入完成，编译通过、118 项单元测试通过；模拟器 / 真机人工验收待用户完成（数值试玩校准、Lv2–Lv5 家园场景与音频听感一并验收）；开局领养分幕式开场（四幕：相遇 → 取名 → 破壳 → 初见，2026-12-17）已实现，待随人工验收一并确认；首页忙碌态专属循环动画与活动地点场景切换（21 套动画 + 15 张场景，2026-12-17）已实现，待随人工验收一并确认；TestFlight 发布：App 记录已建（App ID 6848489327），构建 1.0 (1) 已上传并提交 Beta 版审核（2026-12-17），外部测试公开链接 https://testflight.apple.com/join/tUMvXqAy（审核通过后可加入）
+- 当前阶段：M1–M4 代码实现、美术素材与音频素材接入完成，编译通过、119 项单元测试通过；模拟器 / 真机人工验收待用户完成（数值试玩校准、Lv2–Lv5 家园场景与音频听感一并验收）；开局领养分幕式开场（四幕：相遇 → 取名 → 破壳 → 初见，2026-12-17）已实现，待随人工验收一并确认；首页忙碌态专属循环动画与活动地点场景切换（21 套动画 + 15 张场景，2026-12-17）已实现，待随人工验收一并确认；TestFlight 发布：App 记录已建（App ID 6848489327），构建 1.0 (1) 已上传并提交 Beta 版审核（2026-12-17），外部测试公开链接 https://testflight.apple.com/join/tUMvXqAy（审核通过后可加入）
 
 ## 平台与技术栈约束
 
@@ -36,7 +36,7 @@ trigger: always_on
 - `VirtualPet/`：Xcode 工程（app 源码在 `VirtualPet/VirtualPet/`）
 - `art/`：正式美术素材（`concepts/` 角色形象、`actions/` 动作、`scenes/` 家园场景），规范见 40-art-assets
 - `vibe_images/`：AI 生成源图存档（只读，不直接进 App）
-- `tools/`：素材生成脚本（`generate_audio.py` 合成音效与 BGM）
+- `tools/`：素材处理脚本（`generate_audio.py` 合成音效与 BGM；`cutout_background.py` 纯色底抠透明；`slice_action_sheet.py` 把 2×2 四格套图裁成 4 张独立帧并放大）
 - `docs/`：需求规格、架构与数据模型文档（`docs/architecture.md`、`docs/data-model.md`）；`docs/art-assets.md` 为美术与音频素材清单
 - `.qoder/rules/`：AI 协作规则正文
 
