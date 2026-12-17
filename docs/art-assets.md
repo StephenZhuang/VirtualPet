@@ -67,9 +67,18 @@
 |------|------|--------------|----------------------|------|
 | `turtle_appicon_v1.png` | App 图标：暖阳招手大头像（米杏渐变底小龟近景挥爪，1024×1024，满幅无圆角） | `AppIcon.appiconset`（`turtle_appicon_v1.png`，去 alpha 转 RGB） | `virtualpet_appicon_a_warm_portrait_1797472101854_a3c0c51e.png` | 已确认并入库（v1，待人工验收） |
 
+## 启动屏（2026-12-17）
+
+| 资源 | 类型 | 内容 | 源素材 | 状态 |
+|------|------|------|--------|------|
+| `launch_mascot` | imageset（1x / 2x / 3x：260 / 520 / 780 px，RGBA 透明底） | 启动屏居中图：挥手小龟（主体水平 / 垂直居中，四周透明留白约 8%） | `art/actions/turtle_hello_v1_01.png`（主体平移居中后等比缩放导出，无新增归档素材） | 已入库（v1，待人工验收） |
+| `launch_background` | colorset | 启动屏背景纯色，sRGB(0.996, 0.965, 0.898)，与 `GameTheme.backgroundTop` 同色 | — | 已入库（v1，待人工验收） |
+
+- 配置：`VirtualPet/Info.plist` 的 `UILaunchScreen` 字典（`UIColorName` = `launch_background`、`UIImageName` = `launch_mascot`、`UIImageRespectsSafeAreaInsets` = true）；不使用 storyboard，符合 iOS 27 提审要求
+
 ## 接入 App
 
-已导入 `Assets.xcassets`，共 33 个 imageset：24 个动作序列帧 imageset（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）、5 个家园场景 imageset（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）、1 个领养场景 imageset（`adopt_nest`）与 3 个宠物蛋三态 imageset（`turtle_egg_01` … `turtle_egg_03`）；另有 `AppIcon.appiconset`（应用图标 `turtle_appicon_v1.png`，深色 / 着色外观槽位暂留空由系统自动处理）。App 采用版本：序列帧 v1、Lv1 场景图 v1、领养场景 v1、宠物蛋三态 v2（待人工验收）；Lv2–Lv5 场景图 v1（待人工验收）；应用图标 v1（待人工验收）。
+已导入 `Assets.xcassets`，共 34 个 imageset：24 个动作序列帧 imageset（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）、5 个家园场景 imageset（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）、1 个领养场景 imageset（`adopt_nest`）、3 个宠物蛋三态 imageset（`turtle_egg_01` … `turtle_egg_03`）与 1 个启动屏居中图 imageset（`launch_mascot`）；另有 `AppIcon.appiconset`（应用图标 `turtle_appicon_v1.png`，深色 / 着色外观槽位暂留空由系统自动处理）与 `launch_background` colorset（启动屏背景色）。App 采用版本：序列帧 v1、Lv1 场景图 v1、领养场景 v1、宠物蛋三态 v2（待人工验收）；Lv2–Lv5 场景图 v1（待人工验收）；应用图标 v1（待人工验收）；启动屏素材 v1（待人工验收）。
 
 ## 界面字体（VirtualPet/VirtualPet/Fonts/）
 

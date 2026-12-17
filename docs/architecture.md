@@ -45,6 +45,8 @@
 
 读写细节见 `docs/data-model.md` 第 2 节。
 
+冷启动阶段由系统按 `Info.plist` 的 `UILaunchScreen` 显示启动屏（`launch_background` 奶油底 + 居中 `launch_mascot` 挥手小龟，无 storyboard）；启动屏不读取存档、不参与业务状态，App 初始化完成后直接过渡到 `RootView`。
+
 ### 2.2 用户意图与单向流
 
 ```
@@ -197,10 +199,10 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 
 | 路径 | 内容 |
 |------|------|
-| `VirtualPet/VirtualPet/Assets.xcassets/` | 33 个 imageset：24 个动作序列帧（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）+ 5 个家园场景（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）+ 1 个领养场景（`adopt_nest`）+ 3 个宠物蛋三态（`turtle_egg_01` … `turtle_egg_03`）、`AccentColor`、`AppIcon` |
+| `VirtualPet/VirtualPet/Assets.xcassets/` | 34 个 imageset：24 个动作序列帧（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）+ 5 个家园场景（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）+ 1 个领养场景（`adopt_nest`）+ 3 个宠物蛋三态（`turtle_egg_01` … `turtle_egg_03`）+ 1 个启动屏居中图（`launch_mascot`）、`AccentColor`、`AppIcon`、`launch_background`（启动屏背景色） |
 | `VirtualPet/VirtualPet/Audio/` | 14 个 `sfx_*.m4a` + `bgm_main.m4a`（随目录同步打包进 App） |
 | `VirtualPet/VirtualPet/Fonts/` | 内置界面字体 Resource Han Rounded CN v0.990 子集（`ResourceHanRoundedCN-{Regular,Bold,Heavy}.ttf` + `OFL.txt`，随目录同步打包进 App；清单见 `docs/art-assets.md`） |
-| `VirtualPet/Info.plist` | 工程根（SRCROOT）部分 Info.plist，仅 `UIAppFonts` 注册三项字体；经 `INFOPLIST_FILE` 与 Xcode 自动生成的 Info.plist 合并（不可放入同步目录，否则与生成产物冲突） |
+| `VirtualPet/Info.plist` | 工程根（SRCROOT）部分 Info.plist：`UIAppFonts` 注册三项字体 + `UILaunchScreen` 启动屏字典（`UIColorName` / `UIImageName` / `UIImageRespectsSafeAreaInsets`，无 storyboard）；经 `INFOPLIST_FILE` 与 Xcode 自动生成的 Info.plist 合并（不可放入同步目录，否则与生成产物冲突） |
 | `tools/generate_audio.py` | 音频合成脚本（Python 标准库 + `afconvert`），完整重建全部 `.m4a` |
 
 ### 测试与验证
