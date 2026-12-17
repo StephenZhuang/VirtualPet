@@ -10,9 +10,7 @@ struct RootView: View {
     var body: some View {
         Group {
             if store.isBlocked {
-                Text("存档版本过高，无法读取")
-                    .font(.headline)
-                    .padding()
+                blockedView
             } else if store.state == nil {
                 OnboardingView(store: store)
             } else {
@@ -42,17 +40,37 @@ struct RootView: View {
                 audio.handleBackground()
             }
         }
-        .alert(
-            "提示",
-            isPresented: Binding(
-                get: { store.notice != nil },
-                set: { if !$0 { store.clearNotice() } }
-            )
-        ) {
-            Button("好", role: .cancel) { store.clearNotice() }
-        } message: {
-            Text(store.notice ?? "")
+        .gameDialog(noticeDialog)
+    }
+
+    private var blockedView: some View {
+        ZStack {
+            GameBackground()
+            GameCard {
+                Text("存档版本过高，无法读取")
+                    .font(.gameCardTitle)
+                    .foregroundStyle(GameTheme.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            }
+            .padding(.horizontal, 24)
         }
+    }
+
+    private var noticeDialog: Binding<GameDialogConfig?> {
+        Binding(
+            get: {
+                guard let notice = store.notice else { return nil }
+                return GameDialogConfig(
+                    title: "提示",
+                    message: notice,
+                    primaryTitle: "好",
+                    onPrimary: { store.clearNotice() }
+                )
+            },
+            set: { newValue in
+                if newValue == nil { store.clearNotice() }
+            }
+        )
     }
 
     private var mainTabs: some View {
@@ -65,18 +83,30 @@ struct RootView: View {
             )
             .tabItem { Label("宠物", systemImage: "pawprint.fill") }
             .tag(AppTab.pet)
+            .toolbar(.hidden, for: .tabBar)
             GrowthView(store: store)
                 .tabItem { Label("成长", systemImage: "chart.line.uptrend.xyaxis") }
                 .tag(AppTab.growth)
+                .toolbar(.hidden, for: .tabBar)
             ShopView(store: store)
                 .tabItem { Label("商店", systemImage: "cart.fill") }
                 .tag(AppTab.shop)
+                .toolbar(.hidden, for: .tabBar)
             TasksView(store: store)
                 .tabItem { Label("任务", systemImage: "checklist") }
                 .tag(AppTab.tasks)
+                .toolbar(.hidden, for: .tabBar)
             ArchiveView(store: store)
                 .tabItem { Label("档案", systemImage: "book.closed.fill") }
                 .tag(AppTab.archive)
+                .toolbar(.hidden, for: .tabBar)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            GameTabBar(selection: $selectedTab)
+                .padding(.horizontal, 20)
+                .padding(.top, 6)
+                .padding(.bottom, 2)
+                .background(GameTheme.backgroundBottom.ignoresSafeArea(edges: .bottom))
         }
         .overlay(alignment: .top) {
             ToastOverlay(store: store)
@@ -94,11 +124,13 @@ private struct ToastOverlay: View {
                     store.dismissToast(toast.id)
                 } label: {
                     Text(toast.text)
-                        .font(.subheadline.weight(.medium))
+                        .font(.game(14, weight: .bold))
+                        .foregroundStyle(GameTheme.textPrimary)
                         .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background(.regularMaterial, in: Capsule())
-                        .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
+                        .padding(.vertical, 9)
+                        .background(GameTheme.card, in: Capsule())
+                        .overlay(Capsule().strokeBorder(GameTheme.cardStroke.opacity(0.7), lineWidth: 1.5))
+                        .shadow(color: GameTheme.cardShadow, radius: 0, x: 0, y: 2)
                 }
                 .buttonStyle(.plain)
                 .transition(.move(edge: .top).combined(with: .opacity))
