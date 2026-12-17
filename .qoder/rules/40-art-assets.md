@@ -12,6 +12,7 @@ description: 新增、修改、归档美术素材，处理 art/ 或 vibe_images/
   - `art/concepts/`：角色形象与概念图（基础形象、造型）
   - `art/actions/`：角色动作图
   - `art/scenes/`：场景图（家园 Lv1–Lv5 与领养场景，无宠物主体）
+  - `art/icons/`：应用图标（1024×1024 满幅无圆角 PNG，导入 `AppIcon.appiconset` 时须去 alpha 转 RGB）
 - 两者均不直接打包进 App；进 App 的图片走 `Assets.xcassets`（见 20-architecture）
 - 素材清单（文件 ↔ 内容 ↔ 源图）以 `docs/art-assets.md` 为单一事实源
 
@@ -23,7 +24,7 @@ description: 新增、修改、归档美术素材，处理 art/ 或 vibe_images/
 - 领养场景图：`art/scenes/adopt_nest_v<版本>.png`，App imageset `adopt_nest`；1024×1536 竖构图，为全屏场景规格例外（见下）
 - 蛋状态图：`art/actions/turtle_egg_v<版本>_<两位状态号>.png`（`01` 完整 / `02` 裂纹 / `03` 破壳空壳；同机位同锚点），App imageset `turtle_egg_<两位状态号>`，1024×1024 RGBA 透明底
 - 序列帧主题与帧数登记：`idle`(4) / `hello`(4) / `eat`(4) / `bath`(4) / `play`(4) / `sleep`(4)
-- 主题用英文单词：`chibi_base` / `chibi` / `boy` / `girl` / `idle` / `hello` / `eat` / `bath` / `play` / `sleep` / `egg`（3 状态）；场景名：`home_lv<n>` / `adopt_nest`；新主题先登记再使用
+- 主题用英文单词：`chibi_base` / `chibi` / `boy` / `girl` / `idle` / `hello` / `eat` / `bath` / `play` / `sleep` / `egg`（3 状态）/ `appicon`（应用图标）；场景名：`home_lv<n>` / `adopt_nest`；新主题先登记再使用
 - 版本号从 `v1` 起整数递增
 
 ## 版本与归档
