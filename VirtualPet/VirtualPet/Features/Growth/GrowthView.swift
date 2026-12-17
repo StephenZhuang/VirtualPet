@@ -4,80 +4,85 @@ struct GrowthView: View {
     let store: GameStore
     @State private var segment = 0
 
+    private let segments = [
+        GameSegment(id: 0, title: "打工"),
+        GameSegment(id: 1, title: "学习"),
+        GameSegment(id: 2, title: "赛事"),
+        GameSegment(id: 3, title: "冒险")
+    ]
+
     var body: some View {
-        NavigationStack {
-            Group {
-                if let state = store.state {
-                    content(state)
-                } else {
-                    Color.clear
-                }
+        ZStack {
+            GameBackground()
+            if let state = store.state {
+                content(state)
             }
-            .navigationTitle("成长")
         }
     }
 
-    @ViewBuilder
     private func content(_ state: GameState) -> some View {
         VStack(spacing: 0) {
-            attributeCard(state)
-                .padding(.horizontal)
-                .padding(.bottom, 8)
-            Picker("", selection: $segment) {
-                Text("打工").tag(0)
-                Text("学习").tag(1)
-                Text("赛事").tag(2)
-                Text("冒险").tag(3)
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal)
-            .padding(.bottom, 8)
-            List {
-                if let occupation = state.activeOccupation {
-                    Section("进行中") {
-                        ActivityProgressView(occupation: occupation)
+            GamePageHeader(title: "成长")
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 12) {
+                    attributeCard(state)
+                    GameSegmentedBar(segments: segments, selected: $segment)
+                    if let occupation = state.activeOccupation {
+                        GameSectionTitle(title: "进行中")
+                        GameCard(padding: 12) {
+                            ActivityProgressView(occupation: occupation)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                    switch segment {
+                    case 0:
+                        jobCards(state)
+                    case 1:
+                        courseCards(state)
+                    case 2:
+                        leagueCards(state)
+                    default:
+                        adventureCards(state)
                     }
                 }
-                switch segment {
-                case 0:
-                    jobSections(state)
-                case 1:
-                    courseSections(state)
-                case 2:
-                    leagueSection(state)
-                default:
-                    adventureSection(state)
-                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
+                .frame(maxWidth: 700)
+                .frame(maxWidth: .infinity)
             }
+            .scrollIndicators(.hidden)
         }
     }
 
     // MARK: - 属性卡
 
     private func attributeCard(_ state: GameState) -> some View {
-        HStack(spacing: 4) {
-            attributeItem("智力", "brain.head.profile", "\(state.attributes.intelligence)")
-            attributeItem("体魄", "figure.run", "\(state.attributes.physique)")
-            attributeItem("魅力", "sparkles", "\(state.attributes.charm)")
-            attributeItem("学历", "graduationcap.fill", state.education.displayName)
-            attributeItem("等级", "star.fill", "\(state.level)")
+        GameCard(padding: 10) {
+            HStack(spacing: 4) {
+                attributeItem("智力", "brain.head.profile", "\(state.attributes.intelligence)", tint: GameTheme.sky)
+                attributeItem("体魄", "figure.run", "\(state.attributes.physique)", tint: GameTheme.leaf)
+                attributeItem("魅力", "sparkles", "\(state.attributes.charm)", tint: GameTheme.primary)
+                attributeItem("学历", "graduationcap.fill", state.education.displayName, tint: GameTheme.lilac)
+                attributeItem("等级", "star.fill", "\(state.level)", tint: GameTheme.goldDeep)
+            }
         }
-        .padding(.vertical, 10)
-        .padding(.horizontal, 6)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
     }
 
-    private func attributeItem(_ title: String, _ symbol: String, _ value: String) -> some View {
+    private func attributeItem(_ title: String, _ symbol: String, _ value: String, tint: Color) -> some View {
         VStack(spacing: 3) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(tint)
             Text(value)
-                .font(.headline.monospacedDigit())
+                .font(.game(15, weight: .heavy))
+                .foregroundStyle(GameTheme.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-            Label(title, systemImage: symbol)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+            Text(title)
+                .font(.game(11, weight: .bold))
+                .foregroundStyle(GameTheme.textSecondary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -87,33 +92,30 @@ struct GrowthView: View {
     // MARK: - 打工
 
     @ViewBuilder
-    private func jobSections(_ state: GameState) -> some View {
-        jobSection(title: JobCategory.basic.displayName, jobs: JobCatalog.basicJobs, state: state)
-        jobSection(title: JobCategory.specialty.displayName, jobs: JobCatalog.specialtyJobs, state: state)
-    }
-
-    private func jobSection(title: String, jobs: [JobDefinition], state: GameState) -> some View {
-        Section(title) {
-            ForEach(jobs) { job in
-                jobRow(job, state: state)
-            }
+    private func jobCards(_ state: GameState) -> some View {
+        GameSectionTitle(title: JobCategory.basic.displayName)
+        ForEach(JobCatalog.basicJobs) { job in
+            jobCard(job, state: state)
+        }
+        GameSectionTitle(title: JobCategory.specialty.displayName)
+            .padding(.top, 4)
+        ForEach(JobCatalog.specialtyJobs) { job in
+            jobCard(job, state: state)
         }
     }
 
-    private func jobRow(_ job: JobDefinition, state: GameState) -> some View {
-        let status = jobStatus(job, state: state)
-        return HStack(spacing: 10) {
-            rowIcon(job.symbolName)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(job.name)
-                    .font(.subheadline.weight(.semibold))
-                detailText("门槛：\(job.requirementText)")
-                detailText("时长：\(job.durationText)　消耗：\(job.costText)")
-                detailText("收益：\(job.rewardText)")
-            }
-            Spacer(minLength: 4)
-            statusButton(status) { _ = store.startJob(id: job.id) }
-        }
+    private func jobCard(_ job: JobDefinition, state: GameState) -> some View {
+        itemCard(
+            symbol: job.symbolName,
+            tint: GameTheme.warning,
+            title: job.name,
+            details: [
+                "门槛：\(job.requirementText)",
+                "时长：\(job.durationText)　消耗：\(job.costText)",
+                "收益：\(job.rewardText)"
+            ],
+            status: jobStatus(job, state: state)
+        ) { _ = store.startJob(id: job.id) }
     }
 
     private func jobStatus(_ job: JobDefinition, state: GameState) -> ActionStatus {
@@ -130,33 +132,30 @@ struct GrowthView: View {
     // MARK: - 学习
 
     @ViewBuilder
-    private func courseSections(_ state: GameState) -> some View {
-        courseSection(title: CourseCategory.basic.displayName, courses: CourseCatalog.basicCourses, state: state)
-        courseSection(title: CourseCategory.advanced.displayName, courses: CourseCatalog.advancedCourses, state: state)
-    }
-
-    private func courseSection(title: String, courses: [CourseDefinition], state: GameState) -> some View {
-        Section(title) {
-            ForEach(courses) { course in
-                courseRow(course, state: state)
-            }
+    private func courseCards(_ state: GameState) -> some View {
+        GameSectionTitle(title: CourseCategory.basic.displayName)
+        ForEach(CourseCatalog.basicCourses) { course in
+            courseCard(course, state: state)
+        }
+        GameSectionTitle(title: CourseCategory.advanced.displayName)
+            .padding(.top, 4)
+        ForEach(CourseCatalog.advancedCourses) { course in
+            courseCard(course, state: state)
         }
     }
 
-    private func courseRow(_ course: CourseDefinition, state: GameState) -> some View {
-        let status = courseStatus(course, state: state)
-        return HStack(spacing: 10) {
-            rowIcon(course.symbolName)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(course.name)
-                    .font(.subheadline.weight(.semibold))
-                detailText("门槛：\(course.requirementText)")
-                detailText("时长：\(course.durationText)　\(course.tuitionText)")
-                detailText("收益：\(course.rewardText)")
-            }
-            Spacer(minLength: 4)
-            statusButton(status) { _ = store.startCourse(id: course.id) }
-        }
+    private func courseCard(_ course: CourseDefinition, state: GameState) -> some View {
+        itemCard(
+            symbol: course.symbolName,
+            tint: GameTheme.sky,
+            title: course.name,
+            details: [
+                "门槛：\(course.requirementText)",
+                "时长：\(course.durationText)　\(course.tuitionText)",
+                "收益：\(course.rewardText)"
+            ],
+            status: courseStatus(course, state: state)
+        ) { _ = store.startCourse(id: course.id) }
     }
 
     private func courseStatus(_ course: CourseDefinition, state: GameState) -> ActionStatus {
@@ -178,34 +177,31 @@ struct GrowthView: View {
 
     // MARK: - 赛事
 
-    private func leagueSection(_ state: GameState) -> some View {
-        Section("赛事") {
-            ForEach(LeagueEvent.allCases) { event in
-                leagueRow(event, state: state)
-            }
+    @ViewBuilder
+    private func leagueCards(_ state: GameState) -> some View {
+        GameSectionTitle(title: "赛事")
+        ForEach(LeagueEvent.allCases) { event in
+            leagueCard(event, state: state)
         }
     }
 
-    private func leagueRow(_ event: LeagueEvent, state: GameState) -> some View {
+    private func leagueCard(_ event: LeagueEvent, state: GameState) -> some View {
         let highest = LeagueCatalog.highestTier(for: event, medals: state.codex.medals)
         let next = LeagueCatalog.nextTier(for: event, medals: state.codex.medals)
-        let status = leagueStatus(event, state: state, next: next)
-        return HStack(spacing: 10) {
-            rowIcon(event.symbolName)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(event.name)
-                    .font(.subheadline.weight(.semibold))
-                detailText("当前段位：\(highest?.displayName ?? "无")")
-                if let next {
-                    detailText("下一段位：\(next.displayName)　\(event.attribute.displayName) ≥ \(next.threshold)")
-                    detailText("奖励：贝壳 \(next.rewardShells)、成长值 \(next.rewardGrowth)")
-                } else {
-                    detailText("已达最高段位")
-                }
-            }
-            Spacer(minLength: 4)
-            statusButton(status) { _ = store.challengeLeague(event: event) }
+        var details = ["当前段位：\(highest?.displayName ?? "无")"]
+        if let next {
+            details.append("下一段位：\(next.displayName)　\(event.attribute.displayName) ≥ \(next.threshold)")
+            details.append("奖励：贝壳 \(next.rewardShells)、成长值 \(next.rewardGrowth)")
+        } else {
+            details.append("已达最高段位")
         }
+        return itemCard(
+            symbol: event.symbolName,
+            tint: GameTheme.goldDeep,
+            title: event.name,
+            details: details,
+            status: leagueStatus(event, state: state, next: next)
+        ) { _ = store.challengeLeague(event: event) }
     }
 
     private func leagueStatus(_ event: LeagueEvent, state: GameState, next: LeagueTier?) -> ActionStatus {
@@ -220,29 +216,27 @@ struct GrowthView: View {
 
     // MARK: - 冒险
 
-    private func adventureSection(_ state: GameState) -> some View {
-        Section("冒险") {
-            ForEach(AdventureCatalog.locations) { location in
-                adventureRow(location, state: state)
-            }
+    @ViewBuilder
+    private func adventureCards(_ state: GameState) -> some View {
+        GameSectionTitle(title: "冒险")
+        ForEach(AdventureCatalog.locations) { location in
+            adventureCard(location, state: state)
         }
     }
 
-    private func adventureRow(_ location: AdventureLocation, state: GameState) -> some View {
-        let status = adventureStatus(location, state: state)
-        return HStack(spacing: 10) {
-            rowIcon(location.symbolName)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(location.name)
-                    .font(.subheadline.weight(.semibold))
-                detailText("门槛：\(location.requirementText)")
-                detailText("时长：\(location.durationText)　消耗：\(location.costText)")
-                detailText("带回：\(location.rewardText)")
-                detailText("掉落：\(location.dropNames.joined(separator: "、"))")
-            }
-            Spacer(minLength: 4)
-            statusButton(status) { _ = store.startAdventure(id: location.id) }
-        }
+    private func adventureCard(_ location: AdventureLocation, state: GameState) -> some View {
+        itemCard(
+            symbol: location.symbolName,
+            tint: GameTheme.leaf,
+            title: location.name,
+            details: [
+                "门槛：\(location.requirementText)",
+                "时长：\(location.durationText)　消耗：\(location.costText)",
+                "带回：\(location.rewardText)",
+                "掉落：\(location.dropNames.joined(separator: "、"))"
+            ],
+            status: adventureStatus(location, state: state)
+        ) { _ = store.startAdventure(id: location.id) }
     }
 
     private func adventureStatus(_ location: AdventureLocation, state: GameState) -> ActionStatus {
@@ -269,24 +263,44 @@ struct GrowthView: View {
         }
     }
 
-    private func rowIcon(_ symbol: String) -> some View {
-        Image(systemName: symbol)
-            .font(.title3)
-            .frame(width: 28)
-            .foregroundStyle(.tint)
+    private func itemCard(
+        symbol: String,
+        tint: Color,
+        title: String,
+        details: [String],
+        status: ActionStatus,
+        action: @escaping () -> Void
+    ) -> some View {
+        GameCard(padding: 12) {
+            HStack(alignment: .top, spacing: 10) {
+                GameIconBadge(symbol: symbol, tint: tint)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(.game(15, weight: .bold))
+                        .foregroundStyle(GameTheme.textPrimary)
+                    ForEach(Array(details.enumerated()), id: \.offset) { _, line in
+                        Text(line)
+                            .font(.gameCaption)
+                            .foregroundStyle(GameTheme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 4)
+                statusButton(status, action: action)
+            }
+        }
     }
 
-    private func detailText(_ text: String) -> some View {
-        Text(text)
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
+    @ViewBuilder
     private func statusButton(_ status: ActionStatus, action: @escaping () -> Void) -> some View {
-        Button(status.title, action: action)
-            .buttonStyle(.borderedProminent)
-            .disabled(!status.enabled)
+        if status.enabled {
+            Button(status.title, action: action)
+                .buttonStyle(GamePrimaryButtonStyle(fontSize: 13))
+        } else {
+            Button(status.title) {}
+                .buttonStyle(GameSecondaryButtonStyle(fontSize: 13))
+                .disabled(true)
+        }
     }
 }
 

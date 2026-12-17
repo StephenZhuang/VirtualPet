@@ -4,175 +4,257 @@ struct ShopView: View {
     let store: GameStore
     @State private var segment = 0
 
+    private let segments = [
+        GameSegment(id: 0, title: "商店"),
+        GameSegment(id: 1, title: "背包")
+    ]
+
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                Picker("", selection: $segment) {
-                    Text("商店").tag(0)
-                    Text("背包").tag(1)
-                }
-                .pickerStyle(.segmented)
-                .padding()
-
-                if segment == 0 {
-                    shopList
-                } else {
-                    backpackList
-                }
-            }
-            .navigationTitle("商店")
-        }
-    }
-
-    private var shopList: some View {
-        List {
-            foodSections
-            Section("清洁用品") {
-                ForEach(ItemCatalog.cleaners) { item in
-                    consumableRow(item)
-                }
-            }
-            Section("药品") {
-                ForEach(ItemCatalog.medicines) { item in
-                    consumableRow(item)
-                }
-            }
-            Section("医院服务") {
-                hospitalRow
-            }
-            toySections
-            decorationSections
-        }
-    }
-
-    private var hospitalRow: some View {
-        HStack {
-            VStack(alignment: .leading) {
-                Text(ItemCatalog.hospitalName)
-                Text(ItemCatalog.hospitalDetail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            Button("\(ItemCatalog.hospitalFee) 贝壳") {
-                _ = store.goHospital()
-            }
-            .buttonStyle(.bordered)
-            .disabled(!store.canHospital)
-        }
-    }
-
-    private var foodSections: some View {
-        ForEach(["零食", "食物", "大餐"], id: \.self) { category in
-            Section(category) {
-                ForEach(ItemCatalog.foods.filter { $0.categoryName == category }) { item in
-                    consumableRow(item)
-                }
+        ZStack {
+            GameBackground()
+            if let state = store.state {
+                content(state)
             }
         }
     }
 
-    private var toySections: some View {
-        ForEach(["运动玩具", "益智玩具", "模型玩具"], id: \.self) { category in
-            Section("玩具 · \(category)") {
-                ForEach(ItemCatalog.toys.filter { $0.categoryName == category }) { item in
-                    consumableRow(item)
-                }
+    private func content(_ state: GameState) -> some View {
+        VStack(spacing: 0) {
+            GamePageHeader(title: "商店") {
+                currencyBadge(state)
             }
-        }
-    }
-
-    private var decorationSections: some View {
-        ForEach(["挂饰", "摆件", "氛围"], id: \.self) { category in
-            Section("装饰品 · \(category)") {
-                ForEach(ItemCatalog.decorations.filter { $0.categoryName == category }) { item in
-                    decorationRow(item)
-                }
-            }
-        }
-    }
-
-    private var backpackItems: [ConsumableItem] {
-        let inventory = store.state?.inventory ?? [:]
-        return ItemCatalog.allConsumables.filter { (inventory[$0.id] ?? 0) > 0 }
-    }
-
-    private var backpackList: some View {
-        List {
-            if backpackItems.isEmpty {
-                Text("暂无道具")
-                    .foregroundStyle(.secondary)
-            } else {
-                ForEach(backpackItems) { item in
-                    HStack {
-                        VStack(alignment: .leading) {
-                            Text(item.name)
-                            Text(item.effectText)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        if item.kind == .medicine {
-                            Button("使用") {
-                                _ = store.takeMedicine()
-                            }
-                            .buttonStyle(.bordered)
-                            .disabled(!store.canTakeMedicine)
-                        }
-                        Text("×\(store.state?.inventory[item.id] ?? 0)")
-                            .foregroundStyle(.secondary)
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    GameSegmentedBar(segments: segments, selected: $segment)
+                    if segment == 0 {
+                        shopCards(state)
+                    } else {
+                        backpackCards(state)
                     }
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
+                .frame(maxWidth: 700)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    private func currencyBadge(_ state: GameState) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: "shell.fill")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(GameTheme.goldDeep)
+            Text("\(state.currency)")
+                .font(.game(15, weight: .heavy))
+                .foregroundStyle(GameTheme.textPrimary)
+                .monospacedDigit()
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(GameTheme.card, in: Capsule())
+        .overlay(Capsule().strokeBorder(GameTheme.cardStroke.opacity(0.6), lineWidth: 1.5))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("贝壳 \(state.currency)")
+    }
+
+    // MARK: - 商店
+
+    @ViewBuilder
+    private func shopCards(_ state: GameState) -> some View {
+        ForEach(["零食", "食物", "大餐"], id: \.self) { category in
+            section(title: category, spacingTop: category == "零食" ? 0 : 6) {
+                ForEach(ItemCatalog.foods.filter { $0.categoryName == category }) { item in
+                    consumableCard(item, state: state)
+                }
+            }
+        }
+        section(title: "清洁用品", spacingTop: 6) {
+            ForEach(ItemCatalog.cleaners) { item in
+                consumableCard(item, state: state)
+            }
+        }
+        section(title: "药品", spacingTop: 6) {
+            ForEach(ItemCatalog.medicines) { item in
+                consumableCard(item, state: state)
+            }
+        }
+        section(title: "医院服务", spacingTop: 6) {
+            hospitalCard(state)
+        }
+        ForEach(["运动玩具", "益智玩具", "模型玩具"], id: \.self) { category in
+            section(title: "玩具 · \(category)", spacingTop: 6) {
+                ForEach(ItemCatalog.toys.filter { $0.categoryName == category }) { item in
+                    consumableCard(item, state: state)
+                }
+            }
+        }
+        ForEach(["挂饰", "摆件", "氛围"], id: \.self) { category in
+            section(title: "装饰品 · \(category)", spacingTop: 6) {
+                ForEach(ItemCatalog.decorations.filter { $0.categoryName == category }) { item in
+                    decorationCard(item, state: state)
+                }
             }
         }
     }
 
-    private func consumableRow(_ item: ConsumableItem) -> some View {
-        let count = store.state?.inventory[item.id] ?? 0
-        let currency = store.state?.currency ?? 0
-        return HStack {
-            VStack(alignment: .leading) {
-                Text(item.name)
-                Text(item.effectText)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+    @ViewBuilder
+    private func section<Content: View>(
+        title: String,
+        spacingTop: CGFloat,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        GameSectionTitle(title: title)
+            .padding(.top, spacingTop)
+        content()
+    }
+
+    private func consumableCard(_ item: ConsumableItem, state: GameState) -> some View {
+        let count = state.inventory[item.id] ?? 0
+        return shopCard(
+            symbol: item.symbolName,
+            tint: item.tint,
+            title: item.name,
+            subtitle: item.effectText
+        ) {
+            HStack(spacing: 6) {
+                if count > 0 {
+                    Text("×\(count)")
+                        .font(.game(12, weight: .bold))
+                        .foregroundStyle(GameTheme.textSecondary)
+                        .monospacedDigit()
+                }
+                priceButton(item.price, enabled: state.currency >= item.price) {
+                    _ = store.buyConsumable(itemID: item.id)
+                }
             }
-            Spacer()
-            if count > 0 {
-                Text("×\(count)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Button("\(item.price) 贝壳") {
-                _ = store.buyConsumable(itemID: item.id)
-            }
-            .buttonStyle(.bordered)
-            .disabled(currency < item.price)
         }
     }
 
-    private func decorationRow(_ item: DecorationItem) -> some View {
-        let owned = store.state?.ownedDecorations.contains(item.id) ?? false
-        let currency = store.state?.currency ?? 0
-        return HStack {
-            VStack(alignment: .leading) {
-                Text(item.name)
-                Text("纯外观展示")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
+    private func decorationCard(_ item: DecorationItem, state: GameState) -> some View {
+        let owned = state.ownedDecorations.contains(item.id)
+        return shopCard(
+            symbol: item.symbolName,
+            tint: GameTheme.lilac,
+            title: item.name,
+            subtitle: "纯外观展示"
+        ) {
             if owned {
                 Text("已拥有")
-                    .foregroundStyle(.secondary)
+                    .font(.game(12, weight: .bold))
+                    .foregroundStyle(GameTheme.leafDeep)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(GameTheme.leaf.opacity(0.18), in: Capsule())
             } else {
-                Button("\(item.price) 贝壳") {
+                priceButton(item.price, enabled: state.currency >= item.price) {
                     _ = store.buyDecoration(itemID: item.id)
                 }
-                .buttonStyle(.bordered)
-                .disabled(currency < item.price)
             }
         }
+    }
+
+    private func hospitalCard(_ state: GameState) -> some View {
+        shopCard(
+            symbol: "cross.case.fill",
+            tint: GameTheme.danger,
+            title: ItemCatalog.hospitalName,
+            subtitle: ItemCatalog.hospitalDetail
+        ) {
+            priceButton(ItemCatalog.hospitalFee, enabled: store.canHospital) {
+                _ = store.goHospital()
+            }
+        }
+    }
+
+    // MARK: - 背包
+
+    private func backpackItems(_ state: GameState) -> [ConsumableItem] {
+        ItemCatalog.allConsumables.filter { (state.inventory[$0.id] ?? 0) > 0 }
+    }
+
+    @ViewBuilder
+    private func backpackCards(_ state: GameState) -> some View {
+        let items = backpackItems(state)
+        if items.isEmpty {
+            GameCard(padding: 20) {
+                Text("暂无道具")
+                    .font(.gameBody)
+                    .foregroundStyle(GameTheme.textSecondary)
+                    .frame(maxWidth: .infinity)
+            }
+        } else {
+            ForEach(items) { item in
+                backpackCard(item, state: state)
+            }
+        }
+    }
+
+    private func backpackCard(_ item: ConsumableItem, state: GameState) -> some View {
+        let count = state.inventory[item.id] ?? 0
+        return shopCard(
+            symbol: item.symbolName,
+            tint: item.tint,
+            title: item.name,
+            subtitle: item.effectText
+        ) {
+            HStack(spacing: 6) {
+                Text("×\(count)")
+                    .font(.game(12, weight: .bold))
+                    .foregroundStyle(GameTheme.textSecondary)
+                    .monospacedDigit()
+                if item.kind == .medicine {
+                    Button("使用") {
+                        _ = store.takeMedicine()
+                    }
+                    .buttonStyle(GamePrimaryButtonStyle(tint: GameTheme.leaf, tintDeep: GameTheme.leafDeep, fontSize: 13))
+                    .disabled(!store.canTakeMedicine)
+                }
+            }
+        }
+    }
+
+    // MARK: - 共享组件
+
+    private func shopCard<Accessory: View>(
+        symbol: String,
+        tint: Color,
+        title: String,
+        subtitle: String,
+        @ViewBuilder accessory: @escaping () -> Accessory
+    ) -> some View {
+        GameCard(padding: 12) {
+            HStack(spacing: 10) {
+                GameIconBadge(symbol: symbol, tint: tint, size: 38)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.game(15, weight: .bold))
+                        .foregroundStyle(GameTheme.textPrimary)
+                    Text(subtitle)
+                        .font(.gameCaption)
+                        .foregroundStyle(GameTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                accessory()
+            }
+        }
+    }
+
+    private func priceButton(_ price: Int, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 3) {
+                Image(systemName: "shell.fill")
+                    .font(.system(size: 11, weight: .bold))
+                Text("\(price)")
+                    .monospacedDigit()
+            }
+        }
+        .buttonStyle(GamePrimaryButtonStyle(fontSize: 13))
+        .disabled(!enabled)
+        .accessibilityLabel("\(price) 贝壳")
     }
 }
 
