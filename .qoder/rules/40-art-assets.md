@@ -22,9 +22,10 @@ description: 新增、修改、归档美术素材，处理 art/ 或 vibe_images/
 - 逐帧序列源文件：`art/actions/<角色>_<主题>_v<版本>_<两位帧号>.png`（例：`turtle_idle_v1_01.png`）；App imageset 名去掉版本：`<角色>_<主题>_<两位帧号>`（例：`turtle_idle_01`）
 - 家园场景图：`art/scenes/home_lv<n>_v<版本>.png`（Lv1 为 `home_lv1_v1.png`）
 - 领养场景图：`art/scenes/adopt_nest_v<版本>.png`，App imageset `adopt_nest`；1024×1536 竖构图，为全屏场景规格例外（见下）
+- 活动地点场景图：`art/scenes/scene_<地点>_v<版本>.png`（例：`scene_street_v1.png`），App imageset `scene_<地点>`（例：`scene_street`），1024×1024 PNG 无宠物主体
 - 蛋状态图：`art/actions/turtle_egg_v<版本>_<两位状态号>.png`（`01` 完整 / `02` 裂纹 / `03` 破壳空壳；同机位同锚点），App imageset `turtle_egg_<两位状态号>`，1024×1024 RGBA 透明底
-- 序列帧主题与帧数登记：`idle`(4) / `hello`(4) / `eat`(4) / `bath`(4) / `play`(4) / `sleep`(4)
-- 主题用英文单词：`chibi_base` / `chibi` / `boy` / `girl` / `idle` / `hello` / `eat` / `bath` / `play` / `sleep` / `egg`（3 状态）/ `appicon`（应用图标）；场景名：`home_lv<n>` / `adopt_nest`；新主题先登记再使用
+- 序列帧主题与帧数登记：`idle`(4) / `hello`(4) / `eat`(4) / `bath`(4) / `play`(4) / `sleep`(4)；活动忙碌循环主题（= 活动 id，各 4 帧）：`flyer` / `waiter` / `librarian` / `diving_guide` / `marine_researcher` / `diving_coach` / `aquarium_star` / `deep_sea_captain` / `primary_school` / `middle_school` / `university` / `reading` / `swimming` / `music` / `marine_studies` / `art_cultivation` / `sports_science` / `shoal_walk` / `coral_reef` / `mangrove_hike` / `deep_sea_treasure`
+- 主题用英文单词：`chibi_base` / `chibi` / `boy` / `girl` / `idle` / `hello` / `eat` / `bath` / `play` / `sleep` / `egg`（3 状态）/ `appicon`（应用图标）/ 21 个活动忙碌循环主题（同上）；场景名：`home_lv<n>` / `adopt_nest` / `scene_<地点>`（15 个：`street` / `restaurant` / `library` / `lab` / `pool` / `aquarium` / `ship` / `classroom` / `music_room` / `art_room` / `gym` / `shoal` / `coral_reef` / `mangrove` / `deep_sea`）；新主题先登记再使用
 - 版本号从 `v1` 起整数递增
 
 ## 版本与归档

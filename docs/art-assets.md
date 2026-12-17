@@ -61,6 +61,56 @@
 | `turtle_egg_v2_02.png` | 宠物蛋·裂纹 v2（同底图同机位，横向锯齿裂纹） | `turtle_egg_02` | `turtle_egg_v2_cracked_1797475594638_bddce3db.png`（去绿底抠图） | 已入库（v2，采用版本，待人工验收） |
 | `turtle_egg_v2_03.png` | 宠物蛋·破壳空壳 v2（同机位，下半空壳 + 顶部破口） | `turtle_egg_03` | `turtle_egg_v2_shell_1797475613876_fe6900f4.png`（去绿底抠图） | 已入库（v2，采用版本，待人工验收） |
 
+## 活动忙碌循环序列（21 套 × 4 帧，2026-12-17）
+
+每套 4 帧均为 1024×1024 RGBA 透明 PNG，由 2×2 生成套图经 `tools/cutout_background.py` 抠透明底 + `tools/slice_action_sheet.py` 切片放大生成，已去除「AI 生成」水印；帧命名 `turtle_<主题>_v1_<帧号>.png`，App imageset 名为 `turtle_<主题>_<帧号>`；主题名 = 活动 id。
+
+| 主题 | 归档文件（art/actions/） | App imageset | 生成源图（vibe_images/） | 状态 |
+|------|---------------------------|--------------|--------------------------|------|
+| flyer | `turtle_flyer_v1_01.png` … `turtle_flyer_v1_04.png` | `turtle_flyer_01` … `turtle_flyer_04` | — | 待生成 |
+| waiter | `turtle_waiter_v1_01.png` … `turtle_waiter_v1_04.png` | `turtle_waiter_01` … `turtle_waiter_04` | — | 待生成 |
+| librarian | `turtle_librarian_v1_01.png` … `turtle_librarian_v1_04.png` | `turtle_librarian_01` … `turtle_librarian_04` | — | 待生成 |
+| diving_guide | `turtle_diving_guide_v1_01.png` … `turtle_diving_guide_v1_04.png` | `turtle_diving_guide_01` … `turtle_diving_guide_04` | — | 待生成 |
+| marine_researcher | `turtle_marine_researcher_v1_01.png` … `turtle_marine_researcher_v1_04.png` | `turtle_marine_researcher_01` … `turtle_marine_researcher_04` | — | 待生成 |
+| diving_coach | `turtle_diving_coach_v1_01.png` … `turtle_diving_coach_v1_04.png` | `turtle_diving_coach_01` … `turtle_diving_coach_04` | — | 待生成 |
+| aquarium_star | `turtle_aquarium_star_v1_01.png` … `turtle_aquarium_star_v1_04.png` | `turtle_aquarium_star_01` … `turtle_aquarium_star_04` | — | 待生成 |
+| deep_sea_captain | `turtle_deep_sea_captain_v1_01.png` … `turtle_deep_sea_captain_v1_04.png` | `turtle_deep_sea_captain_01` … `turtle_deep_sea_captain_04` | — | 待生成 |
+| primary_school | `turtle_primary_school_v1_01.png` … `turtle_primary_school_v1_04.png` | `turtle_primary_school_01` … `turtle_primary_school_04` | — | 待生成 |
+| middle_school | `turtle_middle_school_v1_01.png` … `turtle_middle_school_v1_04.png` | `turtle_middle_school_01` … `turtle_middle_school_04` | — | 待生成 |
+| university | `turtle_university_v1_01.png` … `turtle_university_v1_04.png` | `turtle_university_01` … `turtle_university_04` | — | 待生成 |
+| reading | `turtle_reading_v1_01.png` … `turtle_reading_v1_04.png` | `turtle_reading_01` … `turtle_reading_04` | — | 待生成 |
+| swimming | `turtle_swimming_v1_01.png` … `turtle_swimming_v1_04.png` | `turtle_swimming_01` … `turtle_swimming_04` | — | 待生成 |
+| music | `turtle_music_v1_01.png` … `turtle_music_v1_04.png` | `turtle_music_01` … `turtle_music_04` | — | 待生成 |
+| marine_studies | `turtle_marine_studies_v1_01.png` … `turtle_marine_studies_v1_04.png` | `turtle_marine_studies_01` … `turtle_marine_studies_04` | — | 待生成 |
+| art_cultivation | `turtle_art_cultivation_v1_01.png` … `turtle_art_cultivation_v1_04.png` | `turtle_art_cultivation_01` … `turtle_art_cultivation_04` | — | 待生成 |
+| sports_science | `turtle_sports_science_v1_01.png` … `turtle_sports_science_v1_04.png` | `turtle_sports_science_01` … `turtle_sports_science_04` | — | 待生成 |
+| shoal_walk | `turtle_shoal_walk_v1_01.png` … `turtle_shoal_walk_v1_04.png` | `turtle_shoal_walk_01` … `turtle_shoal_walk_04` | — | 待生成 |
+| coral_reef | `turtle_coral_reef_v1_01.png` … `turtle_coral_reef_v1_04.png` | `turtle_coral_reef_01` … `turtle_coral_reef_04` | — | 待生成 |
+| mangrove_hike | `turtle_mangrove_hike_v1_01.png` … `turtle_mangrove_hike_v1_04.png` | `turtle_mangrove_hike_01` … `turtle_mangrove_hike_04` | — | 待生成 |
+| deep_sea_treasure | `turtle_deep_sea_treasure_v1_01.png` … `turtle_deep_sea_treasure_v1_04.png` | `turtle_deep_sea_treasure_01` … `turtle_deep_sea_treasure_04` | — | 待生成 |
+
+## 活动地点场景（15 张，2026-12-17）
+
+1024×1024 PNG、无乌龟主体、暖色 3D 黏土画风；按地点归并共用（21 个活动 → 15 张场景）；归档 `art/scenes/scene_<地点>_v1.png`，App imageset `scene_<地点>`。
+
+| 场景（imageset） | 归档文件（art/scenes/） | 内容 | 对应活动 | 生成源图（vibe_images/） | 状态 |
+|------|------|------|------|------|------|
+| `scene_street` | `scene_street_v1.png` | 暖阳街角 / 小广场，路灯、公告栏 | 发传单 | — | 待生成 |
+| `scene_restaurant` | `scene_restaurant_v1.png` | 温馨小餐厅，餐桌、出餐台 | 餐厅服务员 | — | 待生成 |
+| `scene_library` | `scene_library_v1.png` | 木书架阅览区 | 图书管理员、阅读课 | — | 待生成 |
+| `scene_lab` | `scene_lab_v1.png` | 海洋研究实验室，实验台、烧瓶、显微镜 | 海洋研究员、海洋学进修 | — | 待生成 |
+| `scene_pool` | `scene_pool_v1.png` | 室内泳池 / 训练池 | 游泳课、潜水教练 | — | 待生成 |
+| `scene_aquarium` | `scene_aquarium_v1.png` | 海洋馆表演池，看台灯光 | 海洋馆明星 | — | 待生成 |
+| `scene_ship` | `scene_ship_v1.png` | 深海考察船甲板，舵轮、海面 | 深海考察队长 | — | 待生成 |
+| `scene_classroom` | `scene_classroom_v1.png` | 明亮教室，黑板、课桌椅 | 小学课程、中学课程、大学课程 | — | 待生成 |
+| `scene_music_room` | `scene_music_room_v1.png` | 音符装饰、钢琴 / 谱架 | 音乐课 | — | 待生成 |
+| `scene_art_room` | `scene_art_room_v1.png` | 画架、调色盘 | 艺术修养进修 | — | 待生成 |
+| `scene_gym` | `scene_gym_v1.png` | 哑铃架、瑜伽垫 | 运动科学进修 | — | 待生成 |
+| `scene_shoal` | `scene_shoal_v1.png` | 阳光浅滩、水波、小石子 | 浅滩漫步 | — | 待生成 |
+| `scene_coral_reef` | `scene_coral_reef_v1.png` | 清澈海底珊瑚礁 | 珊瑚礁探索、潜水导游 | — | 待生成 |
+| `scene_mangrove` | `scene_mangrove_v1.png` | 红树林栈道 / 林间 | 红树林远足 | — | 待生成 |
+| `scene_deep_sea` | `scene_deep_sea_v1.png` | 深蓝海底、微光 | 深海寻宝 | — | 待生成 |
+
 ## 应用图标（art/icons/）
 
 | 文件 | 内容 | App 使用位置 | 源图（vibe_images/） | 状态 |
