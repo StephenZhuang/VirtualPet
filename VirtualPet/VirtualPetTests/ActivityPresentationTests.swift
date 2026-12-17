@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 @testable import VirtualPet
 
 final class ActivityPresentationTests: XCTestCase {
@@ -81,6 +82,19 @@ final class ActivityPresentationTests: XCTestCase {
             XCTAssertNotNil(expectedSceneByTheme[id], "活动 \(id) 缺少场景映射")
         }
         XCTAssertNil(ActivityStageScenes.sceneName(for: "nope"))
+    }
+
+    /// 素材缺失只会静默回退待机 / 家园场景，映射里的 imageset 名打错在运行时不会被发现，这里直接核对是否真入库
+    func testMappedFramesAndScenesExistInCatalog() {
+        for theme in expectedSceneByTheme.keys.sorted() {
+            for index in 1...4 {
+                let frame = String(format: "turtle_%@_%02d", theme, index)
+                XCTAssertNotNil(UIImage(named: frame), "忙碌动画帧未入库：\(frame)")
+            }
+            if let scene = ActivityStageScenes.sceneName(for: theme) {
+                XCTAssertNotNil(UIImage(named: scene), "活动地点场景未入库：\(scene)")
+            }
+        }
     }
 
     func testIdleAndSleepingHaveNoOccupation() {
