@@ -242,7 +242,7 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 
 ## 4. 渲染（SpriteKit 舞台）
 
-- `PetStageView` 经 `SpriteView(scene:options: [.allowsTransparency])` 把 `PetStageScene` 嵌入 SwiftUI；场景 `scaleMode = .resizeFill`、`backgroundColor = .clear`；`petNode` 尺寸为舞台短边 55% × `stageScale`（由 `state.stage.scale` 传入：幼龟 0.8× / 少年龟 0.9× / 成年及以上 1.0×），位置 `(width / 2, height * 0.45)`；`resize(to:)` 与 `setStageScale(_:)` 跟随 SwiftUI 尺寸 / 阶段变化。
+- `PetStageView` 经 `SpriteView(scene:options: [.allowsTransparency])` 把 `PetStageScene` 嵌入 SwiftUI；场景 `scaleMode = .resizeFill`、`backgroundColor = .clear`；`petNode` 尺寸为舞台短边 55% × `stageScale`（由 `state.stage.scale` 传入：幼龟 0.8× / 少年龟 0.9× / 成年及以上 1.0×），位置 `(width / 2, height * 0.32)`（2026-12-17 按用户反馈先后由 0.45 → 0.38 → 0.32 下移，使小龟位于家园窝体前方偏下、不再遮挡窝体）；`resize(to:)` 与 `setStageScale(_:)` 跟随 SwiftUI 尺寸 / 阶段变化。
 - 循环（`StageLoop`）：
   - `idle` → 前缀 `turtle_idle`，每帧 0.4s；`sleep` → 前缀 `turtle_sleep`，每帧 0.6s；`busy(animationTheme:)` → 前缀 `turtle_<主题>`（主题 = 活动 id），每帧 0.4s。
   - 以 key `"loop"` 运行 `.repeatForever` 序列动画，`restore: false`（保持最后一帧贴图，避免循环首尾闪回）。
@@ -280,6 +280,7 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 | 损坏备份 | 移动原文件 | 移动失败时返回 `.corrupted(backupURL: nil)` 且原文件保留不删除（不静默丢档） |
 | 前后台 | `.background → store.saveNow()` | 以 `isForeground` 守卫 + `handleBackground()` / `handleForeground()` 替代 `saveNow()`，避免前台 1 秒 tick 与 `scenePhase == .active` 时序竞态绕过离线保底（详见 2.4）；`.inactive` 不处理 |
 | 舞台动画 | `playOnce` 直接串接回调；循环 `restore: true` | 单次动作以 `"action"` key 管理并加 `actionToken` 守卫；循环动画改为 `restore: false` 避免循环首尾闪回；动作播放期间切换循环延迟到动作结束生效；阶段缩放经 `setStageScale` 同步 |
+| 舞台小龟位置 | 垂直位置 `height * 0.45` | 2026-12-17 用户反馈小龟与家园窝体重合违和，`PetStageScene.layoutPet()` 垂直位置改为 `height * 0.32`（先后 0.45 → 0.38 → 0.32，更靠下、位于窝体前方）；对家园、活动地点场景与开局领养（复用 `PetStageView`）一并生效，观感待用户模拟器验收 |
 | M2 规则扩展 | 动作函数仅处理基础照料 | 为支持日常任务 / 图鉴 / 新手链 / 回忆录，动作与活动函数新增 `at now: Date`、`calendar`、`log` 参数；`GameRules` 各扩展统一标 `nonisolated` |
 | 生蛋取名页 | 破壳演出复用 | 2026-12-17 起 `EggHatchAnimation` 删除，改为与开局幕 3 共用 `HatchPerformanceView`（整屏 `adopt_nest` 场景 + 蛋三态 + 旁白 + 音效）；`GenerationNamingView` 通过 `fullScreenCover` 展示，上一代名字在打开前捕获 |
 | 图鉴完成称号事件 | 称号解锁统一入队 `.titleUnlocked` | 4 个图鉴完成称号随图鉴完成入队 `.codexCompleted`，不重复入队 `.titleUnlocked`（`recordProgressEvents` 跳过 `codexTitleIDs`）；回忆录与 `unlockedTitles` 照常记录 |

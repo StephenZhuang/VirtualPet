@@ -100,7 +100,8 @@ final class PetStageScene: SKScene {
     private func layoutPet() {
         let side = min(size.width, size.height) * 0.55 * stageScale
         petNode.size = CGSize(width: side, height: side)
-        petNode.position = CGPoint(x: size.width / 2, y: size.height * 0.45)
+        // 垂直位置取 0.32：小龟站在家园窝体前方偏下，避免遮挡窝体主体
+        petNode.position = CGPoint(x: size.width / 2, y: size.height * 0.32)
     }
 
     private func playLoop(_ target: StageLoop) {
