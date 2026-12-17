@@ -1,4 +1,3 @@
-#if DEBUG
 import Foundation
 
 nonisolated final class PreviewSaveRepository: SaveRepository {
@@ -36,4 +35,3 @@ extension SettingsStore {
         SettingsStore(repository: PreviewSettingsRepository())
     }
 }
-#endif

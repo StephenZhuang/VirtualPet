@@ -87,7 +87,7 @@
 
 ## 3. 平台与形态约束
 
-- 平台：iOS，iPhone + iPad，最低系统版本 iOS 27.2（以工程配置为准）
+- 平台：iOS，iPhone + iPad，最低系统版本 iOS 27.0（以工程配置为准）
 - 技术形态：原生 Swift + SwiftUI（SwiftUI App 生命周期，无 storyboard / UIKit AppDelegate / GameViewController）
 - 宠物舞台使用 SpriteKit 逐帧序列动画，经 `SpriteView` 嵌入 SwiftUI；`SKScene` 仅负责渲染状态与回传输入，养成逻辑、数值、时间推进留在纯 Swift 层
 - 单机离线：无账号、无联网、无第三方 SDK、无第三方依赖；所有内容与资源内置
