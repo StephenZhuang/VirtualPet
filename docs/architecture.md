@@ -127,7 +127,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 |------|----|------|
 | `VirtualPet/VirtualPet/VirtualPetApp.swift` | App 入口 | `@main` App；创建 `store`、`settingsStore`、`audio` 三个 `@State` 实例；`WindowGroup` 注入 `RootView(store:settingsStore:audio:)` |
 | `VirtualPet/VirtualPet/App/AppTab.swift` | UI | 底部 5 Tab 枚举：`pet` / `growth` / `shop` / `tasks` / `archive`，含 `title` 与 `symbolName`（`GameTabBar` 展示用） |
-| `VirtualPet/VirtualPet/App/RootView.swift` | UI | 根视图：阻塞文案 / `OnboardingView` / `TabView` 隐藏系统 tab bar + `safeAreaInset` 自绘 `GameTabBar` 胶囊导航；1 秒 `.task` 调 `store.tick()` 并连接 `onSound`、应用初始设置；`onChange` 监听设置变化（应用音频）、Tab 切换（tap 音效）、`scenePhase` 生命周期（store + audio）；`store.notice` 经 `.gameDialog(noticeDialog)` 弹出；顶部 `ToastOverlay`（`store.toasts` 卡片式浮层，点击关闭，最多保留 6 条） |
+| `VirtualPet/VirtualPet/App/RootView.swift` | UI | 根视图：阻塞文案 / `OnboardingView` / `TabView` 隐藏系统 tab bar + 外层 `safeAreaInset` 自绘 `GameTabBar` 胶囊导航（导航栏无底色带，页面渐变延伸到底部）；`TabPage` 给每个 Tab 页内容补一块与导航栏等高的透明底部 `safeAreaInset`（高度由 `onGeometryChange` 实测，首帧默认 66），避免动作栏 / 滚动内容被悬浮导航遮挡；1 秒 `.task` 调 `store.tick()` 并连接 `onSound`、应用初始设置；`onChange` 监听设置变化（应用音频）、Tab 切换（tap 音效）、`scenePhase` 生命周期（store + audio）；`store.notice` 经 `.gameDialog(noticeDialog)` 弹出；顶部 `ToastOverlay`（`store.toasts` 卡片式浮层，点击关闭，最多保留 6 条） |
 
 ### Domain
 
@@ -184,10 +184,10 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 | `Features/Settings/SettingsView.swift` | 设置页（游戏风卡片，无 NavigationStack/Form）：音效 / BGM 开关（即时生效）、重置存档（`.gameDialog(resetDialog)` 二次确认）、关于（应用名称 + 版本号） |
 | `Support/GameTheme.swift` | 游戏化视觉主题：暖色浅色配色常量（背景渐变、卡片、描边、文字、主色 / 蓝 / 橙 / 金 / 紫与语义色）、`statTint(_:)` 数值着色、`Font.game(_:weight:relativeTo:)`（Resource Han Rounded CN 内置字体）与语义化字号（`gamePageTitle` / `gameCardTitle` / `gameBody` / `gameBold` / `gameCaption` / `gameCaptionBold` / `gameNumber`） |
 | `Support/GameBackground.swift` | 全局暖色渐变背景 `GameBackground` |
-| `Support/GameComponents.swift` | 共享组件：`GameCard`、`GamePageHeader`、`GameSectionTitle`、`GameProgressBar`、`GameSegment` / `GameSegmentedBar`、`GameIconBadge`、`GamePressStyle` |
-| `Support/GameButtonStyles.swift` | `GamePrimaryButtonStyle`、`GameSecondaryButtonStyle`（44pt 最小高度、禁用态、按压立体下沉） |
-| `Support/GameDialog.swift` | 游戏风弹窗：`GameDialogConfig` 与 `.gameDialog(_:)` 视图修饰符（overlay 弹窗，替代系统 alert） |
-| `Support/GameTabBar.swift` | 自绘底部导航胶囊栏 `GameTabBar`（配合 `RootView` 隐藏系统 tab bar） |
+| `Support/GameComponents.swift` | 共享组件：`GameCard`（立体阴影加在背景形状 `fill` 上）、`GamePageHeader`、`GameSectionTitle`、`GameProgressBar`、`GameSegment` / `GameSegmentedBar`、`GameIconBadge`、`GamePressStyle` |
+| `Support/GameButtonStyles.swift` | `GamePrimaryButtonStyle`、`GameSecondaryButtonStyle`（44pt 最小高度、禁用态、按压立体下沉；阴影加在背景胶囊 `fill` 上） |
+| `Support/GameDialog.swift` | 游戏风弹窗：`GameDialogConfig` 与 `.gameDialog(_:)` 视图修饰符（overlay 弹窗，替代系统 alert；卡片阴影加在背景形状 `fill` 上） |
+| `Support/GameTabBar.swift` | 自绘底部导航胶囊栏 `GameTabBar`（配合 `RootView` 隐藏系统 tab bar；胶囊阴影 / 描边加在背景形状上） |
 | `Support/ItemPresentation.swift` | `ConsumableItem` 的 SF Symbol 图标与配色映射（`symbolName` / `tint`），商店 / 背包 / 道具面板共用 |
 | `Support/ActivityPresentation.swift` | `ActiveOccupation` 与 `GameState.activeOccupation`：把 `working` / `studying` / `adventuring` 映射为符号、名称、结束时刻与时长 |
 | `Support/CountdownViews.swift` | `CountdownFormat`（mm:ss / h:mm:ss）、`CountdownText`（`TimelineView` 每秒刷新）、`ActivityProgressView`（游戏字体 + `GameProgressBar`） |
@@ -251,6 +251,7 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 - 舞台背景由 `PetHomeView` 用 SwiftUI `Image(homeImageName(state))` 提供：按 `homeLevel` 取 `HomeCatalog.home(level:).imageName`（`home_lv1_cardboard` … `home_lv5_palace`），`homeLevel > 1` 且对应 imageset 缺失时回退 `home_lv1_cardboard`；`Image.resizable().scaledToFill()` 填充裁切。舞台为满宽正方形（`.aspectRatio(1, contentMode: .fit)`），经纵向 + 横向两层渐隐渐变 `.mask` 让场景图四边融入页面背景（不再圆角硬切）。装饰品覆盖层用 `ItemCatalog.ownedDecorations(in:)` + SF Symbols（挂饰 / 氛围在上方、摆件在下方），不参与点击（`.allowsHitTesting(false)`）。
 - 舞台叠加态：活动中显示半透明压暗 + 卡片内活动符号 / 名称 / `CountdownText`；睡眠显示 Zzz 徽标；空闲低值时右上角显示短气泡（肚子饿了 / 想洗澡 / 想玩 / 困了）；生病时舞台顶部浮层条显示生病胶囊与吃药 / 去医院 / 求助按钮；动作成功后在舞台中央飘出 `FloatingRewardView`（数值变化摘要，1.05 秒上浮淡出，减弱动态效果时只淡出）。
 - 外观与字体：App 锁定暖色浅色外观（工程设置 `INFOPLIST_KEY_UIUserInterfaceStyle = Light`，不跟随系统暗色）；全部游戏化页面文字经 `Font.game(_:weight:)` 使用内置 Resource Han Rounded CN（`UIAppFonts` 注册见 `VirtualPet/Info.plist`），开局领养四幕本体保持系统字体。
+- 立体阴影约定：SwiftUI `.shadow` 是内容级投影，挂在容器上会给文字 / 图标各自投影出重影；因此 `GameCard` / `GameTabBar` / `.gameDialog` / 按钮样式 / `StatsView` 仪表 / `PetHomeView` 各胶囊与圆钮等所有硬阴影统一加在背景形状的 `fill` 上（`Shape().fill(...).shadow(radius: 0, x: 0, y: 2~4)` 放在 `.background(...)` 内），前景文字与图标不再被投影。
 - **当前资源状态**：24 个序列帧 imageset + 5 个家园场景 imageset + 1 个领养场景 imageset + 3 个宠物蛋三态 imageset（共 33 个，已导入 `Assets.xcassets`）；归档与采用版本见 `docs/art-assets.md`（Lv2–Lv5 场景图、领养场景与蛋三态待用户人工验收）。
 - 开局领养：`adopt_nest` 场景按 1024×1536 构图以等比铺满（等效 `scaledToFill`）计算尺寸，并按 `AdoptionSceneMetrics` 对位前景（蛋宽 = 场景宽 × 0.55，蛋锚点 (0.5176, 0.555) 对准窝口；小龟舞台边长 = 场景宽 × 0.60，锚点 (0.5, 0.63)；横屏裁切锚点可见 0.58，含 `anchorVisibleY` 纵向偏移）；蛋融入场景的融合层：蛋底接触阴影（暖深棕椭圆 + 高斯模糊，位于蛋下），窝前圈遮挡（重绘 `adopt_nest` 并以 `NestFrontCoverShape` 宽弧以下区域做 mask 盖在蛋上，遮住蛋底一截、像坐进窝里）——幕 1 / 2 / 3 启用，幕 4 小龟关闭；蛋三态 `turtle_egg_01..03`（v2 素材）由 SwiftUI `Image` 切换 + `TimelineView` 驱动摇晃 / 呼吸 / 白闪；小龟复用 `PetStageView`（先传 `action: nil`，出场 0.45s 后切 `.hello` 触发单次打招呼，再 `idle` 循环）；粒子与光效由 `Canvas` 程序绘制。
 
