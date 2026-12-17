@@ -1,7 +1,7 @@
 import SpriteKit
 
 enum StageLoop: Equatable {
-    case idle, sleep
+    case idle, sleep, busy(animationTheme: String)
 }
 
 enum StageAction: Equatable {
@@ -113,6 +113,9 @@ final class PetStageScene: SKScene {
         case .sleep:
             prefix = "turtle_sleep"
             timePerFrame = 0.6
+        case .busy(let animationTheme):
+            prefix = "turtle_\(animationTheme)"
+            timePerFrame = 0.4
         }
         let animate = SKAction.animate(
             with: frames(prefix: prefix),
