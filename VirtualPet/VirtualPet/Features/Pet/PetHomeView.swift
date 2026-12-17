@@ -93,38 +93,36 @@ struct PetHomeView: View {
     // MARK: - 顶部 HUD
 
     private func topHUD(_ state: GameState) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 6) {
-                    Text(state.petName)
-                        .font(.game(21, weight: .heavy))
-                        .foregroundStyle(GameTheme.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    hudPill(state.displayTitle, foreground: GameTheme.primaryDeep, background: GameTheme.primary.opacity(0.16))
-                }
-                HStack(spacing: 6) {
-                    hudPill(
-                        "\(state.stage.displayName) Lv.\(state.level)",
-                        foreground: GameTheme.leafDeep,
-                        background: GameTheme.leaf.opacity(0.22)
-                    )
-                    GameProgressBar(progress: levelProgress(state), height: 8)
-                        .frame(width: 92)
-                        .accessibilityLabel("等级进度")
-                    Text("\(state.growthXp % 100)/100")
-                        .font(.game(11, weight: .bold))
-                        .foregroundStyle(GameTheme.textSecondary)
-                        .monospacedDigit()
-                        .accessibilityHidden(true)
-                }
-            }
-            Spacer(minLength: 6)
-            VStack(alignment: .trailing, spacing: 2) {
+        VStack(spacing: 2) {
+            HStack(spacing: 6) {
+                Text(state.petName)
+                    .font(.game(21, weight: .heavy))
+                    .foregroundStyle(GameTheme.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                hudPill(state.displayTitle, foreground: GameTheme.primaryDeep, background: GameTheme.primary.opacity(0.16))
+                Spacer(minLength: 6)
                 HStack(spacing: 8) {
                     currencyPill(state)
                     settingsButton
                 }
+            }
+            HStack(spacing: 6) {
+                hudPill(
+                    "\(state.stage.displayName) Lv.\(state.level)",
+                    foreground: GameTheme.leafDeep,
+                    background: GameTheme.leaf.opacity(0.22)
+                )
+                GameProgressBar(progress: levelProgress(state), height: 8)
+                    .frame(minWidth: 36, maxWidth: 92)
+                    .accessibilityLabel("等级进度")
+                Text("\(state.growthXp % 100)/100")
+                    .font(.game(11, weight: .bold))
+                    .foregroundStyle(GameTheme.textSecondary)
+                    .monospacedDigit()
+                    .fixedSize(horizontal: true, vertical: false)
+                    .accessibilityHidden(true)
+                Spacer(minLength: 6)
                 homeButton(state)
             }
         }
@@ -135,6 +133,7 @@ struct PetHomeView: View {
             .font(.game(11, weight: .bold))
             .foregroundStyle(foreground)
             .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(background, in: Capsule())
@@ -150,6 +149,7 @@ struct PetHomeView: View {
                 .font(.game(16, weight: .heavy))
                 .foregroundStyle(GameTheme.textPrimary)
                 .monospacedDigit()
+                .fixedSize(horizontal: true, vertical: false)
                 .contentTransition(.numericText(value: Double(state.currency)))
                 .animation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.4), value: state.currency)
         }
@@ -201,6 +201,7 @@ struct PetHomeView: View {
                     .font(.game(12, weight: .bold))
                     .foregroundStyle(GameTheme.textPrimary)
                     .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                 Image(systemName: "chevron.up.circle.fill")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(GameTheme.primary)
