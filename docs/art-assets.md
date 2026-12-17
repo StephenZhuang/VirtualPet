@@ -46,9 +46,21 @@
 | `home_lv4_v1.png` | 珊瑚别墅 Lv4 场景（无乌龟主体） | `home_lv4_coral` | `home_lv4_coral_scene_1797421799487_1590a81c.png` | 已入库（v1，待人工验收） |
 | `home_lv5_v1.png` | 海洋宫殿 Lv5 场景（无乌龟主体） | `home_lv5_palace` | `home_lv5_palace_scene_1797421824067_8f3bd763.png` | 已入库（v1，待人工验收） |
 
+## 领养场景与宠物蛋（2026-12-17）
+
+| 文件（art/scenes/） | 内容 | App imageset | 源图（vibe_images/） | 状态 |
+|---------------------|------|--------------|----------------------|------|
+| `adopt_nest_v1.png` | 领养场景：暖阳窗台 / 木桌一角、软垫小窝（无蛋与乌龟；1024×1536 竖构图，全屏场景规格例外） | `adopt_nest` | `adopt_nest_scene_1797469616137_1766f46c.png` | 已入库（v1，待人工验收） |
+
+| 文件（art/actions/） | 内容 | App imageset | 源图（vibe_images/） | 状态 |
+|----------------------|------|--------------|----------------------|------|
+| `turtle_egg_v1_01.png` | 宠物蛋·完整（奶油色带柔斑，1024×1024 RGBA 透明底） | `turtle_egg_01` | `turtle_egg_whole_1797469637399_1fa9b319.png`（去绿底抠图） | 已入库（v1，待人工验收） |
+| `turtle_egg_v1_02.png` | 宠物蛋·裂纹（同机位同锚点） | `turtle_egg_02` | `turtle_egg_cracked_1797469661954_c5326c13.png`（去绿底抠图） | 已入库（v1，待人工验收） |
+| `turtle_egg_v1_03.png` | 宠物蛋·破壳空壳（同机位同锚点） | `turtle_egg_03` | `turtle_egg_shell_1797469675067_abbcb590.png`（去绿底抠图） | 已入库（v1，待人工验收） |
+
 ## 接入 App
 
-已导入 `Assets.xcassets`：24 个序列帧 imageset（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）与 5 个场景 imageset（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`），共 29 个。App 采用版本：序列帧 v1、Lv1 场景图 v1；Lv2–Lv5 场景图 v1（待人工验收）。
+已导入 `Assets.xcassets`，共 33 个 imageset：24 个动作序列帧 imageset（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）、5 个家园场景 imageset（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）、1 个领养场景 imageset（`adopt_nest`）与 3 个宠物蛋三态 imageset（`turtle_egg_01` … `turtle_egg_03`）。App 采用版本：序列帧 v1、Lv1 场景图 v1、领养场景与宠物蛋三态 v1（待人工验收）；Lv2–Lv5 场景图 v1（待人工验收）。
 
 ## 音频（VirtualPet/VirtualPet/Audio/）
 

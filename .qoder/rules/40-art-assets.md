@@ -11,7 +11,7 @@ description: 新增、修改、归档美术素材，处理 art/ 或 vibe_images/
 - `art/`：正式素材库，按用途分目录：
   - `art/concepts/`：角色形象与概念图（基础形象、造型）
   - `art/actions/`：角色动作图
-  - `art/scenes/`：家园场景图（Lv1–Lv5 场景背景，无宠物主体）
+  - `art/scenes/`：场景图（家园 Lv1–Lv5 与领养场景，无宠物主体）
 - 两者均不直接打包进 App；进 App 的图片走 `Assets.xcassets`（见 20-architecture）
 - 素材清单（文件 ↔ 内容 ↔ 源图）以 `docs/art-assets.md` 为单一事实源
 
@@ -20,8 +20,10 @@ description: 新增、修改、归档美术素材，处理 art/ 或 vibe_images/
 - 格式：`<角色>_<主题>_v<版本>.png`，全小写 snake_case；当前角色 `turtle`（乌龟）
 - 逐帧序列源文件：`art/actions/<角色>_<主题>_v<版本>_<两位帧号>.png`（例：`turtle_idle_v1_01.png`）；App imageset 名去掉版本：`<角色>_<主题>_<两位帧号>`（例：`turtle_idle_01`）
 - 家园场景图：`art/scenes/home_lv<n>_v<版本>.png`（Lv1 为 `home_lv1_v1.png`）
+- 领养场景图：`art/scenes/adopt_nest_v<版本>.png`，App imageset `adopt_nest`；1024×1536 竖构图，为全屏场景规格例外（见下）
+- 蛋状态图：`art/actions/turtle_egg_v<版本>_<两位状态号>.png`（`01` 完整 / `02` 裂纹 / `03` 破壳空壳；同机位同锚点），App imageset `turtle_egg_<两位状态号>`，1024×1024 RGBA 透明底
 - 序列帧主题与帧数登记：`idle`(4) / `hello`(4) / `eat`(4) / `bath`(4) / `play`(4) / `sleep`(4)
-- 主题用英文单词：`chibi_base` / `chibi` / `boy` / `girl` / `idle` / `hello` / `eat` / `bath` / `play` / `sleep`；新主题先登记再使用
+- 主题用英文单词：`chibi_base` / `chibi` / `boy` / `girl` / `idle` / `hello` / `eat` / `bath` / `play` / `sleep` / `egg`（3 状态）；场景名：`home_lv<n>` / `adopt_nest`；新主题先登记再使用
 - 版本号从 `v1` 起整数递增
 
 ## 版本与归档
@@ -33,7 +35,7 @@ description: 新增、修改、归档美术素材，处理 art/ 或 vibe_images/
   3. 同步更新 `docs/art-assets.md`（文件、内容、源图）
   4. 需要进 App 时再导入 `Assets.xcassets`（沿用同名作为 imageset 名称），并在清单登记采用版本
 - 换用新版本时旧版本保留，在 `docs/art-assets.md` 标注当前采用版本
-- 当前规格：1024×1024、RGBA 带透明背景 PNG；生成 / 导出新素材保持该规格，除非需求另有要求
+- 当前规格：1024×1024、RGBA 带透明背景 PNG（全屏场景图 `adopt_nest` 为 1024×1536 PNG 例外）；生成 / 导出新素材保持该规格，除非需求另有要求
 - ImageGen 生成图如带"AI 生成"水印，须二次编辑去除水印后才能作为候选素材归档
 
 ## AI 行为约束
