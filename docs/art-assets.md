@@ -68,6 +68,20 @@
 
 已导入 `Assets.xcassets`，共 33 个 imageset：24 个动作序列帧 imageset（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）、5 个家园场景 imageset（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）、1 个领养场景 imageset（`adopt_nest`）与 3 个宠物蛋三态 imageset（`turtle_egg_01` … `turtle_egg_03`）；另有 `AppIcon.appiconset`（应用图标 `turtle_appicon_v1.png`，深色 / 着色外观槽位暂留空由系统自动处理）。App 采用版本：序列帧 v1、Lv1 场景图 v1、领养场景与宠物蛋三态 v1（待人工验收）；Lv2–Lv5 场景图 v1（待人工验收）；应用图标 v1（待人工验收）。
 
+## 界面字体（VirtualPet/VirtualPet/Fonts/）
+
+- 字体：Resource Han Rounded CN（资源圆体）v0.990，作者 CyanoHao，来源 <https://github.com/CyanoHao/Resource-Han-Rounded>；许可证 SIL Open Font License 1.1（`Fonts/OFL.txt` 全文随 App 附带）。
+- 子集化：原字体单字重 10 MB 以上，经 fontTools `pyftsubset` 裁剪为 7552 字（ASCII + 常用符号 + GB2312 全字集 + App 源码出现的全部字符），保留 3 个字重；覆盖当前全部界面文案，若新增 GB2312 之外的生僻字需重新子集化并替换文件。
+- 打包方式：`.ttf` 放在 `VirtualPet/VirtualPet/Fonts/`，随目录同步自动加入 App bundle 资源；`UIAppFonts` 注册键维护在 `VirtualPet/Info.plist`（与 Xcode 自动生成的 Info.plist 合并）。
+- 使用位置：`Support/GameTheme.swift` 的 `Font.game(_:weight:)` 与语义化字号（游戏化页面全部文字）；开局领养四幕流程保持系统字体。
+
+| 文件 | 字重 | PostScript 名 | 体积 |
+|------|------|---------------|------|
+| `ResourceHanRoundedCN-Regular.ttf` | Regular | `Resource-Han-Rounded-CN-Regular` | 约 3.2 MB |
+| `ResourceHanRoundedCN-Bold.ttf` | Bold | `Resource-Han-Rounded-CN-Bold` | 约 3.1 MB |
+| `ResourceHanRoundedCN-Heavy.ttf` | Heavy | `Resource-Han-Rounded-CN-Heavy` | 约 3.0 MB |
+| `OFL.txt` | — | SIL OFL 1.1 许可证全文 | — |
+
 ## 音频（VirtualPet/VirtualPet/Audio/）
 
 - 生成方式：`tools/generate_audio.py`（Python 标准库合成单声道 WAV → macOS `afconvert` 编码 AAC `.m4a`；仓库根目录执行 `python3 tools/generate_audio.py` 可完整重建）。原创程序合成，无第三方素材，无版权限制。
