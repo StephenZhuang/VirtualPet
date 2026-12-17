@@ -167,7 +167,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 |------|------|
 | `Features/Onboarding/OnboardingView.swift` | 领养四幕容器：`OnboardingAct`（相遇 / 取名 / 破壳 / 初见）、顶部步骤点 `OnboardingStepDots`（幕 3 演出中隐藏）、旁白卡片、取名输入（自动聚焦、trim 非空校验、按钮与 submit 同校验）、主按钮 `PrimaryActionButton`、`BreathingEggView` 蛋呼吸；仅幕 4 调 `store.completeOnboarding(name:)`；失败提示经 `.gameDialog(failureDialog)`；开局本体保持系统字体与既有视觉（不在游戏化改版范围） |
 | `Features/Onboarding/OnboardingCopy.swift` | 开局领养文案模板与 `{名字}` 插值（`fill(_:name:)`） |
-| `Features/Onboarding/AdoptionSceneView.swift` | 领养场景组合：`AdoptionSceneMetrics`（锚点 0.63 / 横屏裁切锚点可见 0.58 / 蛋宽 0.26 / 小龟舞台 0.60）、`adopt_nest` 等比填充 + 前景槽 + `SparkleParticles` 漂浮星光 + `NarrationCard` 旁白卡片 / `SpeechBubble` 台词气泡 |
+| `Features/Onboarding/AdoptionSceneView.swift` | 领养场景组合：`AdoptionSceneMetrics`（蛋锚点 0.5176 / 0.555 与蛋宽 0.55、小龟锚点 0.5 / 0.63 与舞台 0.60、窝前圈遮挡弧中心 0.5195 / 0.6289 半径 0.21 / 0.026、蛋底接触阴影、横屏裁切锚点可见 0.58）、`AdoptionSceneLayout` 场景图映射、`adopt_nest` 等比填充 + 蛋底阴影 `NestContactShadow` + 前景槽 + 窝前圈遮挡 `NestFrontCoverShape` 遮罩 + `SparkleParticles` 漂浮星光 + `NarrationCard` 旁白卡片 / `SpeechBubble` 台词气泡（幕 4 小龟关闭阴影 / 遮挡） |
 | `Features/Onboarding/HatchPerformanceView.swift` | 可复用破壳演出：`HatchPhase`（wobble / cracked / hatched）、`HatchEggView`（蛋三态 + 摇晃 / 呼吸 / 裂纹白闪）、`HatchBurstView`（光环 + 粒子爆开）、约 4 秒单时间线（旁白 / `.crack` `.hatch` 音效 / 小龟弹出与 hello / `onFinished`）；减弱动态效果降级 |
 | `Features/Pet/PetHomeView.swift` | 宠物页（场景即界面，无 NavigationStack）：顶部 HUD（名字 + 称号或阶段称谓 / 阶段等级胶囊 + 等级进度条 + 经验值 / 贝壳胶囊（数字滚动 + 图标弹跳）/ 设置圆钮 / 家园胶囊打开升级面板）、`StatsView` 圆形仪表、满宽正方形舞台（家园场景背景按 `homeLevel` 切图、缺失回退 Lv1，四边渐隐遮罩；`PetStageView` + 装饰品覆盖层；活动中压暗 + 卡片倒计时；睡眠 Zzz 徽标；空闲低值气泡；顶部生病浮层条内嵌吃药 / 去医院 / 求助按钮；飘字 `FloatingRewardView`）、动作栏（活动中替换为 `ActivityProgressView` 卡片，睡眠中仅「唤醒」，否则 5 个圆形动作按钮：打招呼 / 喂食 / 洗澡 / 玩耍 / 睡觉）、道具面板与轻交互调度、演出锁定；紧凑高度下内容列可滚动、最大宽度 600 居中 |
 | `Features/Pet/PetStageScene.swift` | 渲染（SpriteKit）：`StageLoop`（`idle` / `sleep`）、`StageAction`（`hello` / `eat` / `bath` / `play`）、`setStageScale(_:)`、帧动画播放（`actionToken` 守卫、4 帧 / 套） |
@@ -252,7 +252,7 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 - 舞台叠加态：活动中显示半透明压暗 + 卡片内活动符号 / 名称 / `CountdownText`；睡眠显示 Zzz 徽标；空闲低值时右上角显示短气泡（肚子饿了 / 想洗澡 / 想玩 / 困了）；生病时舞台顶部浮层条显示生病胶囊与吃药 / 去医院 / 求助按钮；动作成功后在舞台中央飘出 `FloatingRewardView`（数值变化摘要，1.05 秒上浮淡出，减弱动态效果时只淡出）。
 - 外观与字体：App 锁定暖色浅色外观（工程设置 `INFOPLIST_KEY_UIUserInterfaceStyle = Light`，不跟随系统暗色）；全部游戏化页面文字经 `Font.game(_:weight:)` 使用内置 Resource Han Rounded CN（`UIAppFonts` 注册见 `VirtualPet/Info.plist`），开局领养四幕本体保持系统字体。
 - **当前资源状态**：24 个序列帧 imageset + 5 个家园场景 imageset + 1 个领养场景 imageset + 3 个宠物蛋三态 imageset（共 33 个，已导入 `Assets.xcassets`）；归档与采用版本见 `docs/art-assets.md`（Lv2–Lv5 场景图、领养场景与蛋三态待用户人工验收）。
-- 开局领养：`adopt_nest` 场景按 1024×1536 构图以等比铺满（等效 `scaledToFill`）计算尺寸，并按 `AdoptionSceneMetrics` 对位前景（蛋宽 = 场景宽 × 0.26，小龟舞台边长 = 场景宽 × 0.60，锚点纵向 0.63，横屏裁切锚点可见 0.58，含 `anchorVisibleY` 纵向偏移）；蛋三态 `turtle_egg_01..03` 由 SwiftUI `Image` 切换 + `TimelineView` 驱动摇晃 / 呼吸 / 白闪；小龟复用 `PetStageView`（先传 `action: nil`，出场 0.45s 后切 `.hello` 触发单次打招呼，再 `idle` 循环）；粒子与光效由 `Canvas` 程序绘制。
+- 开局领养：`adopt_nest` 场景按 1024×1536 构图以等比铺满（等效 `scaledToFill`）计算尺寸，并按 `AdoptionSceneMetrics` 对位前景（蛋宽 = 场景宽 × 0.55，蛋锚点 (0.5176, 0.555) 对准窝口；小龟舞台边长 = 场景宽 × 0.60，锚点 (0.5, 0.63)；横屏裁切锚点可见 0.58，含 `anchorVisibleY` 纵向偏移）；蛋融入场景的融合层：蛋底接触阴影（暖深棕椭圆 + 高斯模糊，位于蛋下），窝前圈遮挡（重绘 `adopt_nest` 并以 `NestFrontCoverShape` 宽弧以下区域做 mask 盖在蛋上，遮住蛋底一截、像坐进窝里）——幕 1 / 2 / 3 启用，幕 4 小龟关闭；蛋三态 `turtle_egg_01..03`（v2 素材）由 SwiftUI `Image` 切换 + `TimelineView` 驱动摇晃 / 呼吸 / 白闪；小龟复用 `PetStageView`（先传 `action: nil`，出场 0.45s 后切 `.hello` 触发单次打招呼，再 `idle` 循环）；粒子与光效由 `Canvas` 程序绘制。
 
 ---
 
@@ -280,7 +280,7 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 | 生蛋取名页 | 破壳演出复用 | 2026-12-17 起 `EggHatchAnimation` 删除，改为与开局幕 3 共用 `HatchPerformanceView`（整屏 `adopt_nest` 场景 + 蛋三态 + 旁白 + 音效）；`GenerationNamingView` 通过 `fullScreenCover` 展示，上一代名字在打开前捕获 |
 | 图鉴完成称号事件 | 称号解锁统一入队 `.titleUnlocked` | 4 个图鉴完成称号随图鉴完成入队 `.codexCompleted`，不重复入队 `.titleUnlocked`（`recordProgressEvents` 跳过 `codexTitleIDs`）；回忆录与 `unlockedTitles` 照常记录 |
 | 音频数量 | 规格 8–10 个短音效 + 1–2 首 BGM | 实现 14 个短音效（2026-12-17 新增 `.crack` / `.hatch`）+ 1 首 BGM；`SoundEffect.resourceName` 与 `Audio/` 文件名一一对应 |
-| 开局领养开场 | 按 2026-12-17 设计改为四幕式开场（原为单页取名 + 1.2 秒孵化） | 已实现四幕式开场（`OnboardingCopy` / `AdoptionSceneView` / `HatchPerformanceView` / `OnboardingView`；`GenerationNamingView` 复用破壳演出）；素材、文案、节奏与设备适配待用户模拟器人工验收 |
+| 开局领养开场 | 按 2026-12-17 设计改为四幕式开场（原为单页取名 + 1.2 秒孵化） | 已实现四幕式开场（`OnboardingCopy` / `AdoptionSceneView` / `HatchPerformanceView` / `OnboardingView`；`GenerationNamingView` 复用破壳演出）；蛋三态换 v2 素材 + 窝前圈遮挡 / 蛋底接触阴影（蛋宽 0.55 坐进窝里，幕 4 小龟关闭）；素材、文案、节奏与设备适配待用户模拟器人工验收 |
 | 界面布局 | 每视图含 Preview；44pt 热区；横竖屏 / iPad 验收 | 2026-12-17 游戏化视觉改版经用户确认后重做：暖色浅色锁定主题 + 内置中文圆体、宠物页场景即界面（顶部 HUD、圆形仪表、满宽正方形渐隐舞台、生病浮层条、5 圆动作按钮、飘字）、其余 Tab 与二级面板卡片化、自绘 `GameTabBar`、系统 alert 全部换 `.gameDialog`（`OnboardingView` 仅错误弹窗替换，开局本体保持原视觉与系统字体）。`CareInteractionOverlay` 已补 `#Preview`；宠物页支持紧凑高度滚动与最大宽度 600 居中，其余页面最大宽度 700 居中；全部页面的横竖屏、iPad 实际布局、热区与动效留待用户人工验收（AI 不宣称已验证） |
 | 界面字体 | 原计划全部系统字体（SF + 苹方） | 2026-12-17 经用户确认引入开源 Resource Han Rounded CN v0.990（SIL OFL 1.1，子集 7552 字、3 字重，内置 `Fonts/`），登记 `docs/art-assets.md`；属随 App 附带字体资源，非第三方代码依赖；子集外生僻字需重新子集化 |
 | 数值试玩校准 | 规格 M4 要求试玩校准 | 未由 AI 执行：数值按规格与 `docs/data-model.md` 实现并经单测覆盖，实际手感与数值校准列入用户模拟器验收 |

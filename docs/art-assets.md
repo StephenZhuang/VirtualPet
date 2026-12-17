@@ -54,9 +54,12 @@
 
 | 文件（art/actions/） | 内容 | App imageset | 源图（vibe_images/） | 状态 |
 |----------------------|------|--------------|----------------------|------|
-| `turtle_egg_v1_01.png` | 宠物蛋·完整（奶油色带柔斑，1024×1024 RGBA 透明底） | `turtle_egg_01` | `turtle_egg_whole_1797469637399_1fa9b319.png`（去绿底抠图） | 已入库（v1，待人工验收） |
-| `turtle_egg_v1_02.png` | 宠物蛋·裂纹（同机位同锚点） | `turtle_egg_02` | `turtle_egg_cracked_1797469661954_c5326c13.png`（去绿底抠图） | 已入库（v1，待人工验收） |
-| `turtle_egg_v1_03.png` | 宠物蛋·破壳空壳（同机位同锚点） | `turtle_egg_03` | `turtle_egg_shell_1797469675067_abbcb590.png`（去绿底抠图） | 已入库（v1，待人工验收） |
+| `turtle_egg_v1_01.png` | 宠物蛋·完整（奶油色带柔斑，1024×1024 RGBA 透明底） | `turtle_egg_01` | `turtle_egg_whole_1797469637399_1fa9b319.png`（去绿底抠图） | 已留档（v1，被 v2 取代） |
+| `turtle_egg_v1_02.png` | 宠物蛋·裂纹（同机位同锚点） | `turtle_egg_02` | `turtle_egg_cracked_1797469661954_c5326c13.png`（去绿底抠图） | 已留档（v1，被 v2 取代） |
+| `turtle_egg_v1_03.png` | 宠物蛋·破壳空壳（同机位同锚点） | `turtle_egg_03` | `turtle_egg_shell_1797469675067_abbcb590.png`（去绿底抠图） | 已留档（v1，被 v2 取代） |
+| `turtle_egg_v2_01.png` | 宠物蛋·完整 v2（匹配领养场景的立体光影：右上窗光 / 左下暗部，蛋壳颗粒质感；1024×1024 RGBA 透明底，蛋体 bbox 289,191–742,844） | `turtle_egg_01` | `turtle_egg_v2_whole_1797475573199_1a3bf602.png`（去绿底抠图） | 已入库（v2，采用版本，待人工验收） |
+| `turtle_egg_v2_02.png` | 宠物蛋·裂纹 v2（同底图同机位，横向锯齿裂纹） | `turtle_egg_02` | `turtle_egg_v2_cracked_1797475594638_bddce3db.png`（去绿底抠图） | 已入库（v2，采用版本，待人工验收） |
+| `turtle_egg_v2_03.png` | 宠物蛋·破壳空壳 v2（同机位，下半空壳 + 顶部破口） | `turtle_egg_03` | `turtle_egg_v2_shell_1797475613876_fe6900f4.png`（去绿底抠图） | 已入库（v2，采用版本，待人工验收） |
 
 ## 应用图标（art/icons/）
 
@@ -66,7 +69,7 @@
 
 ## 接入 App
 
-已导入 `Assets.xcassets`，共 33 个 imageset：24 个动作序列帧 imageset（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）、5 个家园场景 imageset（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）、1 个领养场景 imageset（`adopt_nest`）与 3 个宠物蛋三态 imageset（`turtle_egg_01` … `turtle_egg_03`）；另有 `AppIcon.appiconset`（应用图标 `turtle_appicon_v1.png`，深色 / 着色外观槽位暂留空由系统自动处理）。App 采用版本：序列帧 v1、Lv1 场景图 v1、领养场景与宠物蛋三态 v1（待人工验收）；Lv2–Lv5 场景图 v1（待人工验收）；应用图标 v1（待人工验收）。
+已导入 `Assets.xcassets`，共 33 个 imageset：24 个动作序列帧 imageset（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）、5 个家园场景 imageset（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）、1 个领养场景 imageset（`adopt_nest`）与 3 个宠物蛋三态 imageset（`turtle_egg_01` … `turtle_egg_03`）；另有 `AppIcon.appiconset`（应用图标 `turtle_appicon_v1.png`，深色 / 着色外观槽位暂留空由系统自动处理）。App 采用版本：序列帧 v1、Lv1 场景图 v1、领养场景 v1、宠物蛋三态 v2（待人工验收）；Lv2–Lv5 场景图 v1（待人工验收）；应用图标 v1（待人工验收）。
 
 ## 界面字体（VirtualPet/VirtualPet/Fonts/）
 

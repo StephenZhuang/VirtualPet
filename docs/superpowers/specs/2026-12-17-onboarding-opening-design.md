@@ -50,7 +50,7 @@
 ### 3.2 各幕细则
 
 #### 幕 1 · 相遇
-- 场景：`adopt_nest` 等比填充铺满；宠物蛋 `turtle_egg_01` 位于软垫位，呼吸起伏（scale 1.0 ↔ 1.02，约 2.4s 循环）；场景淡入约 0.4s
+- 场景：`adopt_nest` 等比填充铺满；宠物蛋 `turtle_egg_01` 位于软垫位（蛋宽约场景宽 0.55，蛋底被窝前圈遮住一截并带接触阴影），呼吸起伏（scale 1.0 ↔ 1.02，约 2.4s 循环）；场景淡入约 0.4s
 - 旁白：「午后的窗台，有一颗蛋，正在等它的主人。」
 - 主按钮：「轻轻靠近」→ 进入幕 2（无需输入）
 
@@ -129,9 +129,11 @@
 | 素材 | 归档路径 | App imageset | 内容 | 规格 |
 |------|----------|--------------|------|------|
 | 领养场景图 | `art/scenes/adopt_nest_v1.png` | `adopt_nest` | 暖阳窗台 / 木桌一角、软垫小窝；不含蛋与乌龟 | 1024×1536 PNG，竖构图 |
-| 完整蛋 | `art/actions/turtle_egg_v1_01.png` | `turtle_egg_01` | 奶油色带柔斑的乌龟蛋 | 1024×1024 RGBA 透明底 |
-| 裂纹蛋 | `art/actions/turtle_egg_v1_02.png` | `turtle_egg_02` | 同机位，蛋壳出现裂纹 | 同上 |
-| 破壳空壳 | `art/actions/turtle_egg_v1_03.png` | `turtle_egg_03` | 同机位，蛋壳破开（内空） | 同上 |
+| 完整蛋 | `art/actions/turtle_egg_v2_01.png` | `turtle_egg_01` | 奶油色带柔斑的乌龟蛋（匹配场景光影、蛋壳质感） | 1024×1024 RGBA 透明底 |
+| 裂纹蛋 | `art/actions/turtle_egg_v2_02.png` | `turtle_egg_02` | 同机位，蛋壳出现裂纹 | 同上 |
+| 破壳空壳 | `art/actions/turtle_egg_v2_03.png` | `turtle_egg_03` | 同机位，蛋壳破开（内空） | 同上 |
+
+> 2026-12-17 修订：蛋三态 v1 与场景不贴切，重做为 v2（立体光影对齐场景、v1 留档 `art/actions/`）；`AdoptionSceneView` 增加蛋底接触阴影与窝前圈遮挡弧，蛋宽 0.55 坐进窝里（幕 4 小龟不启用）
 
 - 画风对齐现有素材：暖色 3D 黏土 / 玩具质感（参考 `home_lv1_v1.png`、`turtle_chibi_base_v2.png`）
 - 蛋三态用同一底图逐级图生图，保证三态同机位同锚点；生成后目检对位与画风
@@ -162,7 +164,7 @@
 |------|------|------|
 | `Features/Onboarding/OnboardingView.swift` | 改 | 四幕容器：`OnboardingAct` 状态、步骤点、旁白卡片、取名输入、主按钮；只编排 UI，不写业务规则 |
 | `Features/Onboarding/OnboardingCopy.swift` | 新增 | 文案模板与 `{名字}` 插值 |
-| `Features/Onboarding/AdoptionSceneView.swift` | 新增 | 领养场景组合：场景背景 + 蛋或小龟舞台 + 粒子，纯展示组件，各幕复用 |
+| `Features/Onboarding/AdoptionSceneView.swift` | 新增 | 领养场景组合：场景背景 + 蛋底接触阴影 + 蛋或小龟舞台 + 窝前圈遮挡 + 粒子，纯展示组件，各幕复用 |
 | `Features/Onboarding/HatchPerformanceView.swift` | 新增 | 可复用破壳演出：`AdoptionSceneView` + 蛋三态状态机 + 时间线（旁白 / 音效 / 完成回调） |
 | `Features/Archive/GenerationNamingView.swift` | 改 | 孵化阶段改用 `HatchPerformanceView`；取名页结构不动 |
 | `Domain/GameEvents.swift` | 改 | `SoundEffect` 增加 `.crack` / `.hatch` |
