@@ -392,30 +392,27 @@ struct PetHomeView: View {
         let hanging = items.filter { $0.categoryName != "摆件" }
         let standing = items.filter { $0.categoryName == "摆件" }
         return VStack {
-            HStack {
-                ForEach(hanging) { item in
-                    Image(systemName: item.symbolName)
-                        .font(.title3)
-                        .foregroundStyle(.white)
-                        .padding(4)
-                        .background(.black.opacity(0.25), in: Circle())
-                }
+            HStack(spacing: 4) {
+                ForEach(hanging) { decorationArt($0) }
                 Spacer()
             }
             Spacer()
-            HStack {
-                ForEach(standing) { item in
-                    Image(systemName: item.symbolName)
-                        .font(.title3)
-                        .foregroundStyle(.white)
-                        .padding(4)
-                        .background(.black.opacity(0.25), in: Circle())
-                }
+            HStack(spacing: 4) {
+                ForEach(standing) { decorationArt($0) }
                 Spacer()
             }
         }
         .padding(12)
         .allowsHitTesting(false)
+    }
+
+    private func decorationArt(_ item: DecorationItem) -> some View {
+        Image(item.assetName)
+            .resizable()
+            .scaledToFit()
+            .frame(width: 44, height: 44)
+            .shadow(color: GameTheme.cardShadow, radius: 2, x: 0, y: 2)
+            .accessibilityHidden(true)
     }
 
     // MARK: - 动作栏

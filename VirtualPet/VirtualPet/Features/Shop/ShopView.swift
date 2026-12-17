@@ -3,6 +3,8 @@ import SwiftUI
 struct ShopView: View {
     let store: GameStore
     @State private var segment = 0
+    @State private var detailSelection: ShopDetailSelection?
+    @State private var pendingPurchase: ShopDetailTarget?
 
     private let segments = [
         GameSegment(id: 0, title: "商店"),
@@ -16,6 +18,22 @@ struct ShopView: View {
                 content(state)
             }
         }
+        .sheet(item: $detailSelection) { selection in
+            ShopDetailSheet(target: selection.target, store: store, allowsPurchase: selection.allowsPurchase)
+        }
+        .gameDialog(purchaseDialog)
+    }
+
+    private var purchaseDialog: Binding<GameDialogConfig?> {
+        Binding(
+            get: {
+                guard let target = pendingPurchase else { return nil }
+                return ShopPurchaseConfirm.config(for: target, store: store)
+            },
+            set: { newValue in
+                if newValue == nil { pendingPurchase = nil }
+            }
+        )
     }
 
     private func content(_ state: GameState) -> some View {
@@ -82,7 +100,7 @@ struct ShopView: View {
             }
         }
         section(title: "医院服务", spacingTop: 6) {
-            hospitalCard(state)
+            hospitalCard()
         }
         ForEach(["运动玩具", "益智玩具", "模型玩具"], id: \.self) { category in
             section(title: "玩具 · \(category)", spacingTop: 6) {
@@ -114,59 +132,50 @@ struct ShopView: View {
     private func consumableCard(_ item: ConsumableItem, state: GameState) -> some View {
         let count = state.inventory[item.id] ?? 0
         return shopCard(
-            symbol: item.symbolName,
-            tint: item.tint,
-            title: item.name,
-            subtitle: item.effectText
-        ) {
-            HStack(spacing: 6) {
+            target: .consumable(item),
+            allowsPurchase: true,
+            infoTrailing: {
                 if count > 0 {
-                    Text("×\(count)")
-                        .font(.game(12, weight: .bold))
-                        .foregroundStyle(GameTheme.textSecondary)
-                        .monospacedDigit()
+                    countText(count)
                 }
+            },
+            accessory: {
                 priceButton(item.price, enabled: state.currency >= item.price) {
-                    _ = store.buyConsumable(itemID: item.id)
+                    pendingPurchase = .consumable(item)
                 }
             }
-        }
+        )
     }
 
     private func decorationCard(_ item: DecorationItem, state: GameState) -> some View {
         let owned = state.ownedDecorations.contains(item.id)
         return shopCard(
-            symbol: item.symbolName,
-            tint: GameTheme.lilac,
-            title: item.name,
-            subtitle: "纯外观展示"
-        ) {
-            if owned {
-                Text("已拥有")
-                    .font(.game(12, weight: .bold))
-                    .foregroundStyle(GameTheme.leafDeep)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(GameTheme.leaf.opacity(0.18), in: Capsule())
-            } else {
-                priceButton(item.price, enabled: state.currency >= item.price) {
-                    _ = store.buyDecoration(itemID: item.id)
+            target: .decoration(item),
+            allowsPurchase: true,
+            infoTrailing: {
+                if owned { ownedBadge }
+            },
+            accessory: {
+                if !owned {
+                    priceButton(item.price, enabled: state.currency >= item.price) {
+                        pendingPurchase = .decoration(item)
+                    }
                 }
             }
-        }
+        )
     }
 
-    private func hospitalCard(_ state: GameState) -> some View {
+    private func hospitalCard() -> some View {
         shopCard(
-            symbol: "cross.case.fill",
-            tint: GameTheme.danger,
-            title: ItemCatalog.hospitalName,
-            subtitle: ItemCatalog.hospitalDetail
-        ) {
-            priceButton(ItemCatalog.hospitalFee, enabled: store.canHospital) {
-                _ = store.goHospital()
+            target: .hospital,
+            allowsPurchase: true,
+            infoTrailing: {},
+            accessory: {
+                priceButton(ItemCatalog.hospitalFee, enabled: store.canHospital) {
+                    pendingPurchase = .hospital
+                }
             }
-        }
+        )
     }
 
     // MARK: - 背包
@@ -195,16 +204,12 @@ struct ShopView: View {
     private func backpackCard(_ item: ConsumableItem, state: GameState) -> some View {
         let count = state.inventory[item.id] ?? 0
         return shopCard(
-            symbol: item.symbolName,
-            tint: item.tint,
-            title: item.name,
-            subtitle: item.effectText
-        ) {
-            HStack(spacing: 6) {
-                Text("×\(count)")
-                    .font(.game(12, weight: .bold))
-                    .foregroundStyle(GameTheme.textSecondary)
-                    .monospacedDigit()
+            target: .consumable(item),
+            allowsPurchase: false,
+            infoTrailing: {
+                countText(count)
+            },
+            accessory: {
                 if item.kind == .medicine {
                     Button("使用") {
                         _ = store.takeMedicine()
@@ -213,34 +218,60 @@ struct ShopView: View {
                     .disabled(!store.canTakeMedicine)
                 }
             }
-        }
+        )
     }
 
     // MARK: - 共享组件
 
-    private func shopCard<Accessory: View>(
-        symbol: String,
-        tint: Color,
-        title: String,
-        subtitle: String,
+    private func shopCard<InfoTrailing: View, Accessory: View>(
+        target: ShopDetailTarget,
+        allowsPurchase: Bool,
+        @ViewBuilder infoTrailing: @escaping () -> InfoTrailing,
         @ViewBuilder accessory: @escaping () -> Accessory
     ) -> some View {
         GameCard(padding: 12) {
             HStack(spacing: 10) {
-                GameIconBadge(symbol: symbol, tint: tint, size: 38)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.game(15, weight: .bold))
-                        .foregroundStyle(GameTheme.textPrimary)
-                    Text(subtitle)
-                        .font(.gameCaption)
-                        .foregroundStyle(GameTheme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    detailSelection = ShopDetailSelection(target: target, allowsPurchase: allowsPurchase)
+                } label: {
+                    HStack(spacing: 10) {
+                        GameItemArt(assetName: target.assetName, tint: target.tint, size: 46)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(target.name)
+                                .font(.game(15, weight: .bold))
+                                .foregroundStyle(GameTheme.textPrimary)
+                            Text(target.effectText)
+                                .font(.gameCaption)
+                                .foregroundStyle(GameTheme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        infoTrailing()
+                        Spacer(minLength: 4)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                Spacer(minLength: 4)
+                .buttonStyle(.plain)
+                .accessibilityHint("查看商品详情")
                 accessory()
             }
         }
+    }
+
+    private var ownedBadge: some View {
+        Text("已拥有")
+            .font(.game(12, weight: .bold))
+            .foregroundStyle(GameTheme.leafDeep)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(GameTheme.leaf.opacity(0.18), in: Capsule())
+    }
+
+    private func countText(_ count: Int) -> some View {
+        Text("×\(count)")
+            .font(.game(12, weight: .bold))
+            .foregroundStyle(GameTheme.textSecondary)
+            .monospacedDigit()
     }
 
     private func priceButton(_ price: Int, enabled: Bool, action: @escaping () -> Void) -> some View {

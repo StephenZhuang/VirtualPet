@@ -183,6 +183,28 @@ struct GameIconBadge: View {
     }
 }
 
+// MARK: - 商品美术缩略图
+
+/// 商品美术图（透明底 PNG + 浅色圆角底）
+struct GameItemArt: View {
+    let assetName: String
+    var tint: Color = GameTheme.primary
+    var size: CGFloat = 44
+
+    var body: some View {
+        Image(assetName)
+            .resizable()
+            .scaledToFit()
+            .padding(size * 0.08)
+            .frame(width: size, height: size)
+            .background(
+                RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
+                    .fill(tint.opacity(0.18))
+            )
+            .accessibilityHidden(true)
+    }
+}
+
 // MARK: - 按压缩放
 
 struct GamePressStyle: ButtonStyle {

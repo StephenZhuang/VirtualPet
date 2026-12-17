@@ -35,7 +35,6 @@ nonisolated struct DecorationItem: Identifiable, Equatable {
     let price: Int
     let categoryName: String
     let detail: String
-    let symbolName: String
 
     var assetName: String { "item_\(id)" }
 }
@@ -82,17 +81,17 @@ nonisolated enum ItemCatalog {
 
     static let decorations: [DecorationItem] = [
         .init(id: "shell_wind_chime", name: "贝壳风铃", price: 30, categoryName: "挂饰",
-              detail: "一串小贝壳随风轻碰、叮咚作响，窗边立刻有了海边的气息。", symbolName: "bell.fill"),
+              detail: "一串小贝壳随风轻碰、叮咚作响，窗边立刻有了海边的气息。"),
         .init(id: "starfish_painting", name: "海星挂画", price: 50, categoryName: "挂饰",
-              detail: "画里是一只懒洋洋的海星，挂在墙上，像把一片阳光也带了进来。", symbolName: "star.fill"),
+              detail: "画里是一只懒洋洋的海星，挂在墙上，像把一片阳光也带了进来。"),
         .init(id: "seaweed_pot", name: "海草盆栽", price: 40, categoryName: "摆件",
-              detail: "一小丛翠绿海草种在圆润的花盆里，给角落添上一抹生机。", symbolName: "leaf.fill"),
+              detail: "一小丛翠绿海草种在圆润的花盆里，给角落添上一抹生机。"),
         .init(id: "coral_ornament", name: "珊瑚摆件", price: 80, categoryName: "摆件",
-              detail: "粉橘色的珊瑚小摆件，造型精致讨喜，是家里最亮眼的一抹红。", symbolName: "crown.fill"),
+              detail: "粉橘色的珊瑚小摆件，造型精致讨喜，是家里最亮眼的一抹红。"),
         .init(id: "warm_night_light", name: "暖光小夜灯", price: 60, categoryName: "氛围",
-              detail: "散发柔和橘光的小夜灯，让夜晚的小窝更温暖、更安心。", symbolName: "lightbulb.fill"),
+              detail: "散发柔和橘光的小夜灯，让夜晚的小窝更温暖、更安心。"),
         .init(id: "starlight_projector", name: "星空投影灯", price: 100, categoryName: "氛围",
-              detail: "关灯后，点点星光铺满小屋，像睡在深海与银河之间。", symbolName: "sparkles")
+              detail: "关灯后，点点星光铺满小屋，像睡在深海与银河之间。")
     ]
 
     static let medicines: [ConsumableItem] = [

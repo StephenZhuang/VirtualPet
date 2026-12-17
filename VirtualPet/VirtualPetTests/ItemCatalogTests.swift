@@ -62,10 +62,7 @@ final class ItemCatalogTests: XCTestCase {
             "item_shell_wind_chime", "item_starfish_painting", "item_seaweed_pot",
             "item_coral_ornament", "item_warm_night_light", "item_starlight_projector"
         ])
-        XCTAssertEqual(ItemCatalog.decorations.map(\.symbolName), [
-            "bell.fill", "star.fill", "leaf.fill", "crown.fill", "lightbulb.fill", "sparkles"
-        ])
-        XCTAssertTrue(ItemCatalog.decorations.allSatisfy { !$0.name.isEmpty && !$0.symbolName.isEmpty })
+        XCTAssertTrue(ItemCatalog.decorations.allSatisfy { !$0.name.isEmpty && !$0.detail.isEmpty })
         XCTAssertEqual(ItemCatalog.ownedDecorations(in: ["coral_ornament", "shell_wind_chime"]).map(\.id),
                        ["shell_wind_chime", "coral_ornament"])
     }

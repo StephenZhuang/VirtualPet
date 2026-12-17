@@ -103,7 +103,7 @@ struct ItemPickerSheet: View {
         } label: {
             GameCard(padding: 12) {
                 HStack(spacing: 10) {
-                    GameIconBadge(symbol: item.symbolName, tint: item.tint, size: 38)
+                    GameItemArt(assetName: item.assetName, tint: item.tint, size: 44)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.name)
                             .font(.game(15, weight: .bold))
