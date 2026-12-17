@@ -286,7 +286,8 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 | 界面字体 | 原计划全部系统字体（SF + 苹方） | 2026-12-17 经用户确认引入开源 Resource Han Rounded CN v0.990（SIL OFL 1.1，子集 7552 字、3 字重，内置 `Fonts/`），登记 `docs/art-assets.md`；属随 App 附带字体资源，非第三方代码依赖；子集外生僻字需重新子集化 |
 | 数值试玩校准 | 规格 M4 要求试玩校准 | 未由 AI 执行：数值按规格与 `docs/data-model.md` 实现并经单测覆盖，实际手感与数值校准列入用户模拟器验收 |
 | 素材（场景图） | Lv2–Lv5 场景图入库 | 已完成（2026-12-16）：ImageGen 以 Lv1 为风格参考生成、去水印检查（无水印）、归档 `art/scenes/home_lv{2..5}_v1.png`、导入 `Assets.xcassets`、登记 `docs/art-assets.md`；画面观感待用户人工验收 |
-| 验收 | 模拟器 / 真机人工验收 | 待用户执行确认；不得以编译 / 单测通过等同于 UI / 音频 / 真机验收。发布准备（TestFlight / App Store）未做，须另行确认 |
+| 验收 | 模拟器 / 真机人工验收 | 待用户执行确认；不得以编译 / 单测通过等同于 UI / 音频 / 真机验收。TestFlight 本机发布配置已补齐（2026-12-17）：隐私清单 `PrivacyInfo.xcprivacy`（UserDefaults CA92.1，不追踪、不收集数据）、`ITSAppUsesNonExemptEncryption = NO`、最低版本 iOS 27.0；`PreviewSupport` 去 `#if DEBUG` 以通过 Release 编译；已实测 Release archive + `app-store-connect` 导出 IPA（Apple Distribution 签名 + Store 描述文件）通过；App Store Connect 记录已建（App ID 6848489327，2026-12-17）；构建 1.0 (1) 已上传并提交 TestFlight Beta 版审核（状态：正在等待审核）；TestFlight 测试信息已填（隐私政策 `docs/privacy-policy.md`、反馈邮箱 379128008@qq.com、联系人沿用账号信息）；已建内部群组 `开发自测`（已邀请 postmaster@onsoft.cn）与外部群组 `玩家测试`（公开链接 https://testflight.apple.com/join/tUMvXqAy，审核通过后可加入）；App 隐私 / 类别 / 年龄分级待 App Store 提审前补齐 |
+| 发布配置 | TestFlight / App Store 分发 | `TARGETED_DEVICE_FAMILY = 1,2`（iPhone + iPad，iPad 端要求 iPadOS 27.0+，共用同一部署目标）；`CFBundleShortVersionString = 1.0` / `CFBundleVersion = 1`；`ITSAppUsesNonExemptEncryption = NO`；隐私清单声明仅使用 `UserDefaults`（CA92.1）；上传用 `xcodebuild -exportArchive`（`destination = upload`，Xcode 账号 `postmaster@onsoft.cn` 会话）；1.0 (1) 已于 2026-12-17 上传成功并提交 TestFlight Beta 版审核 |
 | 落盘 | 每次状态变更与结算后持久化 | `tick()` 每秒落盘一次（存档较小，可接受）；写入错误被 `try?` 吞掉，无失败提示 |
 | 测试数量 | M1 预估 34 个 | 现共 112 个单元测试（M1 49 个 + M2 / M3 / M4 新增 63 个），全部通过 |
 | 健康恢复阈值边界 | 规格 4.3「饱食 ≥ 20 且 清洁 ≥ 20」 | 实现按严格大于处理（`> 20 + eps`），边界点恰为 20 不触发健康恢复（已注明于 `docs/data-model.md` 3.2）；待用户确认是否按字面改回 `>=` |

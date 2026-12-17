@@ -9,7 +9,7 @@ trigger: always_on
 丸子龟是移动端虚拟宠物养成 App（iOS 优先）。以乌龟为主角，规划有角色形象（chibi 基础形象、男孩、女孩）与日常动作（打招呼 / 进食 / 洗澡 / 玩耍 / 睡觉）等养成互动。
 
 - 具体玩法、数值、交互与范围以需求规格 `docs/superpowers/specs/2026-12-16-virtualpet-game-design.md` 为准（见「事实源约定」）
-- 当前阶段：M1–M4 代码实现、美术素材与音频素材接入完成，编译通过、112 项单元测试通过；模拟器 / 真机人工验收待用户完成（数值试玩校准、Lv2–Lv5 家园场景与音频听感一并验收）；开局领养分幕式开场（四幕：相遇 → 取名 → 破壳 → 初见，2026-12-17）已实现，待随人工验收一并确认
+- 当前阶段：M1–M4 代码实现、美术素材与音频素材接入完成，编译通过、112 项单元测试通过；模拟器 / 真机人工验收待用户完成（数值试玩校准、Lv2–Lv5 家园场景与音频听感一并验收）；开局领养分幕式开场（四幕：相遇 → 取名 → 破壳 → 初见，2026-12-17）已实现，待随人工验收一并确认；TestFlight 发布：App 记录已建（App ID 6848489327），构建 1.0 (1) 已上传并提交 Beta 版审核（2026-12-17），外部测试公开链接 https://testflight.apple.com/join/tUMvXqAy（审核通过后可加入）
 
 ## 平台与技术栈约束
 
@@ -27,7 +27,7 @@ trigger: always_on
 - 工程：`VirtualPet/VirtualPet.xcodeproj`（Xcode 27 新格式 `project.xcproj`，文件夹按目录自动纳入 target）
 - scheme：`VirtualPet`；targets：`VirtualPet`（app）、`VirtualPetTests`（单元测试）、`VirtualPetUITests`（UI 测试）
 - Bundle ID：`com.onsoft.VirtualPet`；Development Team：`L9VJC84TY6`（Automatic 签名）
-- 最低系统版本：iOS 27.2（本机已装最高模拟器运行时为 iOS 27.2）；Device Family：iPhone + iPad（1,2）
+- 最低系统版本：iOS 27.0（iPad 同名版本 iPadOS 27.0，与 iPhone 共用同一部署目标）；Device Family：iPhone + iPad（1,2）
 - Swift 语言模式 5.0；`SWIFT_APPROACHABLE_CONCURRENCY=YES`、`SWIFT_DEFAULT_ACTOR_ISOLATION=MainActor`
 - app 源码目录：`VirtualPet/VirtualPet/`（含 `App/`、`Domain/`、`Services/`、`Store/`、`Features/`、`Support/`、`Audio/`，入口 `VirtualPetApp.swift`）
 

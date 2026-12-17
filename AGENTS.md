@@ -1,11 +1,11 @@
 # 丸子龟（VirtualPet，移动端虚拟宠物）
 
-移动端虚拟宠物养成 App（iOS 优先）：以乌龟为主角，围绕角色形象与日常动作（打招呼 / 进食 / 洗澡 / 玩耍 / 睡觉）做养成互动。需求规格已评审通过（唯一需求事实源），M1–M4 代码实现、美术素材与音频素材接入完成，并通过编译与单元测试；模拟器 / 真机人工验收待用户完成。开局领养分幕式开场（相遇 → 取名 → 破壳 → 初见）已实现（2026-12-17）。
+移动端虚拟宠物养成 App（iOS 优先）：以乌龟为主角，围绕角色形象与日常动作（打招呼 / 进食 / 洗澡 / 玩耍 / 睡觉）做养成互动。需求规格已评审通过（唯一需求事实源），M1–M4 代码实现、美术素材与音频素材接入完成，并通过编译与单元测试；模拟器 / 真机人工验收待用户完成。开局领养分幕式开场（相遇 → 取名 → 破壳 → 初见）已实现（2026-12-17）。TestFlight 发布：App 记录已建（App ID 6848489327），构建 1.0 (1) 已上传并提交 Beta 版审核（2026-12-17），外部测试公开链接 https://testflight.apple.com/join/tUMvXqAy（审核通过后可加入）；App 隐私 / 类别 / 年龄分级待 App Store 提审前补齐。
 
 - 中文名：**丸子龟**（App 显示名 `CFBundleDisplayName`）；工程、scheme、Bundle ID 等技术标识仍为 `VirtualPet`
 
 - 技术栈：原生 iOS —— Swift + SwiftUI；宠物舞台逐帧动画经 `SpriteView` 嵌入 SpriteKit；音频经 AVFoundation（`AudioController`）播放
-- 工程：`VirtualPet/VirtualPet.xcodeproj`（scheme `VirtualPet`，最低 iOS 27.2，Xcode 27.3）
+- 工程：`VirtualPet/VirtualPet.xcodeproj`（scheme `VirtualPet`，最低 iOS 27.0，Xcode 27.3）
 - 美术与音频素材：`art/`（正式素材）、`vibe_images/`（AI 生成源图存档）、`VirtualPet/VirtualPet/Audio/`（音效与 BGM），清单见 `docs/art-assets.md`
 - 详细背景见 `.qoder/rules/00-project-overview.md`；需求规格见 `docs/superpowers/specs/2026-12-16-virtualpet-game-design.md`；架构与数据模型见 `docs/architecture.md`、`docs/data-model.md`
 
