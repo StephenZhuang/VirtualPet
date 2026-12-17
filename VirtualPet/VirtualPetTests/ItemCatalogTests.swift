@@ -49,6 +49,18 @@ final class ItemCatalogTests: XCTestCase {
         ])
         XCTAssertEqual(ItemCatalog.decorations.map(\.price), [30, 50, 40, 80, 60, 100])
         XCTAssertEqual(ItemCatalog.decorations.map(\.categoryName), ["挂饰", "挂饰", "摆件", "摆件", "氛围", "氛围"])
+        XCTAssertEqual(ItemCatalog.decorations.map(\.detail), [
+            "一串小贝壳随风轻碰、叮咚作响，窗边立刻有了海边的气息。",
+            "画里是一只懒洋洋的海星，挂在墙上，像把一片阳光也带了进来。",
+            "一小丛翠绿海草种在圆润的花盆里，给角落添上一抹生机。",
+            "粉橘色的珊瑚小摆件，造型精致讨喜，是家里最亮眼的一抹红。",
+            "散发柔和橘光的小夜灯，让夜晚的小窝更温暖、更安心。",
+            "关灯后，点点星光铺满小屋，像睡在深海与银河之间。"
+        ])
+        XCTAssertEqual(ItemCatalog.decorations.map(\.assetName), [
+            "item_shell_wind_chime", "item_starfish_painting", "item_seaweed_pot",
+            "item_coral_ornament", "item_warm_night_light", "item_starlight_projector"
+        ])
         XCTAssertEqual(ItemCatalog.decorations.map(\.symbolName), [
             "bell.fill", "star.fill", "leaf.fill", "crown.fill", "lightbulb.fill", "sparkles"
         ])
@@ -75,6 +87,9 @@ final class ItemCatalogTests: XCTestCase {
                        "治愈生病，健康恢复到 60（仅生病时可用）")
         XCTAssertEqual(ItemCatalog.hospitalFee, 30)
         XCTAssertEqual(ItemCatalog.aidCurrencyThreshold, 20)
+        XCTAssertEqual(ItemCatalog.hospitalDescription,
+                       "专业又贴心的小龟诊所，医生会仔细检查身体，把健康照顾到最好。")
+        XCTAssertEqual(ItemCatalog.hospitalAssetName, "item_hospital")
     }
 
     func testAllItemIDsAreUnique() {
@@ -91,5 +106,33 @@ final class ItemCatalogTests: XCTestCase {
         XCTAssertEqual(ItemCatalog.consumable(id: "bubble_bath")!.effectText, "清洁 +50、心情 +5")
         XCTAssertEqual(ItemCatalog.consumable(id: "spa_package")!.effectText, "清洁 +100、心情 +10")
         XCTAssertEqual(ItemCatalog.consumable(id: "ball")!.effectText, "心情 +35")
+    }
+
+    func testConsumableDetailsMatchSpec() {
+        XCTAssertEqual(ItemCatalog.foods.map(\.detail), [
+            "嫩绿的海草嫩芽，带着淡淡海风清香，最适合作为开胃小点心。",
+            "晒得酥脆的小虾米，咸香可口，小龟闻到香味就会凑过来。",
+            "新鲜采摘的宽叶海草，清爽又管饱，是日常餐桌上的可靠选择。",
+            "营养均衡的配方龟粮，颗粒酥脆，还带着一点果蔬的甜香。",
+            "当季水果切成小块摆满一盘，清甜多汁，看着就让人心情变好。",
+            "小鱼、虾仁和贝肉堆成丰盛的一餐，值得庆祝的日子就该这样犒赏。"
+        ])
+        XCTAssertEqual(ItemCatalog.cleaners.map(\.detail), [
+            "温和不刺激的海洋香皂，轻轻揉搓出细腻泡沫，把龟壳洗得干干净净。",
+            "倒上一点就涌出满满泡泡，像在软绵绵的云朵里泡澡一样放松。",
+            "从清洁到舒缓一步到位，让龟壳焕然一新、光洁如镜。"
+        ])
+        XCTAssertEqual(ItemCatalog.toys.map(\.detail), [
+            "圆滚滚的彩色小皮球，轻轻一推就滚远，小龟追着它玩不肯撒手。",
+            "轻巧的飞盘在空中划出弧线，最适合和主人你来我往地抛接。",
+            "五颜六色的积木可以搭出小城堡，越玩越专注，怎么都玩不腻。",
+            "把散落的拼图块拼成一幅完整的海洋画，既考验耐心又解压。",
+            "握着手柄就能遥控小帆船破浪前行，在水面绕出一圈圈涟漪。",
+            "迷你潜水艇会下潜再上浮，带小龟一起探索水面下的小秘密。"
+        ])
+        XCTAssertEqual(ItemCatalog.medicines.map(\.detail), [
+            "专门为小龟配制的温和药剂，生病时服下能缓解不适、恢复元气。"
+        ])
+        XCTAssertTrue(ItemCatalog.allConsumables.allSatisfy { !$0.detail.isEmpty && $0.assetName == "item_\($0.id)" })
     }
 }
