@@ -20,53 +20,125 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("音频") {
-                    Toggle("音效", isOn: Binding(
-                        get: { settingsStore.settings.soundEnabled },
-                        set: { value in
-                            settingsStore.setSoundEnabled(value)
-                            audio.applySettings(settingsStore.settings)
-                            if value { audio.play(.tap) }
-                        }
-                    ))
-                    Toggle("BGM", isOn: Binding(
-                        get: { settingsStore.settings.bgmEnabled },
-                        set: { value in
-                            settingsStore.setBGMEnabled(value)
-                            audio.applySettings(settingsStore.settings)
-                        }
-                    ))
-                }
-                Section("存档") {
-                    Button("重置存档", role: .destructive) {
-                        showResetConfirm = true
+        ZStack {
+            GameBackground()
+            VStack(spacing: 0) {
+                header
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        audioCard
+                        saveCard
+                        aboutCard
                     }
-                    .frame(minHeight: 44)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 4)
+                    .padding(.bottom, 24)
                 }
-                Section("关于") {
-                    LabeledContent("应用", value: appName)
-                    LabeledContent("版本", value: versionText)
-                }
-            }
-            .navigationTitle("设置")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-            }
-            .alert("确认重置存档？", isPresented: $showResetConfirm) {
-                Button("重置", role: .destructive) {
-                    _ = store.resetSave()
-                    dismiss()
-                }
-                Button("取消", role: .cancel) {}
-            } message: {
-                Text("清空全部游戏进度、宠物名字与世代历史，音效 / BGM 开关保留")
+                .scrollIndicators(.hidden)
             }
         }
+        .gameDialog(resetDialog)
+    }
+
+    private var header: some View {
+        HStack {
+            Text("设置")
+                .font(.game(20, weight: .heavy))
+                .foregroundStyle(GameTheme.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button("完成") { dismiss() }
+                .buttonStyle(GameSecondaryButtonStyle(fontSize: 13))
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 16)
+        .padding(.bottom, 8)
+    }
+
+    private var audioCard: some View {
+        GameCard(padding: 12) {
+            VStack(spacing: 4) {
+                Toggle("音效", isOn: Binding(
+                    get: { settingsStore.settings.soundEnabled },
+                    set: { value in
+                        settingsStore.setSoundEnabled(value)
+                        audio.applySettings(settingsStore.settings)
+                        if value { audio.play(.tap) }
+                    }
+                ))
+                .font(.gameBold)
+                .foregroundStyle(GameTheme.textPrimary)
+                .tint(GameTheme.primary)
+                .frame(minHeight: 44)
+                Divider()
+                    .overlay(GameTheme.cardStroke.opacity(0.4))
+                Toggle("BGM", isOn: Binding(
+                    get: { settingsStore.settings.bgmEnabled },
+                    set: { value in
+                        settingsStore.setBGMEnabled(value)
+                        audio.applySettings(settingsStore.settings)
+                    }
+                ))
+                .font(.gameBold)
+                .foregroundStyle(GameTheme.textPrimary)
+                .tint(GameTheme.primary)
+                .frame(minHeight: 44)
+            }
+        }
+    }
+
+    private var saveCard: some View {
+        Button("重置存档") {
+            showResetConfirm = true
+        }
+        .buttonStyle(GamePrimaryButtonStyle(tint: GameTheme.danger, tintDeep: GameTheme.dangerDeep, fontSize: 14))
+        .frame(maxWidth: .infinity)
+    }
+
+    private var aboutCard: some View {
+        GameCard(padding: 12) {
+            VStack(spacing: 10) {
+                infoRow(title: "应用", value: appName)
+                Divider()
+                    .overlay(GameTheme.cardStroke.opacity(0.4))
+                infoRow(title: "版本", value: versionText)
+            }
+        }
+    }
+
+    private func infoRow(title: String, value: String) -> some View {
+        HStack {
+            Text(title)
+                .font(.gameBold)
+                .foregroundStyle(GameTheme.textPrimary)
+            Spacer()
+            Text(value)
+                .font(.gameBody)
+                .foregroundStyle(GameTheme.textSecondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var resetDialog: Binding<GameDialogConfig?> {
+        Binding(
+            get: {
+                guard showResetConfirm else { return nil }
+                return GameDialogConfig(
+                    title: "确认重置存档？",
+                    message: "清空全部游戏进度、宠物名字与世代历史，音效 / BGM 开关保留",
+                    primaryTitle: "重置",
+                    primaryIsDestructive: true,
+                    secondaryTitle: "取消",
+                    onPrimary: {
+                        _ = store.resetSave()
+                        dismiss()
+                    }
+                )
+            },
+            set: { newValue in
+                if newValue == nil { showResetConfirm = false }
+            }
+        )
     }
 }
 

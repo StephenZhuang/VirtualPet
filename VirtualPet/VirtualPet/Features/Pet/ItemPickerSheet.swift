@@ -44,45 +44,84 @@ struct ItemPickerSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Group {
+        ZStack {
+            GameBackground()
+            VStack(spacing: 0) {
+                header
                 if items.isEmpty {
-                    VStack(spacing: 16) {
-                        Button("去商店") {
-                            dismiss()
-                            onGoShop()
-                        }
-                        .buttonStyle(.borderedProminent)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    emptyState
                 } else {
-                    List(items) { item in
-                        Button {
-                            onSelect(item.id)
-                        } label: {
-                            HStack {
-                                VStack(alignment: .leading) {
-                                    Text(item.name)
-                                    Text(item.effectText)
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Text("×\(store.state?.inventory[item.id] ?? 0)")
-                                    .foregroundStyle(.secondary)
+                    ScrollView {
+                        LazyVStack(spacing: 10) {
+                            ForEach(items) { item in
+                                itemCard(item)
                             }
                         }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 4)
+                        .padding(.bottom, 24)
                     }
-                }
-            }
-            .navigationTitle(kind.title)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
+                    .scrollIndicators(.hidden)
                 }
             }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    private var header: some View {
+        HStack {
+            Text(kind.title)
+                .font(.game(20, weight: .heavy))
+                .foregroundStyle(GameTheme.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button("取消") { dismiss() }
+                .buttonStyle(GameSecondaryButtonStyle(fontSize: 13))
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 16)
+        .padding(.bottom, 8)
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 16) {
+            Spacer()
+            Button("去商店") {
+                dismiss()
+                onGoShop()
+            }
+            .buttonStyle(GamePrimaryButtonStyle())
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func itemCard(_ item: ConsumableItem) -> some View {
+        let count = store.state?.inventory[item.id] ?? 0
+        return Button {
+            onSelect(item.id)
+        } label: {
+            GameCard(padding: 12) {
+                HStack(spacing: 10) {
+                    GameIconBadge(symbol: item.symbolName, tint: item.tint, size: 38)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.name)
+                            .font(.game(15, weight: .bold))
+                            .foregroundStyle(GameTheme.textPrimary)
+                        Text(item.effectText)
+                            .font(.gameCaption)
+                            .foregroundStyle(GameTheme.textSecondary)
+                    }
+                    Spacer(minLength: 4)
+                    Text("×\(count)")
+                        .font(.game(14, weight: .heavy))
+                        .foregroundStyle(GameTheme.textSecondary)
+                        .monospacedDigit()
+                }
+            }
+        }
+        .buttonStyle(GamePressStyle(scale: 0.97))
+        .accessibilityLabel("\(item.name)，\(item.effectText)，库存 \(count)")
     }
 }
 

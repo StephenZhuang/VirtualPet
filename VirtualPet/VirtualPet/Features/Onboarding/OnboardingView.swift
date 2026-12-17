@@ -36,11 +36,24 @@ struct OnboardingView: View {
             }
         }
         .animation(.easeInOut(duration: 0.35), value: act)
-        .alert("提示", isPresented: $createFailed) {
-            Button("好", role: .cancel) {}
-        } message: {
-            Text("名字不能为空，请重新取一个名字。")
-        }
+        .gameDialog(failureDialog)
+    }
+
+    private var failureDialog: Binding<GameDialogConfig?> {
+        Binding(
+            get: {
+                guard createFailed else { return nil }
+                return GameDialogConfig(
+                    title: "提示",
+                    message: "名字不能为空，请重新取一个名字。",
+                    primaryTitle: "好",
+                    onPrimary: {}
+                )
+            },
+            set: { newValue in
+                if newValue == nil { createFailed = false }
+            }
+        )
     }
 
     // MARK: - 幕 1 相遇
