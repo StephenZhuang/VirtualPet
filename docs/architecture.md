@@ -1,8 +1,8 @@
-# 丸子龟（VirtualPet）架构（M1–M4）
+# 丸子龟（VirtualPet）架构（M1–M4 + 开局领养分幕式开场）
 
 - 状态：M1–M4 + 开局领养分幕式开场实现事实源（以实际代码为准，2026-12-17 回写）
 - 关系：需求见 `docs/superpowers/specs/2026-12-16-virtualpet-game-design.md`（唯一需求事实源）；字段、数值与存档细节见 `docs/data-model.md`；架构基线与边界原则见 `.qoder/rules/20-architecture.md`；素材与音频清单见 `docs/art-assets.md`
-- 范围：记录已实现的 M1（照料经济）、M2（成长经营）、M3（长线系统与家园）、M4（设置 / 音频 / 打磨）的模块、数据流、文件职责、渲染与已知偏差
+- 范围：记录已实现的 M1（照料经济）、M2（成长经营）、M3（长线系统与家园）、M4（设置 / 音频 / 打磨）与开局领养分幕式开场（四幕 + 破壳演出）的模块、数据流、文件职责、渲染与已知偏差
 
 ---
 
@@ -17,7 +17,7 @@
 | **Domain** | `Domain/GameState.swift`、`GameStateModels.swift`、各目录（`ItemCatalog` / `JobCatalog` / `CourseCatalog` / `LeagueCatalog` / `AdventureCatalog` / `HomeCatalog` / `TaskCatalog` / `AchievementCatalog`）、`GameEvents.swift`、`RandomSource.swift`、`GameRules+Time/+Actions/+Activities/+Progress.swift` | 值类型状态模型、商品 / 岗位 / 课程 / 联赛 / 冒险 / 家园 / 任务 / 成就称号图鉴目录、纯静态函数 `GameRules`（时间推进与分段结算、照料动作、购买医疗、打工 / 学习 / 联赛 / 冒险 / 家园 / 任务、进度归一化、成就称号图鉴、回忆录、生蛋传承）、事件定义 `GameEvent`、随机源协议 | 纯 Swift `nonisolated` 值类型与纯函数；仅 `import Foundation`；禁止 `import SwiftUI` / `UIKit`；可脱离 UI 单测 |
 | **Services** | `Services/GameClock.swift`、`SaveRepository.swift`、`SettingsRepository.swift`、`AudioController.swift` | 时间来源（`GameClock`）；本地 JSON 存档读写（版本探测、损坏备份、`clear()`）；设置持久化（`GameSettings` + `UserDefaultsSettingsRepository`）；音频播放（`AVAudioPlayer`，`AVAudioSession` `.ambient`） | 时间 / 存档 / 设置协议实现为 `nonisolated`，经构造参数注入；`AudioController` 由 App 根创建并注入 UI / Store 回调；测试注入 `TestClock` / `InMemorySaveRepository` / `InMemorySettingsRepository`，Preview 注入 `Preview*Repository` |
 | **Store** | `Store/GameStore.swift`、`Store/SettingsStore.swift` | `GameStore`：`@Observable` 唯一权威状态源（`state`、`isBlocked`、`notice`、`toasts`、`onSound`），读档与离线结算、可用性属性、全部意图入口、时间推进、事件 → toast / 音效、生命周期、落盘、重置存档；`SettingsStore`：`@Observable` 设置状态（音效 / BGM 开关），即时持久化，与游戏存档独立 | 不 import SwiftUI；只通过 `GameRules` 与 Services 协议协作；`SettingsStore` 不依赖 `GameStore` |
-| **UI** | `VirtualPetApp.swift`、`App/RootView.swift`、`App/AppTab.swift`、`Features/*`、`Support/*` | SwiftUI 视图只读 store / settingsStore 并经意图方法改状态；5 Tab（宠物 / 成长 / 商店 / 任务 / 档案）+ 设置页 + Toast 浮层；`PetStageScene` 只渲染、不做业务逻辑；`Support/*` 提供活动展示、倒计时与 Preview 支撑 | 不直接读写持久化 / 文件系统；不在 `body` 写业务规则；图标资源通过 `Assets.xcassets` / Audio 目录名引用，不引用 `art/`、`vibe_images/` 路径 |
+| **UI** | `VirtualPetApp.swift`、`App/RootView.swift`、`App/AppTab.swift`、`Features/*`、`Support/*` | SwiftUI 视图只读 store / settingsStore 并经意图方法改状态；5 Tab（宠物 / 成长 / 商店 / 任务 / 档案）+ 设置页 + Toast 浮层 + 开局领养四幕 / 破壳演出；`PetStageScene` 只渲染、不做业务逻辑；`Support/*` 提供活动展示、倒计时与 Preview 支撑 | 不直接读写持久化 / 文件系统；不在 `body` 写业务规则；图标资源通过 `Assets.xcassets` / Audio 目录名引用，不引用 `art/`、`vibe_images/` 路径 |
 
 `GameStore` 关键接口：
 
@@ -109,7 +109,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 ### 2.6 UI 瞬时状态
 
 - `PetHomeView`：`pickerKind`、`pendingSelection`（sheet 选择后延迟到 `onDismiss` 启动交互）、`interaction`、`stageAction`、`isBusy`、`showHomeSheet`、`showSettings`；`verticalSizeClass == .compact` 时内容列改为可滚动。
-- `GrowthView` / `ShopView` / `ArchiveView` 的 `segment`、`TasksView` 无分段；`ArchiveView` 的 `showBreedConfirm` / `showBreedNaming` / `breedPreviousName`（在生蛋前捕获上一代名字，避免传承后取到新名字）；`GenerationNamingView` 的 `name` / `errorText` / `pendingName`；`SettingsView` 的 `showResetConfirm`；`OnboardingView` 的 `act` / `name` / `createFailed` / `isNameFocused`（另含步骤点 `OnboardingStepDots`、取名自动聚焦）。
+- `GrowthView` / `ShopView` / `ArchiveView` 的 `segment`、`TasksView` 无分段；`ArchiveView` 的 `showBreedConfirm` / `showBreedNaming` / `breedPreviousName`（在生蛋前捕获上一代名字，避免传承后取到新名字）；`GenerationNamingView` 的 `name` / `errorText` / `pendingName`；`SettingsView` 的 `showResetConfirm`；`OnboardingView` 的 `act` / `name` / `createFailed` / `isNameFocused`（另含子视图 `OnboardingStepDots`）。
 - `RootView.selectedTab: AppTab`（`.pet` / `.growth` / `.shop` / `.tasks` / `.archive`）仅用于 UI 展示、动画与防连点锁定（`isLocked = isBusy || interaction != nil`），**不是游戏状态**，不进入 `GameState`、不落盘。
 - `CareInteractionOverlay`（喂食上拖 / 洗澡滑动擦泡泡 / 玩耍上滑）仅在手势成功（`onSuccess`）时由 `PetHomeView.complete(_:)` 调用 `store.feed/bath/play`；取消（`onCancel`）只关闭覆盖层，不调用 store、不消耗道具、不加数值。
 - 道具面板 `ItemPickerSheet` 选择道具后写入 `pendingSelection`，在 sheet `onDismiss` 时打开对应轻交互；库存为空时只显示「去商店」（切到商店 Tab，不消耗任何状态）。
@@ -166,7 +166,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 |------|------|
 | `Features/Onboarding/OnboardingView.swift` | 领养四幕容器：`OnboardingAct`（相遇 / 取名 / 破壳 / 初见）、顶部步骤点 `OnboardingStepDots`（幕 3 演出中隐藏）、旁白卡片、取名输入（自动聚焦、trim 非空校验、按钮与 submit 同校验）、主按钮 `PrimaryActionButton`、`BreathingEggView` 蛋呼吸；仅幕 4 调 `store.completeOnboarding(name:)` |
 | `Features/Onboarding/OnboardingCopy.swift` | 开局领养文案模板与 `{名字}` 插值（`fill(_:name:)`） |
-| `Features/Onboarding/AdoptionSceneView.swift` | 领养场景组合：`AdoptionSceneMetrics`（锚点 0.63 / 蛋宽 0.26 / 小龟舞台 0.60）、`adopt_nest` 等比填充 + 前景槽 + `SparkleParticles` 漂浮星光 + `NarrationCard` 旁白卡片 / `SpeechBubble` 台词气泡 |
+| `Features/Onboarding/AdoptionSceneView.swift` | 领养场景组合：`AdoptionSceneMetrics`（锚点 0.63 / 横屏裁切锚点可见 0.58 / 蛋宽 0.26 / 小龟舞台 0.60）、`adopt_nest` 等比填充 + 前景槽 + `SparkleParticles` 漂浮星光 + `NarrationCard` 旁白卡片 / `SpeechBubble` 台词气泡 |
 | `Features/Onboarding/HatchPerformanceView.swift` | 可复用破壳演出：`HatchPhase`（wobble / cracked / hatched）、`HatchEggView`（蛋三态 + 摇晃 / 呼吸 / 裂纹白闪）、`HatchBurstView`（光环 + 粒子爆开）、约 4 秒单时间线（旁白 / `.crack` `.hatch` 音效 / 小龟弹出与 hello / `onFinished`）；减弱动态效果降级 |
 | `Features/Pet/PetHomeView.swift` | 宠物页：头部（名字 / 阶段等级 / 等级进度条 / 称号或阶段称谓 / 贝壳 / 家园徽标打开升级面板 / 设置入口）、`StatsView`、生病横幅（吃药 / 去医院 / 贝壳 < 20 显示求助）、舞台（家园场景背景按 `homeLevel` 切图、缺失回退 Lv1；`PetStageView` + 装饰品覆盖层；活动中压暗 + 活动名 + 倒计时；睡眠 Zzz 徽标；空闲低值气泡）、动作栏（活动中替换为 `ActivityProgressView`，睡眠中仅「唤醒」，否则 5 动作按钮）、道具面板与轻交互调度、演出锁定；紧凑高度下内容列可滚动、最大宽度 720 居中 |
 | `Features/Pet/PetStageScene.swift` | 渲染（SpriteKit）：`StageLoop`（`idle` / `sleep`）、`StageAction`（`hello` / `eat` / `bath` / `play`）、`setStageScale(_:)`、帧动画播放（`actionToken` 守卫、4 帧 / 套） |
@@ -190,7 +190,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 | 路径 | 内容 |
 |------|------|
 | `VirtualPet/VirtualPet/Assets.xcassets/` | 33 个 imageset：24 个动作序列帧（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）+ 5 个家园场景（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）+ 1 个领养场景（`adopt_nest`）+ 3 个宠物蛋三态（`turtle_egg_01` … `turtle_egg_03`）、`AccentColor`、`AppIcon` |
-| `VirtualPet/VirtualPet/Audio/` | 14 个 sfx_*.m4a + bgm_main.m4a（随目录同步打包进 App） |
+| `VirtualPet/VirtualPet/Audio/` | 14 个 `sfx_*.m4a` + `bgm_main.m4a`（随目录同步打包进 App） |
 | `tools/generate_audio.py` | 音频合成脚本（Python 标准库 + `afconvert`），完整重建全部 `.m4a` |
 
 ### 测试与验证
@@ -240,8 +240,8 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 - 场景不持有 `GameState`、不计算数值、不推进时间，仅响应 SwiftUI 传入的 `loop` / `action` / `stageScale`。
 - 舞台背景由 `PetHomeView` 用 SwiftUI `Image(homeImageName(state))` 提供：按 `homeLevel` 取 `HomeCatalog.home(level:).imageName`（`home_lv1_cardboard` … `home_lv5_palace`），`homeLevel > 1` 且对应 imageset 缺失时回退 `home_lv1_cardboard`；`Image.resizable().scaledToFill()` 填充裁切、圆角裁切，不露空白。装饰品覆盖层用 `ItemCatalog.ownedDecorations(in:)` + SF Symbols（挂饰 / 氛围在上方、摆件在下方），不参与点击（`.allowsHitTesting(false)`）。
 - 舞台叠加态：活动中显示半透明压暗 + 活动符号 / 名称 / `CountdownText`；睡眠显示 Zzz 徽标；空闲低值时右上角显示短气泡（肚子饿了 / 想洗澡 / 想玩 / 困了）。
-- **当前资源状态**：24 个序列帧 imageset + 5 个家园场景 imageset + 1 个领养场景 imageset + 3 个宠物蛋三态 imageset（共 33 个，已导入 Assets.xcassets）；归档与采用版本见 docs/art-assets.md（Lv2–Lv5 场景图、领养场景与蛋三态待用户人工验收）。
-- 开局领养：adopt_nest 场景以 scaledToFill 计算等比铺满尺寸并按 AdoptionSceneMetrics 对位前景（蛋宽 = 场景宽 × 0.26，小龟舞台边长 = 场景宽 × 0.60，锚点纵向 0.63）；蛋三态 turtle_egg_01..03 由 SwiftUI Image 切换 + TimelineView 驱动摇晃 / 呼吸 / 白闪；小龟复用 PetStageView（先传 action: nil，出场 0.45s 后切 .hello 触发单次打招呼，再 idle 循环）；粒子与光效由 Canvas 程序绘制。
+- **当前资源状态**：24 个序列帧 imageset + 5 个家园场景 imageset + 1 个领养场景 imageset + 3 个宠物蛋三态 imageset（共 33 个，已导入 `Assets.xcassets`）；归档与采用版本见 `docs/art-assets.md`（Lv2–Lv5 场景图、领养场景与蛋三态待用户人工验收）。
+- 开局领养：`adopt_nest` 场景按 1024×1536 构图以等比铺满（等效 `scaledToFill`）计算尺寸，并按 `AdoptionSceneMetrics` 对位前景（蛋宽 = 场景宽 × 0.26，小龟舞台边长 = 场景宽 × 0.60，锚点纵向 0.63，横屏裁切锚点可见 0.58，含 `anchorVisibleY` 纵向偏移）；蛋三态 `turtle_egg_01..03` 由 SwiftUI `Image` 切换 + `TimelineView` 驱动摇晃 / 呼吸 / 白闪；小龟复用 `PetStageView`（先传 `action: nil`，出场 0.45s 后切 `.hello` 触发单次打招呼，再 `idle` 循环）；粒子与光效由 `Canvas` 程序绘制。
 
 ---
 
@@ -266,10 +266,10 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 | 前后台 | `.background → store.saveNow()` | 以 `isForeground` 守卫 + `handleBackground()` / `handleForeground()` 替代 `saveNow()`，避免前台 1 秒 tick 与 `scenePhase == .active` 时序竞态绕过离线保底（详见 2.4）；`.inactive` 不处理 |
 | 舞台动画 | `playOnce` 直接串接回调；循环 `restore: true` | 单次动作以 `"action"` key 管理并加 `actionToken` 守卫；循环动画改为 `restore: false` 避免循环首尾闪回；动作播放期间切换循环延迟到动作结束生效；阶段缩放经 `setStageScale` 同步 |
 | M2 规则扩展 | 动作函数仅处理基础照料 | 为支持日常任务 / 图鉴 / 新手链 / 回忆录，动作与活动函数新增 `at now: Date`、`calendar`、`log` 参数；`GameRules` 各扩展统一标 `nonisolated` |
-| 生蛋取名页 | 破壳演出复用 | 2026-12-17 起 EggHatchAnimation 删除，改为与开局幕 3 共用 HatchPerformanceView（整屏 adopt_nest 场景 + 蛋三态 + 旁白 + 音效）；GenerationNamingView 通过 fullScreenCover 展示，上一代名字在打开前捕获 |
+| 生蛋取名页 | 破壳演出复用 | 2026-12-17 起 `EggHatchAnimation` 删除，改为与开局幕 3 共用 `HatchPerformanceView`（整屏 `adopt_nest` 场景 + 蛋三态 + 旁白 + 音效）；`GenerationNamingView` 通过 `fullScreenCover` 展示，上一代名字在打开前捕获 |
 | 图鉴完成称号事件 | 称号解锁统一入队 `.titleUnlocked` | 4 个图鉴完成称号随图鉴完成入队 `.codexCompleted`，不重复入队 `.titleUnlocked`（`recordProgressEvents` 跳过 `codexTitleIDs`）；回忆录与 `unlockedTitles` 照常记录 |
-| 音频数量 | 规格 8–10 个短音效 + 1–2 首 BGM | 实现 14 个短音效（2026-12-17 新增 crack / hatch）+ 1 首 BGM；`SoundEffect.resourceName` 与 `Audio/` 文件名一一对应 |
-| 开局领养开场 | 2026-12-17 四幕式设计 | 已实现四幕式开场（OnboardingCopy / AdoptionSceneView / HatchPerformanceView / OnboardingView；GenerationNamingView 复用破壳演出）；素材、文案、节奏与设备适配待用户模拟器人工验收 |
+| 音频数量 | 规格 8–10 个短音效 + 1–2 首 BGM | 实现 14 个短音效（2026-12-17 新增 `.crack` / `.hatch`）+ 1 首 BGM；`SoundEffect.resourceName` 与 `Audio/` 文件名一一对应 |
+| 开局领养开场 | 按 2026-12-17 设计改为四幕式开场（原为单页取名 + 1.2 秒孵化） | 已实现四幕式开场（`OnboardingCopy` / `AdoptionSceneView` / `HatchPerformanceView` / `OnboardingView`；`GenerationNamingView` 复用破壳演出）；素材、文案、节奏与设备适配待用户模拟器人工验收 |
 | 界面布局 | 每视图含 Preview；44pt 热区；横竖屏 / iPad 验收 | `CareInteractionOverlay` 已补 `#Preview`；宠物页支持紧凑高度滚动与最大宽度 720 居中，其余页面为原生 List / Form；全部页面的横竖屏与 iPad 实际布局、热区留待用户人工验收（AI 不宣称已验证） |
 | 数值试玩校准 | 规格 M4 要求试玩校准 | 未由 AI 执行：数值按规格与 `docs/data-model.md` 实现并经单测覆盖，实际手感与数值校准列入用户模拟器验收 |
 | 素材（场景图） | Lv2–Lv5 场景图入库 | 已完成（2026-12-16）：ImageGen 以 Lv1 为风格参考生成、去水印检查（无水印）、归档 `art/scenes/home_lv{2..5}_v1.png`、导入 `Assets.xcassets`、登记 `docs/art-assets.md`；画面观感待用户人工验收 |
