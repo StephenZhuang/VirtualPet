@@ -78,11 +78,11 @@
 | primary_school | `turtle_primary_school_v1_01.png` … `turtle_primary_school_v1_04.png` | `turtle_primary_school_01` … `turtle_primary_school_04` | `turtle_busy_primary_school_sheet_clean_1797494848815_9c68135f.png`（编辑去阴影并统一四格背景） | 已确认并入库（v1） |
 | middle_school | `turtle_middle_school_v1_01.png` … `turtle_middle_school_v1_04.png` | `turtle_middle_school_01` … `turtle_middle_school_04` | `turtle_busy_middle_school_sheet_clean_1797494865713_38db3fba.png`（编辑去阴影并统一四格背景） | 已确认并入库（v1） |
 | university | `turtle_university_v1_01.png` … `turtle_university_v1_04.png` | `turtle_university_01` … `turtle_university_04` | `turtle_busy_university_sheet_clean_1797494882098_1ad7b9b1.png`（编辑去阴影并统一四格背景） | 已确认并入库（v1） |
-| reading | `turtle_reading_v1_01.png` … `turtle_reading_v1_04.png` | `turtle_reading_01` … `turtle_reading_04` | — | 待生成 |
-| swimming | `turtle_swimming_v1_01.png` … `turtle_swimming_v1_04.png` | `turtle_swimming_01` … `turtle_swimming_04` | — | 待生成 |
-| music | `turtle_music_v1_01.png` … `turtle_music_v1_04.png` | `turtle_music_01` … `turtle_music_04` | — | 待生成 |
-| marine_studies | `turtle_marine_studies_v1_01.png` … `turtle_marine_studies_v1_04.png` | `turtle_marine_studies_01` … `turtle_marine_studies_04` | — | 待生成 |
-| art_cultivation | `turtle_art_cultivation_v1_01.png` … `turtle_art_cultivation_v1_04.png` | `turtle_art_cultivation_01` … `turtle_art_cultivation_04` | — | 待生成 |
+| reading | `turtle_reading_v1_01.png` … `turtle_reading_v1_04.png` | `turtle_reading_01` … `turtle_reading_04` | `turtle_busy_reading_sheet_clean_1797495386245_39b5d933.png`（编辑去阴影并统一四格背景；容差 30 抠图以免浅色书页被抠穿） | 已确认并入库（v1） |
+| swimming | `turtle_swimming_v1_01.png` … `turtle_swimming_v1_04.png` | `turtle_swimming_01` … `turtle_swimming_04` | `turtle_busy_swimming_sheet_clean_1797495403520_61bcdc6f.png`（编辑去阴影并统一四格背景；容差 30 抠图并连通域清除腿间背景残留） | 已确认并入库（v1） |
+| music | `turtle_music_v1_01.png` … `turtle_music_v1_04.png` | `turtle_music_01` … `turtle_music_04` | `turtle_busy_music_sheet_clean_1797495421043_6997cd89.png`（编辑去阴影并统一四格背景） | 已确认并入库（v1） |
+| marine_studies | `turtle_marine_studies_v1_01.png` … `turtle_marine_studies_v1_04.png` | `turtle_marine_studies_01` … `turtle_marine_studies_04` | `turtle_busy_marine_studies_sheet_clean_1797495437753_23d851be.png`（编辑去阴影、统一背景并去掉四格分隔线；容差 30 抠图并连通域清除器械与身体间背景残留） | 已确认并入库（v1） |
+| art_cultivation | `turtle_art_cultivation_v1_01.png` … `turtle_art_cultivation_v1_04.png` | `turtle_art_cultivation_01` … `turtle_art_cultivation_04` | `turtle_busy_art_cultivation_sheet_clean2_1797495679313_df6c1ef3.png`（首次编辑去阴影统一背景，二次编辑把画布面提白以免与奶油底同色被抠穿；容差 30 抠图并连通域清除画架与手臂间背景残留） | 已确认并入库（v1） |
 | sports_science | `turtle_sports_science_v1_01.png` … `turtle_sports_science_v1_04.png` | `turtle_sports_science_01` … `turtle_sports_science_04` | — | 待生成 |
 | shoal_walk | `turtle_shoal_walk_v1_01.png` … `turtle_shoal_walk_v1_04.png` | `turtle_shoal_walk_01` … `turtle_shoal_walk_04` | — | 待生成 |
 | coral_reef | `turtle_coral_reef_v1_01.png` … `turtle_coral_reef_v1_04.png` | `turtle_coral_reef_01` … `turtle_coral_reef_04` | — | 待生成 |
@@ -103,8 +103,8 @@
 | `scene_aquarium` | `scene_aquarium_v1.png` | 海洋馆表演池，看台灯光 | 海洋馆明星 | `scene_aquarium_1797494687573_58f61c95.png` | 已确认并入库（v1） |
 | `scene_ship` | `scene_ship_v1.png` | 深海考察船甲板，舵轮、海面 | 深海考察队长 | `scene_ship_1797494702894_9169e427.png` | 已确认并入库（v1） |
 | `scene_classroom` | `scene_classroom_v1.png` | 明亮教室，黑板、课桌椅 | 小学课程、中学课程、大学课程 | `scene_classroom_1797494720003_94cc4b80.png` | 已确认并入库（v1） |
-| `scene_music_room` | `scene_music_room_v1.png` | 音符装饰、钢琴 / 谱架 | 音乐课 | — | 待生成 |
-| `scene_art_room` | `scene_art_room_v1.png` | 画架、调色盘 | 艺术修养进修 | — | 待生成 |
+| `scene_music_room` | `scene_music_room_v1.png` | 音符装饰、钢琴 / 谱架 | 音乐课 | `scene_music_room_1797495290516_7808853c.png` | 已确认并入库（v1） |
+| `scene_art_room` | `scene_art_room_v1.png` | 画架、调色盘 | 艺术修养进修 | `scene_art_room_1797495308809_7d754c03.png` | 已确认并入库（v1） |
 | `scene_gym` | `scene_gym_v1.png` | 哑铃架、瑜伽垫 | 运动科学进修 | — | 待生成 |
 | `scene_shoal` | `scene_shoal_v1.png` | 阳光浅滩、水波、小石子 | 浅滩漫步 | — | 待生成 |
 | `scene_coral_reef` | `scene_coral_reef_v1.png` | 清澈海底珊瑚礁 | 珊瑚礁探索、潜水导游 | `scene_coral_reef_1797493452765_9536a1e5.png` | 已确认并入库（v1） |
