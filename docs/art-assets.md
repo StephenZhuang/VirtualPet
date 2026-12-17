@@ -68,11 +68,11 @@
 | 主题 | 归档文件（art/actions/） | App imageset | 生成源图（vibe_images/） | 状态 |
 |------|---------------------------|--------------|--------------------------|------|
 | flyer | `turtle_flyer_v1_01.png` … `turtle_flyer_v1_04.png` | `turtle_flyer_01` … `turtle_flyer_04` | `turtle_busy_flyer_sheet_clean2_1797492674261_f130fd68.png`（去阴影、第 4 帧改为手持传单后抠图） | 已确认并入库（v1） |
-| waiter | `turtle_waiter_v1_01.png` … `turtle_waiter_v1_04.png` | `turtle_waiter_01` … `turtle_waiter_04` | — | 待生成 |
-| librarian | `turtle_librarian_v1_01.png` … `turtle_librarian_v1_04.png` | `turtle_librarian_01` … `turtle_librarian_04` | — | 待生成 |
-| diving_guide | `turtle_diving_guide_v1_01.png` … `turtle_diving_guide_v1_04.png` | `turtle_diving_guide_01` … `turtle_diving_guide_04` | — | 待生成 |
-| marine_researcher | `turtle_marine_researcher_v1_01.png` … `turtle_marine_researcher_v1_04.png` | `turtle_marine_researcher_01` … `turtle_marine_researcher_04` | — | 待生成 |
-| diving_coach | `turtle_diving_coach_v1_01.png` … `turtle_diving_coach_v1_04.png` | `turtle_diving_coach_01` … `turtle_diving_coach_04` | — | 待生成 |
+| waiter | `turtle_waiter_v1_01.png` … `turtle_waiter_v1_04.png` | `turtle_waiter_01` … `turtle_waiter_04` | `turtle_busy_waiter_sheet_clean_1797493194764_3b588290.png`（重生成后编辑去阴影） | 已确认并入库（v1） |
+| librarian | `turtle_librarian_v1_01.png` … `turtle_librarian_v1_04.png` | `turtle_librarian_01` … `turtle_librarian_04` | `turtle_busy_librarian_sheet_clean_1797493209809_9d4fc678.png`（重生成含固定书架后编辑去阴影） | 已确认并入库（v1） |
+| diving_guide | `turtle_diving_guide_v1_01.png` … `turtle_diving_guide_v1_04.png` | `turtle_diving_guide_01` … `turtle_diving_guide_04` | `turtle_busy_diving_guide_sheet_clean2_1797493280267_91fa1daa.png`（重生成后编辑补面镜与水花，种子抠图清除腿间背景残留） | 已确认并入库（v1） |
+| marine_researcher | `turtle_marine_researcher_v1_01.png` … `turtle_marine_researcher_v1_04.png` | `turtle_marine_researcher_01` … `turtle_marine_researcher_04` | `turtle_busy_marine_researcher_sheet_clean_1797493242268_a9e85eca.png`（重生成四格全穿实验服后编辑去阴影） | 已确认并入库（v1） |
+| diving_coach | `turtle_diving_coach_v1_01.png` … `turtle_diving_coach_v1_04.png` | `turtle_diving_coach_01` … `turtle_diving_coach_04` | `turtle_busy_diving_coach_sheet_clean_1797493255501_9649f245.png`（重生成后编辑补挂绳哨子并去阴影） | 已确认并入库（v1） |
 | aquarium_star | `turtle_aquarium_star_v1_01.png` … `turtle_aquarium_star_v1_04.png` | `turtle_aquarium_star_01` … `turtle_aquarium_star_04` | — | 待生成 |
 | deep_sea_captain | `turtle_deep_sea_captain_v1_01.png` … `turtle_deep_sea_captain_v1_04.png` | `turtle_deep_sea_captain_01` … `turtle_deep_sea_captain_04` | — | 待生成 |
 | primary_school | `turtle_primary_school_v1_01.png` … `turtle_primary_school_v1_04.png` | `turtle_primary_school_01` … `turtle_primary_school_04` | — | 待生成 |
@@ -96,10 +96,10 @@
 | 场景（imageset） | 归档文件（art/scenes/） | 内容 | 对应活动 | 生成源图（vibe_images/） | 状态 |
 |------|------|------|------|------|------|
 | `scene_street` | `scene_street_v1.png` | 暖阳街角 / 小广场，路灯、公告栏 | 发传单 | `scene_street_1797492410178_9389ba5a.png` | 已确认并入库（v1） |
-| `scene_restaurant` | `scene_restaurant_v1.png` | 温馨小餐厅，餐桌、出餐台 | 餐厅服务员 | — | 待生成 |
-| `scene_library` | `scene_library_v1.png` | 木书架阅览区 | 图书管理员、阅读课 | — | 待生成 |
-| `scene_lab` | `scene_lab_v1.png` | 海洋研究实验室，实验台、烧瓶、显微镜 | 海洋研究员、海洋学进修 | — | 待生成 |
-| `scene_pool` | `scene_pool_v1.png` | 室内泳池 / 训练池 | 游泳课、潜水教练 | — | 待生成 |
+| `scene_restaurant` | `scene_restaurant_v1.png` | 温馨小餐厅，餐桌、出餐台 | 餐厅服务员 | `scene_restaurant_1797493420948_015b6207.png` | 已确认并入库（v1） |
+| `scene_library` | `scene_library_v1.png` | 木书架阅览区 | 图书管理员、阅读课 | `scene_library_clean_1797493514973_c8e7ca3c.png`（编辑将阅览桌移至左侧、腾出中央空位） | 已确认并入库（v1） |
+| `scene_lab` | `scene_lab_v1.png` | 海洋研究实验室，实验台、烧瓶、显微镜 | 海洋研究员、海洋学进修 | `scene_lab_1797493472072_2148bb7e.png` | 已确认并入库（v1） |
+| `scene_pool` | `scene_pool_v1.png` | 室内泳池 / 训练池 | 游泳课、潜水教练 | `scene_pool_1797493489721_16a081e6.png` | 已确认并入库（v1） |
 | `scene_aquarium` | `scene_aquarium_v1.png` | 海洋馆表演池，看台灯光 | 海洋馆明星 | — | 待生成 |
 | `scene_ship` | `scene_ship_v1.png` | 深海考察船甲板，舵轮、海面 | 深海考察队长 | — | 待生成 |
 | `scene_classroom` | `scene_classroom_v1.png` | 明亮教室，黑板、课桌椅 | 小学课程、中学课程、大学课程 | — | 待生成 |
@@ -107,7 +107,7 @@
 | `scene_art_room` | `scene_art_room_v1.png` | 画架、调色盘 | 艺术修养进修 | — | 待生成 |
 | `scene_gym` | `scene_gym_v1.png` | 哑铃架、瑜伽垫 | 运动科学进修 | — | 待生成 |
 | `scene_shoal` | `scene_shoal_v1.png` | 阳光浅滩、水波、小石子 | 浅滩漫步 | — | 待生成 |
-| `scene_coral_reef` | `scene_coral_reef_v1.png` | 清澈海底珊瑚礁 | 珊瑚礁探索、潜水导游 | — | 待生成 |
+| `scene_coral_reef` | `scene_coral_reef_v1.png` | 清澈海底珊瑚礁 | 珊瑚礁探索、潜水导游 | `scene_coral_reef_1797493452765_9536a1e5.png` | 已确认并入库（v1） |
 | `scene_mangrove` | `scene_mangrove_v1.png` | 红树林栈道 / 林间 | 红树林远足 | — | 待生成 |
 | `scene_deep_sea` | `scene_deep_sea_v1.png` | 深蓝海底、微光 | 深海寻宝 | — | 待生成 |
 
