@@ -154,7 +154,12 @@ struct OnboardingView: View {
 
     private var firstMeetAct: some View {
         ZStack {
-            AdoptionSceneView(sparkleOpacity: 0.8) { size in
+            AdoptionSceneView(
+                sparkleOpacity: 0.8,
+                anchor: AdoptionSceneMetrics.turtleAnchor,
+                showsNestShadow: false,
+                showsNestCover: false
+            ) { size in
                 PetStageView(loop: .idle, action: nil, stageScale: 1.15)
                     .frame(width: size.width * AdoptionSceneMetrics.turtleWidthRatio,
                            height: size.width * AdoptionSceneMetrics.turtleWidthRatio)
