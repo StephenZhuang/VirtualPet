@@ -180,7 +180,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 | `Features/Pet/HomeUpgradeSheet.swift` | 家园升级面板（游戏风卡片）：当前等级与效果、下一级效果与费用、升级按钮（`.gameDialog(confirmDialog)` 二次确认）、最高等级提示、贝壳余额 |
 | `Features/Growth/GrowthView.swift` | 成长页（游戏风卡片，无 NavigationStack/List）：属性卡（智力 / 体魄 / 魅力 / 学历 / 等级）、`GameSegmentedBar` 分段（打工 8 / 学习 9 / 赛事 3 / 冒险 4）、进行中活动置顶 + 倒计时卡片、各条目 `GameIconBadge` 图标卡（门槛 / 收益展示 + 状态按钮：未达门槛 / 精力不足 / 贝壳不足 / 已完成 / 已满级） |
 | `Features/Shop/ShopView.swift` | 商店 / 背包分段（`GameSegmentedBar`，游戏风卡片）：零食 / 食物 / 大餐 / 清洁用品 / 药品 / 医院服务 / 玩具三类 / 装饰品三类分区；卡片显示 `GameItemArt` 缩略图 + 名称 / 效果 + 库存 / 已拥有；卡片信息区打开商品详情弹层（`ShopDetailSelection` → `.sheet` + `ShopDetailSheet`），价格按钮与详情购买按钮共用 `ShopPurchaseConfirm` 二次确认（`.gameDialog(purchaseDialog)`，确认前不扣款）；装饰品已拥有显示「已拥有」；背包列消耗品（药品可用，卡片可看详情不提供购买） |
-| `Features/Shop/ShopDetailSheet.swift` | 商品详情与二次确认：`ShopDetailTarget`（消耗品 / 装饰品 / 医院，统一暴露名称、分类、效果、详细文案、价格、`assetName`、`tint`）、`ShopDetailSelection`（详情弹层入口，含 `allowsPurchase`）、`ShopPurchaseConfirm`（`config(for:store:)` 生成「确认购买「商品名」？」/「确认前往宠物医院？」弹窗文案与 `performPurchase`）、`ShopDetailSheet`（美术大图 150pt + 名称 / 分类 / 效果 / 详细文案 / 价格 + 购买按钮或「已拥有」/ 库存胶囊，`presentationDetents([.medium, .large])`，`.gameDialog(confirmDialog)`） |
+| `Features/Shop/ShopDetailSheet.swift` | 商品详情与二次确认：`ShopDetailTarget`（消耗品 / 装饰品 / 医院，统一暴露名称、分类、效果、详细文案、价格、`assetName`、`tint`）、`ShopDetailSelection`（详情弹层入口，含 `allowsPurchase`）、`ShopPurchaseConfirm`（`canPurchase(_:store:)` 统一判断可否购买、`config(for:store:)` 生成「确认购买「商品名」？」/「确认前往宠物医院？」弹窗文案与 `performPurchase`）、`ShopDetailSheet`（美术大图 150pt + 名称 / 分类 / 效果 / 详细文案 / 价格 + 购买按钮或「已拥有」/ 库存胶囊，`presentationDetents([.medium, .large])`，`.gameDialog(confirmDialog)`） |
 | `Features/Tasks/TasksView.swift` | 任务页（游戏风卡片）：日常任务（图标徽章、进度条、领取按钮 / 已领取）+ 新手任务链（步骤状态图标、进度、奖励、当前步「进行中」标记） |
 | `Features/Archive/ArchiveView.swift` | 档案页（游戏风卡片，无 NavigationStack）：生蛋入口（`canBreed` 时显示，`.gameDialog(breedDialog)` 二次确认列明保留 / 重置项）→ `fullScreenCover` 放入 `GenerationNamingView`；分段：图鉴（4 分区 `LazyVGrid` 图标瓦片 + 进度 + 完成奖励）、称号（佩戴 / 卸下）、成就、回忆录（倒序时间线）、世代（当前 + 历代） |
 | `Features/Archive/GenerationNamingView.swift` | 新一代取名页（游戏风）：必填、`validateGenerationName` 校验（非空且 ≠ 上一代）、取消放弃、确认后整屏 `HatchPerformanceView` 破壳演出，结束后 `breedNextGeneration(name:)`；失败回到取名页 |
@@ -191,7 +191,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 | `Support/GameButtonStyles.swift` | `GamePrimaryButtonStyle`、`GameSecondaryButtonStyle`（44pt 最小高度、禁用态、按压立体下沉；阴影加在背景胶囊 `fill` 上） |
 | `Support/GameDialog.swift` | 游戏风弹窗：`GameDialogConfig` 与 `.gameDialog(_:)` 视图修饰符（overlay 弹窗，替代系统 alert；卡片阴影加在背景形状 `fill` 上） |
 | `Support/GameTabBar.swift` | 自绘底部导航胶囊栏 `GameTabBar`（配合 `RootView` 隐藏系统 tab bar；胶囊阴影 / 描边加在背景形状上） |
-| `Support/ItemPresentation.swift` | `ConsumableItem` / `DecorationItem` 的配色映射（`tint`），商店 / 背包 / 道具面板 / 宠物页装饰品共用 |
+| `Support/ItemPresentation.swift` | `ConsumableItem` / `DecorationItem` 的配色映射（`tint`），商店卡片 / 商品详情 / 背包 / 道具选择面板共用 |
 | `Support/ActivityPresentation.swift` | `ActiveOccupation`（符号、名称、动画主题 = 活动 id、地点场景名、结束时刻、时长）与 `GameState.activeOccupation`：把 `working` / `studying` / `adventuring` 映射为展示信息；`ActivityStageScenes` 为 21 个活动主题 → 15 张地点场景 imageset 的纯函数映射表 |
 | `Support/CountdownViews.swift` | `CountdownFormat`（mm:ss / h:mm:ss）、`ActivityProgressView`（`TimelineView` 每秒刷新 + 游戏字体 + `GameProgressBar`） |
 | `Support/PreviewSupport.swift` | `#if DEBUG` 下的 `PreviewSaveRepository`、`PreviewSettingsRepository`、`GameStore.preview(state:)`、`SettingsStore.preview()` |

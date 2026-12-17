@@ -64,7 +64,7 @@ enum ShopDetailTarget: Identifiable, Equatable {
     var tint: Color {
         switch self {
         case .consumable(let item): return item.tint
-        case .decoration: return GameTheme.lilac
+        case .decoration(let item): return item.tint
         case .hospital: return GameTheme.danger
         }
     }
@@ -99,6 +99,18 @@ enum ShopPurchaseConfirm {
         )
     }
 
+    static func canPurchase(_ target: ShopDetailTarget, store: GameStore) -> Bool {
+        guard let state = store.state else { return false }
+        switch target {
+        case .consumable(let item):
+            return state.currency >= item.price
+        case .decoration(let item):
+            return state.currency >= item.price && !state.ownedDecorations.contains(item.id)
+        case .hospital:
+            return store.canHospital
+        }
+    }
+
     static func performPurchase(_ target: ShopDetailTarget, store: GameStore) {
         switch target {
         case .consumable(let item):
@@ -128,12 +140,7 @@ struct ShopDetailSheet: View {
         return store.state?.ownedDecorations.contains(item.id) ?? false
     }
     private var canPurchase: Bool {
-        switch target {
-        case .consumable, .decoration:
-            return currency >= target.price && !ownedDecoration
-        case .hospital:
-            return store.canHospital
-        }
+        ShopPurchaseConfirm.canPurchase(target, store: store)
     }
     private var primaryButtonTitle: String {
         switch target {
@@ -164,6 +171,9 @@ struct ShopDetailSheet: View {
         }
         .presentationDetents([.medium, .large])
         .gameDialog(confirmDialog)
+        .onChange(of: canPurchase) { _, canBuy in
+            if !canBuy { showConfirm = false }
+        }
     }
 
     private var header: some View {

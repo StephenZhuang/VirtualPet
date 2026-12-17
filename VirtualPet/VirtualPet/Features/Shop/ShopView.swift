@@ -22,18 +22,26 @@ struct ShopView: View {
             ShopDetailSheet(target: selection.target, store: store, allowsPurchase: selection.allowsPurchase)
         }
         .gameDialog(purchaseDialog)
+        .onChange(of: pendingPurchaseAvailable) { _, available in
+            if !available { pendingPurchase = nil }
+        }
     }
 
     private var purchaseDialog: Binding<GameDialogConfig?> {
         Binding(
             get: {
-                guard let target = pendingPurchase else { return nil }
+                guard let target = pendingPurchase,
+                      ShopPurchaseConfirm.canPurchase(target, store: store) else { return nil }
                 return ShopPurchaseConfirm.config(for: target, store: store)
             },
             set: { newValue in
                 if newValue == nil { pendingPurchase = nil }
             }
         )
+    }
+
+    private var pendingPurchaseAvailable: Bool {
+        pendingPurchase.map { ShopPurchaseConfirm.canPurchase($0, store: store) } ?? true
     }
 
     private func content(_ state: GameState) -> some View {
