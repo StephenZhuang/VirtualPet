@@ -1,65 +1,237 @@
 import SwiftUI
 
+enum OnboardingAct: Int, CaseIterable {
+    case meet, naming, hatching, firstMeet
+
+    var stepIndex: Int { rawValue }
+}
+
 struct OnboardingView: View {
     let store: GameStore
+    @State private var act: OnboardingAct = .meet
     @State private var name = ""
-    @State private var isHatching = false
+    @State private var createFailed = false
+    @FocusState private var isNameFocused: Bool
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     private var trimmedName: String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     var body: some View {
-        VStack(spacing: 24) {
-            Spacer()
-            if isHatching {
-                EggHatchAnimation()
-            } else {
-                Ellipse()
-                    .fill(Color(red: 0.96, green: 0.93, blue: 0.82))
-                    .frame(width: 120, height: 150)
-                    .overlay(Ellipse().stroke(Color.brown.opacity(0.25), lineWidth: 2))
-                TextField("给宠物取名", text: $name)
-                    .textFieldStyle(.roundedBorder)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 280)
-                    .submitLabel(.done)
-                Button("确认") {
-                    isHatching = true
-                    Task {
-                        try? await Task.sleep(for: .seconds(1.2))
-                        if !store.completeOnboarding(name: name) {
-                            isHatching = false
-                        }
+        ZStack {
+            switch act {
+            case .meet:
+                meetAct
+            case .naming:
+                namingAct
+            case .hatching:
+                HatchPerformanceView(
+                    name: trimmedName,
+                    onSound: { store.playUISound($0) },
+                    onFinished: { act = .firstMeet }
+                )
+            case .firstMeet:
+                firstMeetAct
+            }
+        }
+        .animation(.easeInOut(duration: 0.35), value: act)
+        .alert("提示", isPresented: $createFailed) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text("名字不能为空，请重新取一个名字。")
+        }
+    }
+
+    // MARK: - 幕 1 相遇
+
+    private var meetAct: some View {
+        ZStack {
+            AdoptionSceneView(sparkleOpacity: 0.5) { size in
+                BreathingEggView()
+                    .frame(width: size.width * AdoptionSceneMetrics.eggWidthRatio,
+                           height: size.width * AdoptionSceneMetrics.eggWidthRatio)
+            }
+            VStack(spacing: 16) {
+                OnboardingStepDots(current: act.stepIndex)
+                    .padding(.top, 8)
+                Spacer()
+                NarrationCard(text: OnboardingCopy.actMeetNarration)
+                    .padding(.horizontal, 24)
+                PrimaryActionButton(title: OnboardingCopy.actMeetButton) {
+                    store.playUISound(.tap)
+                    act = .naming
+                }
+                .padding(.bottom, 16)
+            }
+        }
+    }
+
+    // MARK: - 幕 2 取名
+
+    private var namingAct: some View {
+        ZStack {
+            AdoptionSceneView(sparkleOpacity: 0.5) { size in
+                BreathingEggView()
+                    .frame(width: size.width * AdoptionSceneMetrics.eggWidthRatio,
+                           height: size.width * AdoptionSceneMetrics.eggWidthRatio)
+            }
+            VStack(spacing: 0) {
+                OnboardingStepDots(current: act.stepIndex)
+                    .padding(.top, 8)
+                Spacer(minLength: 12)
+                namingControlsContainer
+            }
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(350))
+            isNameFocused = true
+        }
+    }
+
+    @ViewBuilder
+    private var namingControlsContainer: some View {
+        if verticalSizeClass == .compact {
+            ScrollView {
+                namingControls
+            }
+            .scrollDismissesKeyboard(.interactively)
+        } else {
+            namingControls
+        }
+    }
+
+    private var namingControls: some View {
+        VStack(spacing: 12) {
+            NarrationCard(text: OnboardingCopy.actNameNarration)
+                .padding(.horizontal, 24)
+            TextField(OnboardingCopy.actNamePlaceholder, text: $name)
+                .textFieldStyle(.roundedBorder)
+                .font(.title3)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 280)
+                .focused($isNameFocused)
+                .submitLabel(.done)
+                .onSubmit(submitName)
+                .padding(.horizontal, 24)
+            Text(OnboardingCopy.actNameHint)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.primary.opacity(0.75))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5)
+                .background(.regularMaterial, in: Capsule())
+            PrimaryActionButton(
+                title: OnboardingCopy.actNameButton,
+                isEnabled: !trimmedName.isEmpty,
+                action: submitName
+            )
+            .padding(.top, 4)
+        }
+        .padding(.bottom, 16)
+    }
+
+    private func submitName() {
+        guard !trimmedName.isEmpty else { return }
+        store.playUISound(.tap)
+        isNameFocused = false
+        act = .hatching
+    }
+
+    // MARK: - 幕 4 初见
+
+    private var firstMeetAct: some View {
+        ZStack {
+            AdoptionSceneView(sparkleOpacity: 0.8) { size in
+                PetStageView(loop: .idle, action: nil, stageScale: 1.15)
+                    .frame(width: size.width * AdoptionSceneMetrics.turtleWidthRatio,
+                           height: size.width * AdoptionSceneMetrics.turtleWidthRatio)
+                    .allowsHitTesting(false)
+            }
+            VStack(spacing: 12) {
+                OnboardingStepDots(current: act.stepIndex)
+                    .padding(.top, 8)
+                Spacer()
+                SpeechBubble(text: OnboardingCopy.fill(OnboardingCopy.actFirstMeetBubble, name: trimmedName))
+                    .padding(.horizontal, 24)
+                NarrationCard(text: OnboardingCopy.fill(OnboardingCopy.actFirstMeetNarration, name: trimmedName))
+                    .padding(.horizontal, 24)
+                PrimaryActionButton(
+                    title: OnboardingCopy.fill(OnboardingCopy.actFirstMeetButton, name: trimmedName)
+                ) {
+                    store.playUISound(.tap)
+                    if !store.completeOnboarding(name: name) {
+                        createFailed = true
                     }
                 }
-                .buttonStyle(.borderedProminent)
-                .frame(minHeight: 44)
-                .disabled(trimmedName.isEmpty)
+                .padding(.top, 4)
+                .padding(.bottom, 16)
             }
-            Spacer()
         }
-        .padding()
     }
 }
 
-struct EggHatchAnimation: View {
-    @State private var wobble = false
+// MARK: - 共享子组件
+
+private struct OnboardingStepDots: View {
+    let current: Int
+    private let total = 4
 
     var body: some View {
-        VStack(spacing: 12) {
-            Ellipse()
-                .fill(Color(red: 0.96, green: 0.93, blue: 0.82))
-                .frame(width: 120, height: 150)
-                .overlay(Ellipse().stroke(Color.brown.opacity(0.25), lineWidth: 2))
-                .rotationEffect(.degrees(wobble ? 8 : -8))
-                .animation(.easeInOut(duration: 0.15).repeatCount(8, autoreverses: true), value: wobble)
-                .onAppear { wobble = true }
-            ProgressView()
+        HStack(spacing: 8) {
+            ForEach(0..<total, id: \.self) { index in
+                Capsule()
+                    .fill(dotColor(index))
+                    .frame(width: index == current ? 22 : 8, height: 8)
+            }
         }
+        .animation(.easeInOut(duration: 0.2), value: current)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("领养进度 \(current + 1) / \(total)")
+    }
+
+    private func dotColor(_ index: Int) -> Color {
+        if index == current { return .accentColor }
+        if index < current { return .accentColor.opacity(0.45) }
+        return .secondary.opacity(0.3)
     }
 }
 
-#Preview {
+private struct PrimaryActionButton: View {
+    let title: String
+    var isEnabled = true
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.headline)
+                .frame(maxWidth: 280)
+                .frame(minHeight: 44)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .disabled(!isEnabled)
+    }
+}
+
+private struct BreathingEggView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var breathing = false
+
+    var body: some View {
+        Image("turtle_egg_01")
+            .resizable()
+            .scaledToFit()
+            .scaleEffect(breathing ? 1.02 : 1.0)
+            .animation(
+                reduceMotion ? nil : .easeInOut(duration: 1.2).repeatForever(autoreverses: true),
+                value: breathing
+            )
+            .task { breathing = true }
+            .accessibilityHidden(true)
+    }
+}
+
+#Preview("领养开场") {
     OnboardingView(store: .preview(state: nil))
 }
