@@ -67,7 +67,7 @@
 
 | 主题 | 归档文件（art/actions/） | App imageset | 生成源图（vibe_images/） | 状态 |
 |------|---------------------------|--------------|--------------------------|------|
-| flyer | `turtle_flyer_v1_01.png` … `turtle_flyer_v1_04.png` | `turtle_flyer_01` … `turtle_flyer_04` | — | 待生成 |
+| flyer | `turtle_flyer_v1_01.png` … `turtle_flyer_v1_04.png` | `turtle_flyer_01` … `turtle_flyer_04` | `turtle_busy_flyer_sheet_clean2_1797492674261_f130fd68.png`（去阴影、第 4 帧改为手持传单后抠图） | 已确认并入库（v1） |
 | waiter | `turtle_waiter_v1_01.png` … `turtle_waiter_v1_04.png` | `turtle_waiter_01` … `turtle_waiter_04` | — | 待生成 |
 | librarian | `turtle_librarian_v1_01.png` … `turtle_librarian_v1_04.png` | `turtle_librarian_01` … `turtle_librarian_04` | — | 待生成 |
 | diving_guide | `turtle_diving_guide_v1_01.png` … `turtle_diving_guide_v1_04.png` | `turtle_diving_guide_01` … `turtle_diving_guide_04` | — | 待生成 |
@@ -95,7 +95,7 @@
 
 | 场景（imageset） | 归档文件（art/scenes/） | 内容 | 对应活动 | 生成源图（vibe_images/） | 状态 |
 |------|------|------|------|------|------|
-| `scene_street` | `scene_street_v1.png` | 暖阳街角 / 小广场，路灯、公告栏 | 发传单 | — | 待生成 |
+| `scene_street` | `scene_street_v1.png` | 暖阳街角 / 小广场，路灯、公告栏 | 发传单 | `scene_street_1797492410178_9389ba5a.png` | 已确认并入库（v1） |
 | `scene_restaurant` | `scene_restaurant_v1.png` | 温馨小餐厅，餐桌、出餐台 | 餐厅服务员 | — | 待生成 |
 | `scene_library` | `scene_library_v1.png` | 木书架阅览区 | 图书管理员、阅读课 | — | 待生成 |
 | `scene_lab` | `scene_lab_v1.png` | 海洋研究实验室，实验台、烧瓶、显微镜 | 海洋研究员、海洋学进修 | — | 待生成 |
