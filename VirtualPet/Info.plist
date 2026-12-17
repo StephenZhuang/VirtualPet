@@ -10,5 +10,14 @@
 		<string>ResourceHanRoundedCN-Bold.ttf</string>
 		<string>ResourceHanRoundedCN-Heavy.ttf</string>
 	</array>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>launch_background</string>
+		<key>UIImageName</key>
+		<string>launch_mascot</string>
+		<key>UIImageRespectsSafeAreaInsets</key>
+		<true/>
+	</dict>
 </dict>
 </plist>
