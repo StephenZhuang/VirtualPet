@@ -71,7 +71,7 @@ struct ShopView: View {
 
     private func currencyBadge(_ state: GameState) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: "shell.fill")
+            Image(systemName: "fossil.shell.fill")
                 .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(GameTheme.goldDeep)
             Text("\(state.currency)")
@@ -329,7 +329,7 @@ struct ShopView: View {
     private func priceButton(_ price: Int, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 3) {
-                Image(systemName: "shell.fill")
+                Image(systemName: "fossil.shell.fill")
                     .font(.system(size: 11, weight: .bold))
                 Text("\(price)")
                     .monospacedDigit()

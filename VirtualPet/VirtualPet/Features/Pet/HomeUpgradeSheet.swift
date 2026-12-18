@@ -100,7 +100,7 @@ struct HomeUpgradeSheet: View {
                         Spacer(minLength: 0)
                     }
                     HStack(spacing: 6) {
-                        Image(systemName: "shell.fill")
+                        Image(systemName: "fossil.shell.fill")
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(GameTheme.goldDeep)
                         Text("费用 \(next.upgradeCost) 贝壳")
@@ -128,7 +128,7 @@ struct HomeUpgradeSheet: View {
                     .foregroundStyle(GameTheme.textPrimary)
                 Spacer()
                 HStack(spacing: 4) {
-                    Image(systemName: "shell.fill")
+                    Image(systemName: "fossil.shell.fill")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(GameTheme.goldDeep)
                     Text("\(state.currency)")

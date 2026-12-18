@@ -141,7 +141,7 @@ struct PetHomeView: View {
 
     private func currencyPill(_ state: GameState) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: "shell.fill")
+            Image(systemName: "fossil.shell.fill")
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(GameTheme.goldDeep)
                 .symbolEffect(.bounce, value: state.currency)
