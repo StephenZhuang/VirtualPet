@@ -5,7 +5,9 @@ struct PetStageView: View {
     let loop: StageLoop
     let action: StageAction?
     var stageScale: Double = 1
+    var bounceTrigger: Int = 0
     @State private var scene = PetStageScene(size: .zero)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { proxy in
@@ -27,6 +29,11 @@ struct PetStageView: View {
                 .onChange(of: action) { _, newAction in
                     if let newAction {
                         scene.playOnce(newAction)
+                    }
+                }
+                .onChange(of: bounceTrigger) { _, _ in
+                    if !reduceMotion {
+                        scene.bounce()
                     }
                 }
         }

@@ -78,6 +78,22 @@ final class PetStageScene: SKScene {
         playLoop(newLoop)
     }
 
+    /// 阶段提升时的短弹跳反馈（独立 action key，不打断循环 / 单次动作）
+    func bounce() {
+        guard petNode.action(forKey: "bounce") == nil else { return }
+        let up = SKAction.group([
+            .scale(to: 1.12, duration: 0.14),
+            .moveBy(x: 0, y: 14, duration: 0.14)
+        ])
+        let down = SKAction.group([
+            .scale(to: 1.0, duration: 0.22),
+            .moveBy(x: 0, y: -14, duration: 0.22)
+        ])
+        up.timingMode = .easeOut
+        down.timingMode = .easeInEaseOut
+        petNode.run(.sequence([up, down]), withKey: "bounce")
+    }
+
     func playOnce(_ action: StageAction, completion: (() -> Void)? = nil) {
         actionToken = UUID()
         let token = actionToken

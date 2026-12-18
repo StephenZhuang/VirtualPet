@@ -15,6 +15,8 @@ struct PetHomeView: View {
     @State private var showHomeSheet = false
     @State private var showSettings = false
     @State private var rewards: [FloatingReward] = []
+    @State private var stageBounceTrigger = 0
+    @State private var levelPulse = false
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -61,6 +63,9 @@ struct PetHomeView: View {
                     onCancel: { self.interaction = nil }
                 )
             }
+        }
+        .onChange(of: store.state?.growthXp) { oldXp, newXp in
+            handleGrowthChange(from: oldXp, to: newXp)
         }
     }
 
@@ -113,6 +118,8 @@ struct PetHomeView: View {
                     foreground: GameTheme.leafDeep,
                     background: GameTheme.leaf.opacity(0.22)
                 )
+                .scaleEffect(levelPulse ? 1.14 : 1)
+                .animation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.45), value: levelPulse)
                 GameProgressBar(progress: levelProgress(state), height: 8)
                     .frame(minWidth: 36, maxWidth: 92)
                     .accessibilityLabel("等级进度")
@@ -231,7 +238,7 @@ struct PetHomeView: View {
                 .scaledToFill()
                 .id(stageImageName(state))
                 .transition(.opacity)
-            PetStageView(loop: loop(for: state), action: stageAction, stageScale: state.stage.scale)
+            PetStageView(loop: loop(for: state), action: stageAction, stageScale: state.stage.scale, bounceTrigger: stageBounceTrigger)
                 .allowsHitTesting(false)
             if state.activeOccupation == nil {
                 decorationsOverlay(state.ownedDecorations)
@@ -525,6 +532,21 @@ struct PetHomeView: View {
     }
 
     // MARK: - 交互与飘字
+
+    /// 成长值增长触发的阶段 / 等级反馈：阶段提升宠物弹跳，等级提升数字跳动（轻提示 / 音效由 GameEvent toast 承担）
+    private func handleGrowthChange(from oldXp: Int?, to newXp: Int?) {
+        guard let oldXp, let newXp, newXp > oldXp else { return }
+        if GrowthStage.forXp(newXp) > GrowthStage.forXp(oldXp) {
+            stageBounceTrigger += 1
+        }
+        if GameRules.level(forGrowthXp: newXp) > GameRules.level(forGrowthXp: oldXp), !reduceMotion {
+            levelPulse = true
+            Task {
+                try? await Task.sleep(for: .milliseconds(220))
+                levelPulse = false
+            }
+        }
+    }
 
     private func handlePickerDismiss() {
         if let pending = pendingSelection {
