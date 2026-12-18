@@ -11,6 +11,7 @@ nonisolated final class TestClock: GameClock {
 nonisolated final class InMemorySaveRepository: SaveRepository {
     var loadResult: SaveLoadResult
     private(set) var savedStates: [GameState] = []
+    var failsSave = false
 
     init(_ loadResult: SaveLoadResult = .empty) {
         self.loadResult = loadResult
@@ -21,6 +22,7 @@ nonisolated final class InMemorySaveRepository: SaveRepository {
     }
 
     func save(_ state: GameState) throws {
+        if failsSave { throw SaveStubError.failed }
         savedStates.append(state)
         loadResult = .loaded(state)
     }
@@ -28,6 +30,10 @@ nonisolated final class InMemorySaveRepository: SaveRepository {
     func clear() throws {
         loadResult = .empty
     }
+}
+
+nonisolated enum SaveStubError: Error {
+    case failed
 }
 
 nonisolated enum TestCalendar {

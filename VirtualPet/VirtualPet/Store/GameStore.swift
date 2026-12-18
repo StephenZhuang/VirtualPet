@@ -23,6 +23,7 @@ final class GameStore {
     private let repository: SaveRepository
     private let random: RandomSource
     private var isForeground = true
+    private var hasReportedSaveFailure = false
 
     init(
         clock: GameClock = SystemClock(),
@@ -332,6 +333,13 @@ final class GameStore {
 
     private func persist() {
         guard let state, !isBlocked else { return }
-        try? repository.save(state)
+        do {
+            try repository.save(state)
+            hasReportedSaveFailure = false
+        } catch {
+            guard !hasReportedSaveFailure else { return }
+            hasReportedSaveFailure = true
+            enqueueToast("存档保存失败")
+        }
     }
 }

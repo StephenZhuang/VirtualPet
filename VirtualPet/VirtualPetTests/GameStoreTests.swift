@@ -173,4 +173,28 @@ final class GameStoreTests: XCTestCase {
         XCTAssertEqual(store.state?.growthXp, 2)
         XCTAssertEqual(store.state?.lastUpdatedAt, clock.now)
     }
+
+    func testSaveFailureShowsToastOnceUntilSaveSucceedsAgain() {
+        var saved = GameState(createdAt: base, petName: "小龟")
+        saved.lastUpdatedAt = base
+        let repo = InMemorySaveRepository(.loaded(saved))
+        let clock = TestClock(base)
+        let store = GameStore(clock: clock, repository: repo)
+        repo.failsSave = true
+        clock.now = base.addingTimeInterval(1)
+        store.tick()
+        XCTAssertEqual(store.toasts.filter { $0.text == "存档保存失败" }.count, 1)
+
+        clock.now = base.addingTimeInterval(2)
+        store.tick()
+        XCTAssertEqual(store.toasts.filter { $0.text == "存档保存失败" }.count, 1)
+
+        repo.failsSave = false
+        clock.now = base.addingTimeInterval(3)
+        store.tick()
+        repo.failsSave = true
+        clock.now = base.addingTimeInterval(4)
+        store.tick()
+        XCTAssertEqual(store.toasts.filter { $0.text == "存档保存失败" }.count, 2)
+    }
 }
