@@ -396,8 +396,8 @@ struct PetHomeView: View {
 
     private func decorationsOverlay(_ owned: [String]) -> some View {
         let items = ItemCatalog.ownedDecorations(in: owned)
-        let hanging = items.filter { $0.categoryName != "摆件" }
-        let standing = items.filter { $0.categoryName == "摆件" }
+        let hanging = items.filter { $0.category != .standing }
+        let standing = items.filter { $0.category == .standing }
         return VStack {
             HStack(spacing: 4) {
                 ForEach(hanging) { decorationArt($0) }

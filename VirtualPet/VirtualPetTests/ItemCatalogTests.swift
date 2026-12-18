@@ -67,6 +67,22 @@ final class ItemCatalogTests: XCTestCase {
                        ["shell_wind_chime", "coral_ornament"])
     }
 
+    func testStableCategoriesMatchDisplayNames() {
+        XCTAssertEqual(ItemCatalog.foods.map(\.category), [.snack, .snack, .food, .food, .feast, .feast])
+        XCTAssertEqual(ItemCatalog.cleaners.map(\.category), [.cleaner, .cleaner, .cleaner])
+        XCTAssertEqual(ItemCatalog.toys.map(\.category), [
+            .sportToy, .sportToy, .puzzleToy, .puzzleToy, .modelToy, .modelToy
+        ])
+        XCTAssertEqual(ItemCatalog.medicines.map(\.category), [.medicine])
+        XCTAssertEqual(ItemCatalog.decorations.map(\.category), [
+            .hanging, .hanging, .standing, .standing, .ambient, .ambient
+        ])
+        XCTAssertEqual(ConsumableCategory.allCases.map(\.displayName), [
+            "零食", "食物", "大餐", "清洁用品", "运动玩具", "益智玩具", "模型玩具", "药品"
+        ])
+        XCTAssertEqual(DecorationCategory.allCases.map(\.displayName), ["挂饰", "摆件", "氛围"])
+    }
+
     func testConsumablesLookup() {
         XCTAssertEqual(ItemCatalog.allConsumables.count, 16)
         XCTAssertEqual(ItemCatalog.consumable(id: "soap")?.kind, .cleaner)

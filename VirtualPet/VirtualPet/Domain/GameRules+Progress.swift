@@ -301,7 +301,7 @@ nonisolated extension GameRules {
     }
 
     static func canBreed(_ state: GameState) -> Bool {
-        state.stage >= .adult && state.education >= .university
+        state.activity == .idle && state.stage >= .adult && state.education >= .university
     }
 
     static func breedNextGeneration(

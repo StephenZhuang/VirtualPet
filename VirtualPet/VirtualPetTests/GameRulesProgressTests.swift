@@ -168,6 +168,22 @@ final class GameRulesProgressTests: XCTestCase {
         XCTAssertFalse(GameRules.canBreed(state))
     }
 
+    func testBreedRequiresIdleActivity() {
+        var state = makeState()
+        state.growthXp = 900
+        state.education = .university
+        XCTAssertTrue(GameRules.canBreed(state))
+        for activity in [ActivityState.working, .studying, .adventuring, .sleeping] {
+            state.activity = activity
+            XCTAssertFalse(GameRules.canBreed(state))
+            XCTAssertEqual(GameRules.breedNextGeneration(&state, name: "小豆", at: start), .requirementNotMet)
+            XCTAssertEqual(state.generation, 1)
+            XCTAssertEqual(state.petName, "小龟")
+        }
+        state.activity = .idle
+        XCTAssertTrue(GameRules.canBreed(state))
+    }
+
     func testBreedValidationOrderAndNameRules() {
         var state = makeState()
         XCTAssertEqual(GameRules.breedNextGeneration(&state, name: "小豆", at: start), .requirementNotMet)
@@ -188,7 +204,6 @@ final class GameRulesProgressTests: XCTestCase {
         state.education = .university
         state.attributes = PetAttributes(intelligence: 45, physique: 38, charm: 12)
         state.stats = PetStats(satiety: 30, cleanliness: 40, mood: 50, energy: 60, health: 20)
-        state.activity = .sleeping
         state.counters = GameCounters(feed: 3, bath: 2, play: 1, sleep: 2, work: 5, study: 4, adventure: 2)
         state.completedCourses = ["primary_school", "middle_school", "university"]
         state.sicknessAidUsed = true

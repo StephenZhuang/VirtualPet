@@ -181,20 +181,57 @@ final class GameStoreTests: XCTestCase {
         let clock = TestClock(base)
         let store = GameStore(clock: clock, repository: repo)
         repo.failsSave = true
-        clock.now = base.addingTimeInterval(1)
+        clock.now = base.addingTimeInterval(10)
         store.tick()
         XCTAssertEqual(store.toasts.filter { $0.text == "存档保存失败" }.count, 1)
 
-        clock.now = base.addingTimeInterval(2)
+        clock.now = base.addingTimeInterval(20)
         store.tick()
         XCTAssertEqual(store.toasts.filter { $0.text == "存档保存失败" }.count, 1)
 
         repo.failsSave = false
-        clock.now = base.addingTimeInterval(3)
+        clock.now = base.addingTimeInterval(30)
         store.tick()
         repo.failsSave = true
-        clock.now = base.addingTimeInterval(4)
+        clock.now = base.addingTimeInterval(40)
         store.tick()
         XCTAssertEqual(store.toasts.filter { $0.text == "存档保存失败" }.count, 2)
+    }
+
+    func testTickThrottlesPersistWithoutEvents() {
+        var saved = GameState(createdAt: base, petName: "小龟")
+        saved.lastUpdatedAt = base
+        let repo = InMemorySaveRepository(.loaded(saved))
+        let clock = TestClock(base)
+        let store = GameStore(clock: clock, repository: repo)
+        let savedCountAfterLoad = repo.savedStates.count
+
+        for second in 1...9 {
+            clock.now = base.addingTimeInterval(TimeInterval(second))
+            store.tick()
+        }
+        XCTAssertEqual(repo.savedStates.count, savedCountAfterLoad)
+        XCTAssertEqual(store.state?.lastUpdatedAt, base.addingTimeInterval(9))
+
+        clock.now = base.addingTimeInterval(10)
+        store.tick()
+        XCTAssertEqual(repo.savedStates.count, savedCountAfterLoad + 1)
+        XCTAssertEqual(repo.savedStates.last?.lastUpdatedAt, clock.now)
+    }
+
+    func testTickPersistsImmediatelyWhenProgressEventsOccur() {
+        let repo = InMemorySaveRepository(.empty)
+        let clock = TestClock(base)
+        let store = GameStore(
+            clock: clock, repository: repo, random: StubRandomSource([20, 0])
+        )
+        XCTAssertTrue(store.completeOnboarding(name: "小龟"))
+        XCTAssertTrue(store.startJob(id: "flyer"))
+        let savedCountBefore = repo.savedStates.count
+
+        clock.now = base.addingTimeInterval(1800)
+        store.tick()
+        XCTAssertEqual(repo.savedStates.count, savedCountBefore + 1)
+        XCTAssertEqual(repo.savedStates.last?.counters.work, 1)
     }
 }

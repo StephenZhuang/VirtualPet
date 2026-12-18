@@ -24,6 +24,8 @@ final class GameStore {
     private let random: RandomSource
     private var isForeground = true
     private var hasReportedSaveFailure = false
+    private var lastPersistAt: Date?
+    private static let tickPersistInterval: TimeInterval = 10
 
     init(
         clock: GameClock = SystemClock(),
@@ -103,8 +105,15 @@ final class GameStore {
         current.lastUpdatedAt = now
         GameRules.recordProgressEvents(before: before, after: current, at: now, log: log)
         state = current
-        persist()
+        if !log.events.isEmpty || shouldPersistOnTick(at: now) {
+            persist()
+        }
         emit(log)
+    }
+
+    private func shouldPersistOnTick(at now: Date) -> Bool {
+        guard let lastPersistAt else { return true }
+        return now.timeIntervalSince(lastPersistAt) >= Self.tickPersistInterval
     }
 
     func handleBackground() {
@@ -141,7 +150,12 @@ final class GameStore {
     @discardableResult
     func resetSave() -> Bool {
         guard !isBlocked else { return false }
-        try? repository.clear()
+        do {
+            try repository.clear()
+        } catch {
+            enqueueToast("存档重置失败")
+            return false
+        }
         state = nil
         notice = nil
         toasts = []
@@ -296,9 +310,7 @@ final class GameStore {
             current.lastUpdatedAt = now
         }
         let error = body(&current, now, log)
-        if error == nil {
-            GameRules.recordProgressEvents(before: before, after: current, at: now, log: log)
-        }
+        GameRules.recordProgressEvents(before: before, after: current, at: now, log: log)
         state = current
         persist()
         if error == nil, let sound {
@@ -335,6 +347,7 @@ final class GameStore {
         guard let state, !isBlocked else { return }
         do {
             try repository.save(state)
+            lastPersistAt = clock.now
             hasReportedSaveFailure = false
         } catch {
             guard !hasReportedSaveFailure else { return }

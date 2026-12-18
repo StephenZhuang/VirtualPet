@@ -12,6 +12,7 @@ nonisolated final class InMemorySaveRepository: SaveRepository {
     var loadResult: SaveLoadResult
     private(set) var savedStates: [GameState] = []
     var failsSave = false
+    var failsClear = false
 
     init(_ loadResult: SaveLoadResult = .empty) {
         self.loadResult = loadResult
@@ -28,6 +29,7 @@ nonisolated final class InMemorySaveRepository: SaveRepository {
     }
 
     func clear() throws {
+        if failsClear { throw SaveStubError.failed }
         loadResult = .empty
     }
 }

@@ -84,9 +84,13 @@ final class AudioController: @unchecked Sendable {
 
     private func configureSessionIfNeeded() {
         guard !isSessionConfigured else { return }
-        isSessionConfigured = true
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+        do {
+            try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+        } catch {
+            return
+        }
+        isSessionConfigured = true
         Task {
             try? await session.activate(options: [])
         }

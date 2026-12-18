@@ -91,33 +91,33 @@ struct ShopView: View {
 
     @ViewBuilder
     private func shopCards(_ state: GameState) -> some View {
-        ForEach(["零食", "食物", "大餐"], id: \.self) { category in
-            section(title: category, spacingTop: category == "零食" ? 0 : 6) {
-                ForEach(ItemCatalog.foods.filter { $0.categoryName == category }) { item in
+        ForEach([ConsumableCategory.snack, .food, .feast], id: \.self) { category in
+            section(title: category.displayName, spacingTop: category == .snack ? 0 : 6) {
+                ForEach(ItemCatalog.foods.filter { $0.category == category }) { item in
                     consumableCard(item, state: state)
                 }
             }
         }
-        section(title: "清洁用品", spacingTop: 6) {
+        section(title: ConsumableCategory.cleaner.displayName, spacingTop: 6) {
             ForEach(ItemCatalog.cleaners) { item in
                 consumableCard(item, state: state)
             }
         }
-        ForEach(["运动玩具", "益智玩具", "模型玩具"], id: \.self) { category in
-            section(title: "玩具 · \(category)", spacingTop: 6) {
-                ForEach(ItemCatalog.toys.filter { $0.categoryName == category }) { item in
+        ForEach([ConsumableCategory.sportToy, .puzzleToy, .modelToy], id: \.self) { category in
+            section(title: "玩具 · \(category.displayName)", spacingTop: 6) {
+                ForEach(ItemCatalog.toys.filter { $0.category == category }) { item in
                     consumableCard(item, state: state)
                 }
             }
         }
-        ForEach(["挂饰", "摆件", "氛围"], id: \.self) { category in
-            section(title: "装饰品 · \(category)", spacingTop: 6) {
-                ForEach(ItemCatalog.decorations.filter { $0.categoryName == category }) { item in
+        ForEach([DecorationCategory.hanging, .standing, .ambient], id: \.self) { category in
+            section(title: "装饰品 · \(category.displayName)", spacingTop: 6) {
+                ForEach(ItemCatalog.decorations.filter { $0.category == category }) { item in
                     decorationCard(item, state: state)
                 }
             }
         }
-        section(title: "药品", spacingTop: 6) {
+        section(title: ConsumableCategory.medicine.displayName, spacingTop: 6) {
             ForEach(ItemCatalog.medicines) { item in
                 consumableCard(item, state: state)
             }

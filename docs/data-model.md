@@ -91,8 +91,9 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 ### 2.2 `GameStore` 读档与落盘
 
 - `loadInitial()`：`.empty` → `state = nil`；`.loaded` → `settleOffline(&loaded, at: clock.now, log:)` + 事件转 toast + `persist()`；`.corrupted` → `state = nil` + `notice = "存档损坏，已重新开始"`；`.unsupportedVersion` → `state = nil`、`isBlocked = true`、`notice = "存档版本过高，无法读取"`。
-- `persist()`：`guard let state, !isBlocked else { return }`；写入成功清除失败标记；写入抛错时仅在连续失败中首次入队「存档保存失败」toast，直到下一次写入成功后才允许再次提示。
-- `resetSave()`（M4）：`guard !isBlocked`；`try? repository.clear()`；`state = nil`；清空 toasts；下次显示领养流程。**不影响** `SettingsStore`（音效 / BGM 开关保留）。
+- `persist()`：`guard let state, !isBlocked else { return }`；写入成功清除失败标记并记录成功落盘时间 `lastPersistAt`；写入抛错时仅在连续失败中首次入队「存档保存失败」toast，直到下一次写入成功后才允许再次提示（失败的写入不更新 `lastPersistAt`，下一次 tick 会重试）。
+- `tick()` 落盘节流：`delta > 0` 的在线 tick 仅在「本次有进度事件」或「距上次成功落盘 ≥ 10 秒（或从未成功落盘）」时调用 `persist()`；内存状态每次 tick 照常更新，仅推迟写盘；`delta < 0` 重置时间戳时仍立即落盘；`mutate` / `completeOnboarding` / `handleForeground` / `handleBackground` 不受节流影响，状态变更与结算后立即落盘。
+- `resetSave()`（M4）：`guard !isBlocked`；`do { try repository.clear() } catch { 入队「存档重置失败」toast 并返回 false，保留 state / notice / toasts }`；成功后 `state = nil`、清空 `notice` 与 `toasts`、返回 true；下次显示领养流程。**不影响** `SettingsStore`（音效 / BGM 开关保留）。
 
 ### 2.3 设置（M4，`Services/SettingsRepository.swift` / `Store/SettingsStore.swift`）
 
@@ -204,7 +205,7 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 - `validateGenerationName(_ raw: String, previousName: String) -> String?`：去首尾空白后非空且不等于 `previousName`（上一代名字），否则 `nil`。
 - `makeInitialState(name:now:calendar:)`：同上 M1，另外 `daily.date = dayKey(now)`、其余新字段为默认值。
 - `breedNextGeneration(_ state: inout GameState, name raw: String, at now: Date, calendar: Calendar = .current, log: GameEventLog? = nil) -> GameRuleError?`：
-  - 校验顺序：`canBreed(state)`（阶段 ≥ 成年龟 且 学历 ≥ 大学）不满足 → `.requirementNotMet`；名字空 → `.invalidName`；与上一代同名 → `.nameDuplicate`。
+  - 校验顺序：`canBreed(state)`（活动空闲 且 阶段 ≥ 成年龟 且 学历 ≥ 大学）不满足 → `.requirementNotMet`；名字空 → `.invalidName`；与上一代同名 → `.nameDuplicate`。
   - 结算：上一代记录追加到 `lineage`（`generation` = 当前世代、`name` = 当前 `petName`、`startedAt` = 上一条 lineage 的 `retiredAt`，首代为 `createdAt`、`retiredAt` = now、`finalStage` / `finalLevel` = 按当前 `growthXp` 推导）；`generation += 1`；`petName = 新名字`；`stats = PetStats()`（80/80/80/80/100）；`attributes` 各项 = 上一代各项 ÷ 10（整除向下取整）；`education = .none`；`growthXp = 0`；`activity = .idle`、`activityID = nil`、`activityEndAt = nil`；`counters = GameCounters()`；`completedCourses = []`；`sicknessAidUsed = false`。
   - 保留：`currency`、`inventory`、`ownedDecorations`、`homeLevel`、`codex`、`achievements`、`unlockedTitles`、`equippedTitle`、`memoir`（追加 `gen_born_<世代>`）、`onboarding`（含购买标记）、`daily`、`createdAt`。
   - 末尾 `evaluateProgress`（世代替换后照常评估 第 2 代 / 第 3 代成就）。
@@ -462,6 +463,8 @@ M2/M3 新增：`notSick`、`requirementNotMet`、`insufficientEnergy`、`already
 ### 5.1 食品（6 种）、清洁用品（3 种）、玩具（6 种）、装饰品（6 种）
 
 同 M1（字段与数值不变）。`ItemKind` 新增 `medicine`。`ConsumableItem` 与 `DecorationItem` 均新增 `detail`（商品详细文案，1–2 句风味介绍，与效果说明分开展示）与只读计算属性 `assetName`（`"item_\(id)"`，对应 `Assets.xcassets` 商品美术 imageset）；`DecorationItem` 不再有 `symbolName` 字段，展示改用商品美术图。详细文案全文见 `docs/superpowers/specs/2026-12-17-shop-detail-art-confirmation-design.md` §4。
+
+- 分类（2026-12-18 评审修复）：商品分类以稳定枚举建模，不再用中文字符串比较——`ConsumableItem.category: ConsumableCategory`（`snack` 零食 / `food` 食物 / `feast` 大餐 / `cleaner` 清洁用品 / `sportToy` 运动玩具 / `puzzleToy` 益智玩具 / `modelToy` 模型玩具 / `medicine` 药品）、`DecorationItem.category: DecorationCategory`（`hanging` 挂饰 / `standing` 摆件 / `ambient` 氛围）；`categoryName` 保留为只读计算属性（返回枚举 `displayName`），展示文案不变。`ShopView` 分区过滤与 `PetHomeView` 装饰品摆放（摆件 / 非摆件）均按枚举判断。
 
 ### 5.2 药品（新增，`ItemCatalog.medicines`）
 

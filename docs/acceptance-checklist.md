@@ -1,9 +1,9 @@
 # 丸子龟人工验收清单（M1–M4 + 开局领养）
 
-> 自动验证范围：编译通过 + 133 项单元测试通过（`-only-testing:VirtualPetTests`）。
+> 自动验证范围：编译通过 + 139 项单元测试通过（`-only-testing:VirtualPetTests`）。
 > 本清单覆盖模拟器 / 真机上的人工验收项（UI、美术观感、音频听感、设备适配、数值手感）；未勾选前不视为验收通过。
 > 建议环境：Xcode 27.3，scheme `VirtualPet`，iPhone 18 Pro 模拟器（iOS 27.2）或真机。需要重来时：设置 → 存档 → 「重置存档」（音效 / BGM 开关不会被清）。
-> 验收记录：用户 2026-12-18 反馈人工验收基本完毕（A–H 节必需项按此回写为已勾选；标注「可选」项未勾选）。验收后新增改动（商店分区顺序按规格 8.2 调整、阶段 / 等级提升反馈动画、存档写入失败提示）未经另行人工复验。
+> 验收记录：用户 2026-12-18 反馈人工验收基本完毕（A–H 节必需项按此回写为已勾选；标注「可选」项未勾选）。验收后新增改动（商店分区顺序按规格 8.2 调整、阶段 / 等级提升反馈动画、存档写入失败提示、代码评审 6 项修复，见 I / J 节）未经另行人工复验。
 
 ## A. 开局领养（四幕式开场）
 
@@ -130,8 +130,21 @@
 | 2 | 商店分区顺序 | 已按规格 8.2 调整 `ShopView`：食品 → 清洁用品 → 玩具三类 → 装饰品三类 → 药品 → 医院服务 |
 | 3 | 低值气泡与生病互斥 | 已回写规格 4.9：生病时显示生病提示条并隐藏低值气泡 |
 | 4 | 阶段 / 等级提升动画 | 已补齐：跨阶段舞台短弹跳 + 等级胶囊弹性脉冲（减弱动态效果时跳过），观感随人工验收 |
-| 5 | 轻交互单测 | 已抽离 `Domain/CareInteractionRules.swift` 纯函数并新增 4 项单测（共 133 项全绿） |
+| 5 | 轻交互单测 | 已抽离 `Domain/CareInteractionRules.swift` 纯函数并新增 4 项单测（共 139 项全绿） |
 | 6 | 数值试玩校准 | 待用户模拟器试玩后确定是否调数值（AI 未执行，仅按规格与 `docs/data-model.md` 实现并经单测覆盖） |
 | 7 | 发布准备 / UI 测试 | 仅 TestFlight 分发，不上架 App Store（用户 2026-12-18 确认）：App 隐私 / 类别 / 年龄分级不处理；`VirtualPetUITests` 为空占位（按约定只跑单元测试） |
-| 8 | 落盘与存档限制 | 写入失败已补「存档保存失败」toast（连续失败只提示一次，写入成功后恢复可再提示）；tick 仍每秒落盘一次（存档较小，可接受）；存档版本过高仍只读屏蔽（提示「存档版本过高，无法读取」），无内置恢复入口（已知限制） |
+| 8 | 落盘与存档限制 | 写入失败已补「存档保存失败」toast（连续失败只提示一次，写入成功后恢复可再提示）；2026-12-18 评审修复后 `tick()` 无事件时落盘节流为每 10 秒（事件 / 意图 / 前后台切换仍立即落盘，杀进程至多丢约 10 秒在线衰减，由下次启动离线结算补齐）；存档版本过高仍只读屏蔽（提示「存档版本过高，无法读取」），无内置恢复入口（已知限制） |
 | 9 | 音频数量 | 规格已为约 14 个短音效，实现 14 个短音效 + 1 首 BGM（`bgm_main`），一致 |
+
+## J. 代码评审修复（2026-12-18）
+
+> 项目整体评审列出的 6 项发现（用户确认「全部修复」），已全部处理并通过单元测试（共 139 项全绿）；行为变更均先写失败测试再实现。
+
+| # | 级别 | 发现 | 处理结果 |
+|---|------|------|----------|
+| 1 | 中 | 生蛋可在打工 / 学习 / 冒险进行中触发，活动（含预扣学费）被静默重置 | `canBreed` 增加 `activity == .idle`（规格 7.6 同步补「活动空闲」）；忙碌中档案页生蛋入口隐藏，规则层返回 `.requirementNotMet` 且状态不变；新增 `testBreedRequiresIdleActivity` |
+| 2 | 低 | `mutate` 失败路径跳过 `recordProgressEvents`，失败意图补齐时间内触发的生病等事件丢失 | 无论成败均调用 `recordProgressEvents`（事件为状态 diff，天然安全）；新增 `testFailedIntentStillEmitsProgressEventsFromElapsedTime` |
+| 3 | 低 | `resetSave()` `try? repository.clear()` 吞错且恒返回 `true` | `do / catch`：失败入队「存档重置失败」toast 并返回 `false`，保留 `state` / `notice`；成功路径不变；`InMemorySaveRepository` 新增 `failsClear`；新增 `testResetSaveFailureKeepsStateAndToastsError` |
+| 4 | 低·可维护性 | 商店 / 宠物页按中文 `categoryName` 字符串分类耦合 | 新增 `ConsumableCategory` / `DecorationCategory` 稳定枚举，`categoryName` 保留为展示用计算属性（文案不变）；`ShopView` 分区与 `PetHomeView` 摆件过滤改按枚举；新增 `testStableCategoriesMatchDisplayNames` |
+| 5 | 观察 | `tick()` 每秒原子落盘 | 无进度事件时落盘节流为每 10 秒（事件 / 意图 / 前后台切换 / 时钟回退仍立即落盘；写入失败下个 tick 重试）；新增 `testTickThrottlesPersistWithoutEvents`、`testTickPersistsImmediatelyWhenProgressEventsOccur` |
+| 6 | 观察 | `AudioController.configureSessionIfNeeded` 失败前已置位标记，不再重试 | 改为 `setCategory` 成功后才置位并异步 `activate`，失败下次播放重试；系统调用无单测，经编译与既有播放路径验证 |

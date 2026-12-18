@@ -108,6 +108,25 @@ final class GameStoreEventsTests: XCTestCase {
         XCTAssertEqual(sounds, [.claim, .claim])
     }
 
+    func testFailedIntentStillEmitsProgressEventsFromElapsedTime() {
+        var saved = GameState(createdAt: base, petName: "小龟")
+        saved.lastUpdatedAt = base
+        saved.stats.health = 31
+        saved.stats.satiety = 10
+        saved.stats.cleanliness = 80
+        let clock = TestClock(base)
+        let store = GameStore(clock: clock, repository: InMemorySaveRepository(.loaded(saved)))
+        store.toasts.forEach { store.dismissToast($0.id) }
+        var sounds: [SoundEffect] = []
+        store.onSound = { sounds.append($0) }
+
+        clock.now = base.addingTimeInterval(3600)
+        XCTAssertFalse(store.bath(itemID: "soap"))
+        XCTAssertTrue(store.isSick)
+        XCTAssertEqual(store.toasts.map(\.text), ["宠物生病了，需要照顾"])
+        XCTAssertEqual(sounds, [.sick])
+    }
+
     func testResetSaveClearsStateAndAllowsNewOnboarding() {
         let repo = InMemorySaveRepository(.empty)
         let store = GameStore(clock: TestClock(base), repository: repo)
@@ -123,6 +142,30 @@ final class GameStoreEventsTests: XCTestCase {
         XCTAssertTrue(store.completeOnboarding(name: "新龟"))
         XCTAssertEqual(store.state?.petName, "新龟")
         XCTAssertEqual(store.state?.currency, 100)
+    }
+
+    func testResetSaveFailureKeepsStateAndToastsError() {
+        let repo = InMemorySaveRepository(.empty)
+        let store = GameStore(clock: TestClock(base), repository: repo)
+        XCTAssertTrue(store.completeOnboarding(name: "小龟"))
+        XCTAssertTrue(store.buyConsumable(itemID: "soap"))
+        store.toasts.forEach { store.dismissToast($0.id) }
+        repo.failsClear = true
+
+        XCTAssertFalse(store.resetSave())
+        XCTAssertEqual(store.state?.petName, "小龟")
+        XCTAssertEqual(store.state?.inventory["soap"], 1)
+        XCTAssertEqual(store.toasts.map(\.text), ["存档重置失败"])
+        guard case .loaded = repo.load() else {
+            return XCTFail("清档失败后仓库应保留原存档")
+        }
+
+        repo.failsClear = false
+        XCTAssertTrue(store.resetSave())
+        XCTAssertNil(store.state)
+        guard case .empty = repo.load() else {
+            return XCTFail("重试成功后仓库应为空")
+        }
     }
 
     func testBlockedStoreCannotResetOrMutate() {
