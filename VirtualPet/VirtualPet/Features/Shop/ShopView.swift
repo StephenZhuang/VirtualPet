@@ -103,14 +103,6 @@ struct ShopView: View {
                 consumableCard(item, state: state)
             }
         }
-        section(title: "药品", spacingTop: 6) {
-            ForEach(ItemCatalog.medicines) { item in
-                consumableCard(item, state: state)
-            }
-        }
-        section(title: "医院服务", spacingTop: 6) {
-            hospitalCard()
-        }
         ForEach(["运动玩具", "益智玩具", "模型玩具"], id: \.self) { category in
             section(title: "玩具 · \(category)", spacingTop: 6) {
                 ForEach(ItemCatalog.toys.filter { $0.categoryName == category }) { item in
@@ -124,6 +116,14 @@ struct ShopView: View {
                     decorationCard(item, state: state)
                 }
             }
+        }
+        section(title: "药品", spacingTop: 6) {
+            ForEach(ItemCatalog.medicines) { item in
+                consumableCard(item, state: state)
+            }
+        }
+        section(title: "医院服务", spacingTop: 6) {
+            hospitalCard()
         }
     }
 
