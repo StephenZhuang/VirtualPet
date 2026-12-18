@@ -91,7 +91,7 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 ### 2.2 `GameStore` 读档与落盘
 
 - `loadInitial()`：`.empty` → `state = nil`；`.loaded` → `settleOffline(&loaded, at: clock.now, log:)` + 事件转 toast + `persist()`；`.corrupted` → `state = nil` + `notice = "存档损坏，已重新开始"`；`.unsupportedVersion` → `state = nil`、`isBlocked = true`、`notice = "存档版本过高，无法读取"`。
-- `persist()`：`guard let state, !isBlocked else { return }`，`try? repository.save(state)`（已知限制：写入错误被吞，无提示）。
+- `persist()`：`guard let state, !isBlocked else { return }`；写入成功清除失败标记；写入抛错时仅在连续失败中首次入队「存档保存失败」toast，直到下一次写入成功后才允许再次提示。
 - `resetSave()`（M4）：`guard !isBlocked`；`try? repository.clear()`；`state = nil`；清空 toasts；下次显示领养流程。**不影响** `SettingsStore`（音效 / BGM 开关保留）。
 
 ### 2.3 设置（M4，`Services/SettingsRepository.swift` / `Store/SettingsStore.swift`）
@@ -488,7 +488,7 @@ M2/M3 新增：`notSick`、`requirementNotMet`、`insufficientEnergy`、`already
 
 ### 6.2 音频（M4，`VirtualPet/VirtualPet/Audio/`）
 
-- 短音效 12 个（`.m4a`，由 `tools/generate_audio.py` 脚本合成，随工程目录同步打包进 App）：`sfx_tap`、`sfx_purchase`、`sfx_feed`、`sfx_bath`、`sfx_play`、`sfx_hello`、`sfx_sleep`、`sfx_wake`、`sfx_levelup`、`sfx_claim`、`sfx_sick`、`sfx_heal`；资源名映射见 `Domain/GameEvents.swift` 的 `SoundEffect.resourceName`。
+- 短音效 14 个（`.m4a`，由 `tools/generate_audio.py` 脚本合成，随工程目录同步打包进 App）：`sfx_tap`、`sfx_purchase`、`sfx_feed`、`sfx_bath`、`sfx_play`、`sfx_hello`、`sfx_sleep`、`sfx_wake`、`sfx_levelup`、`sfx_claim`、`sfx_sick`、`sfx_heal`、`sfx_crack`、`sfx_hatch`；资源名映射见 `Domain/GameEvents.swift` 的 `SoundEffect.resourceName`。
 - BGM 1 首：`bgm_main`（循环播放）。
 - 播放由 `Services/AudioController.swift` 负责（`AVAudioPlayer`、`.ambient` 会话、按 `SettingsStore` 开关启停）；音频清单与使用位置见 `docs/art-assets.md`。
 
@@ -498,6 +498,6 @@ M2/M3 新增：`notSick`、`requirementNotMet`、`insufficientEnergy`、`already
 
 - M1 存档读取：所有 M2/M3 新字段缺失时按默认补齐；`daily.date` 为空时在下一次 `evaluateProgress` 重置为今天；`education` 缺失回退 `.none`；`schemaVersion` 保持 `1`。
 - M1 `advance` 对 `working` / `studying` / `adventuring` 空转的限制已解除；`GameRules` 各可变入口新增 `at now: Date`、`calendar`、`log` 参数（M1 测试已同步更新）。
-- 在线 tick 仍每秒 `persist()`（存档仍较小）；写入错误仍被 `try?` 吞掉（M4 不新增提示）。
+- 在线 tick 仍每秒 `persist()`（存档仍较小）；写入失败时 toast 提示「存档保存失败」一次，写入成功后恢复可再次提示（不静默吞错，也不逐秒刷屏）。
 - 时间衰减与活动结算的事件驱动分段仅在 M2 规则层实现；`advance` 的迭代上限 100,000 防异常数值死循环。
 - 随机（冒险）在完成时抽取；同一种子 / 同一状态 / 同一时段可复现。
