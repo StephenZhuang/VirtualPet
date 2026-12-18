@@ -10,6 +10,7 @@ struct ShopView: View {
         GameSegment(id: 0, title: "商店"),
         GameSegment(id: 1, title: "背包")
     ]
+    private let gridColumns = [GridItem(.adaptive(minimum: 150), spacing: 10)]
 
     var body: some View {
         ZStack {
@@ -134,7 +135,10 @@ struct ShopView: View {
     ) -> some View {
         GameSectionTitle(title: title)
             .padding(.top, spacingTop)
-        content()
+        LazyVGrid(columns: gridColumns, spacing: 10) {
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func consumableCard(_ item: ConsumableItem, state: GameState) -> some View {
@@ -142,7 +146,7 @@ struct ShopView: View {
         return shopCard(
             target: .consumable(item),
             allowsPurchase: true,
-            infoTrailing: {
+            badge: {
                 if count > 0 {
                     countText(count)
                 }
@@ -160,7 +164,7 @@ struct ShopView: View {
         return shopCard(
             target: .decoration(item),
             allowsPurchase: true,
-            infoTrailing: {
+            badge: {
                 if owned { ownedBadge }
             },
             accessory: {
@@ -177,7 +181,7 @@ struct ShopView: View {
         shopCard(
             target: .hospital,
             allowsPurchase: true,
-            infoTrailing: {},
+            badge: { EmptyView() },
             accessory: {
                 priceButton(ItemCatalog.hospitalFee, enabled: store.canHospital) {
                     pendingPurchase = .hospital
@@ -203,9 +207,12 @@ struct ShopView: View {
                     .frame(maxWidth: .infinity)
             }
         } else {
-            ForEach(items) { item in
-                backpackCard(item, state: state)
+            LazyVGrid(columns: gridColumns, spacing: 10) {
+                ForEach(items) { item in
+                    backpackCard(item, state: state)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -214,13 +221,16 @@ struct ShopView: View {
         return shopCard(
             target: .consumable(item),
             allowsPurchase: false,
-            infoTrailing: {
+            badge: {
                 countText(count)
             },
             accessory: {
                 if item.kind == .medicine {
-                    Button("使用") {
+                    Button {
                         _ = store.takeMedicine()
+                    } label: {
+                        Text("使用")
+                            .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(GamePrimaryButtonStyle(tint: GameTheme.leaf, tintDeep: GameTheme.leafDeep, fontSize: 13))
                     .disabled(!store.canTakeMedicine)
@@ -231,55 +241,89 @@ struct ShopView: View {
 
     // MARK: - 共享组件
 
-    private func shopCard<InfoTrailing: View, Accessory: View>(
+    private func shopCard<Badge: View, Accessory: View>(
         target: ShopDetailTarget,
         allowsPurchase: Bool,
-        @ViewBuilder infoTrailing: @escaping () -> InfoTrailing,
+        @ViewBuilder badge: @escaping () -> Badge,
         @ViewBuilder accessory: @escaping () -> Accessory
     ) -> some View {
-        GameCard(padding: 12) {
-            HStack(spacing: 10) {
+        GameCard(padding: 10) {
+            VStack(spacing: 8) {
                 Button {
                     detailSelection = ShopDetailSelection(target: target, allowsPurchase: allowsPurchase)
                 } label: {
-                    HStack(spacing: 10) {
-                        GameItemArt(assetName: target.assetName, tint: target.tint, size: 46)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(target.name)
-                                .font(.game(15, weight: .bold))
-                                .foregroundStyle(GameTheme.textPrimary)
-                            Text(target.effectText)
-                                .font(.gameCaption)
-                                .foregroundStyle(GameTheme.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        infoTrailing()
-                        Spacer(minLength: 4)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
+                    cardInfo(target: target, badge: badge)
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("查看商品详情")
                 accessory()
+                    .frame(maxWidth: .infinity, minHeight: 44)
             }
         }
     }
 
+    private func cardInfo<Badge: View>(
+        target: ShopDetailTarget,
+        @ViewBuilder badge: () -> Badge
+    ) -> some View {
+        VStack(spacing: 8) {
+            cardArt(target)
+                .overlay(alignment: .topTrailing) {
+                    badge()
+                        .padding(6)
+                }
+            VStack(spacing: 3) {
+                Text(target.name)
+                    .font(.game(15, weight: .bold))
+                    .foregroundStyle(GameTheme.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Text(target.effectText)
+                    .font(.gameCaption)
+                    .foregroundStyle(GameTheme.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity, minHeight: 32, alignment: .top)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+    }
+
+    private func cardArt(_ target: ShopDetailTarget) -> some View {
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                Image(target.assetName)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(10)
+            }
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(target.tint.opacity(0.18))
+            )
+            .accessibilityHidden(true)
+    }
+
     private var ownedBadge: some View {
-        Text("已拥有")
-            .font(.game(12, weight: .bold))
-            .foregroundStyle(GameTheme.leafDeep)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(GameTheme.leaf.opacity(0.18), in: Capsule())
+        cornerBadge("已拥有", tint: GameTheme.leafDeep)
     }
 
     private func countText(_ count: Int) -> some View {
-        Text("×\(count)")
+        cornerBadge("×\(count)")
+    }
+
+    private func cornerBadge(_ text: String, tint: Color = GameTheme.textSecondary) -> some View {
+        Text(text)
             .font(.game(12, weight: .bold))
-            .foregroundStyle(GameTheme.textSecondary)
+            .foregroundStyle(tint)
             .monospacedDigit()
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(GameTheme.card.opacity(0.92), in: Capsule())
+            .overlay(Capsule().strokeBorder(GameTheme.cardStroke.opacity(0.5), lineWidth: 1))
     }
 
     private func priceButton(_ price: Int, enabled: Bool, action: @escaping () -> Void) -> some View {
@@ -290,6 +334,7 @@ struct ShopView: View {
                 Text("\(price)")
                     .monospacedDigit()
             }
+            .frame(maxWidth: .infinity)
         }
         .buttonStyle(GamePrimaryButtonStyle(fontSize: 13))
         .disabled(!enabled)
