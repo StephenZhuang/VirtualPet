@@ -64,7 +64,10 @@ private struct FeedInteractionView: View {
                         }
                         .onEnded { value in
                             guard !didComplete else { return }
-                            if value.translation.height < -140 && abs(value.translation.width) < 120 {
+                            if CareInteractionRules.isFeedDragComplete(
+                                dx: Double(value.translation.width),
+                                dy: Double(value.translation.height)
+                            ) {
                                 didComplete = true
                                 onSuccess()
                             } else {
@@ -78,12 +81,12 @@ private struct FeedInteractionView: View {
 
 private struct BathInteractionView: View {
     let onSuccess: () -> Void
-    @State private var distance: CGFloat = 0
+    @State private var distance: Double = 0
     @State private var lastTranslation: CGSize = .zero
     @State private var didComplete = false
 
     private var progress: Double {
-        min(1, Double(distance / 220))
+        min(1, distance / CareInteractionRules.bathRequiredDistance)
     }
 
     private let bubbleOffsets: [CGSize] = [
@@ -113,11 +116,11 @@ private struct BathInteractionView: View {
                     DragGesture(minimumDistance: 0)
                         .onChanged { value in
                             guard !didComplete else { return }
-                            let dx = value.translation.width - lastTranslation.width
-                            let dy = value.translation.height - lastTranslation.height
-                            distance += (dx * dx + dy * dy).squareRoot()
+                            let dx = Double(value.translation.width - lastTranslation.width)
+                            let dy = Double(value.translation.height - lastTranslation.height)
+                            distance = CareInteractionRules.accumulatedBathDistance(current: distance, dx: dx, dy: dy)
                             lastTranslation = value.translation
-                            if distance >= 220 {
+                            if CareInteractionRules.isBathComplete(distance: distance) {
                                 didComplete = true
                                 onSuccess()
                             }
@@ -151,7 +154,7 @@ private struct PlayInteractionView: View {
                         }
                         .onEnded { value in
                             guard !didComplete else { return }
-                            if value.translation.height < -100 {
+                            if CareInteractionRules.isPlayDragComplete(dy: Double(value.translation.height)) {
                                 didComplete = true
                                 onSuccess()
                             } else {
