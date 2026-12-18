@@ -81,7 +81,7 @@ while !Task.isCancelled {
 }
 ```
 
-`tick()` 仅在 `isForeground == true` 且存在 `state` 时执行：`delta = now - lastUpdatedAt`；`delta > 0` 以 `floor = 0` 调用 `GameRules.advance`（事件驱动分段：活动结束点、睡眠回满点、健康跨阈值等）→ `recordProgressEvents` → 落盘 → `emit(log)`；`delta == 0` 直接返回；`delta < 0` 重置 `lastUpdatedAt = now` 并落盘（不衰减）。
+`tick()` 仅在 `isForeground == true` 且存在 `state` 时执行：`delta = now - lastUpdatedAt`；`delta > 0` 以 `floor = 0` 调用 `GameRules.advance`（事件驱动分段：活动结束点、睡眠回满点、健康跨阈值等；不传 `autoSleepIdleThreshold`，前台空闲不会自动入睡）→ `recordProgressEvents` → 落盘 → `emit(log)`；`delta == 0` 直接返回；`delta < 0` 重置 `lastUpdatedAt = now` 并落盘（不衰减）。
 
 ### 2.4 前后台生命周期
 
@@ -89,7 +89,7 @@ while !Task.isCancelled {
 
 | scenePhase | 调用 | 行为 |
 |------------|------|------|
-| `.active` | `store.handleForeground()` + `audio.handleForeground()` | `isForeground = true`；有存档则 `settleOffline`（7 天上限、floor 10、时钟回退处理）→ 进度事件 → 落盘 → `emit`；BGM 按开关恢复 |
+| `.active` | `store.handleForeground()` + `audio.handleForeground()` | `isForeground = true`；有存档则 `settleOffline`（7 天上限、floor 10、时钟回退处理、离线空闲满 1 小时自动入睡、回前台满精力自动醒）→ 进度事件 → 落盘 → `emit`；BGM 按开关恢复 |
 | `.background` | `store.handleBackground()` + `audio.handleBackground()` | `isForeground = false`；`persist()` 保存当前状态；BGM 暂停 |
 | `.inactive` | 不处理 | — |
 
@@ -147,7 +147,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 | `Domain/AchievementCatalog.swift` | 20 项成就（`AchievementDefinition`）、9 个称号（`TitleCatalog`）、`CodexSection`（4 分区、完成称号与贝壳奖励） |
 | `Domain/GameEvents.swift` | `SoundEffect`（14 种，`resourceName`）、`GameEvent`（`toastText` / `soundEffect`）、`GameEventLog` |
 | `Domain/RandomSource.swift` | `RandomSource` 协议、`SystemRandomSource`、`SeededRandomSource`（冒险掉落可复现） |
-| `Domain/GameRules+Time.swift` | `advance` / `settleOffline` / `offlineInterval`：事件驱动分段（活动结束点、睡眠回满点、健康阈值）、健康生病与自然恢复、家园加成、7 天上限、时钟回退、活动完成结算入口 |
+| `Domain/GameRules+Time.swift` | `advance` / `settleOffline` / `offlineInterval`：事件驱动分段（活动结束点、睡眠回满点、健康阈值、离线空闲满 1 小时自动入睡）、离线自动入睡期间睡满不醒与回前台满精力自动醒、健康生病与自然恢复、家园加成、7 天上限、时钟回退、活动完成结算入口 |
 | `Domain/GameRules+Actions.swift` | `GameRuleError`、`validateName`、`makeInitialState`、照料动作 `canX` / 执行、`purchaseConsumable` / `purchaseDecoration`、`takeMedicine` / `goHospital` / `requestAid`（含求助兜底） |
 | `Domain/GameRules+Activities.swift` | `startJob` / `startCourse` / `startAdventure` / `challengeLeague` / `upgradeHome` / `claimDailyTask` / 各 `canX`、活动完成结算（打工 / 学习 / 冒险） |
 | `Domain/GameRules+Progress.swift` | `evaluateProgress`（进度归一化 / 阶段 / 称号 / 记忆录 / 成就 / 图鉴完成奖励）、`refreshDailyIfNeeded`、`recordProgressEvents`、图鉴 / 成就 / 称号查询、回忆录文案、`validateGenerationName` / `canBreed` / `breedNextGeneration` |
@@ -213,7 +213,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 |------|------|--------|
 | `VirtualPet/VirtualPetTests/GameStateTests.swift` | 初始默认值、缺字段补齐与越界钳制、Codable 往返 | 3 |
 | `VirtualPet/VirtualPetTests/ItemCatalogTests.swift` | 食品 / 清洁 / 玩具 / 装饰品 / 药品目录与规格一致、详细文案与 `assetName`、查询、ID 唯一、`effectText`、23 个商品美术 imageset 已入库 | 9 |
-| `VirtualPet/VirtualPetTests/GameRulesTimeTests.swift` | 清醒衰减、心情附加衰减与阈值跨越、离线保底不抬高、睡眠自动醒与成长值、7 天上限与回退、时钟回退、重复离线结算、非 idle 不推进、零 / 负区间 | 13 |
+| `VirtualPet/VirtualPetTests/GameRulesTimeTests.swift` | 清醒衰减、心情附加衰减与阈值跨越、离线保底不抬高、睡眠自动醒与成长值、7 天上限与回退、时钟回退、重复离线结算、非 idle 不推进、零 / 负区间、离线空闲满 1 小时自动入睡（边界 / 睡满保持 / 回前台自动醒 / 活动结束再计时 / 手动睡眠续算 / 前台不触发） | 19 |
 | `VirtualPet/VirtualPetTests/GameRulesActionsTests.swift` | 取名校验与建档、打招呼、喂食、洗澡 / 玩耍、睡眠 / 唤醒、购买消耗品 / 装饰品 | 6 |
 | `VirtualPet/VirtualPetTests/GameRulesActionsM2Tests.swift` | 吃药 / 医院 / 求助兜底、生病自然恢复、动作追加计数 / 图鉴 / 新手链 / 回忆录 | 8 |
 | `VirtualPet/VirtualPetTests/GameRulesHealthTimeTests.swift` | 健康衰减 / 生病阈值、分段离线（活动结束点、睡眠回满点、健康跨阈值）、家园加成 | 14 |
@@ -230,7 +230,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 | `VirtualPet/VirtualPetTests/VirtualPetTests.swift` | Xcode 模板用例 | 2 |
 | `VirtualPet/VirtualPetUITests/VirtualPetUITests.swift` | Xcode 模板 UI 测试；不运行，仅在用户明确要求时运行 / 补充 | 2（不运行） |
 
-单元测试合计 **124** 个（2026-12-17 实测：0 失败，0 跳过）。
+单元测试合计 **130** 个（2026-12-18 实测：0 失败，0 跳过）。
 
 验证命令（仓库根目录执行）：
 
@@ -239,7 +239,7 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test -only-testing:VirtualPetTests
 ```
 
-预期：`** BUILD SUCCEEDED **`（0 警告）且 `** TEST SUCCEEDED **`（124 个单元测试，0 失败）。UI 测试仅在用户明确要求时运行；模拟器人工验收由用户完成。
+预期：`** BUILD SUCCEEDED **`（0 警告）且 `** TEST SUCCEEDED **`（130 个单元测试，0 失败）。UI 测试仅在用户明确要求时运行；模拟器人工验收由用户完成。
 
 ---
 
@@ -297,7 +297,7 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 | 验收 | 模拟器 / 真机人工验收 | 待用户执行确认；不得以编译 / 单测通过等同于 UI / 音频 / 真机验收。TestFlight 本机发布配置已补齐（2026-12-17）：隐私清单 `PrivacyInfo.xcprivacy`（UserDefaults CA92.1，不追踪、不收集数据）、`ITSAppUsesNonExemptEncryption = NO`、最低版本 iOS 27.0；`PreviewSupport` 去 `#if DEBUG` 以通过 Release 编译；已实测 Release archive + `app-store-connect` 导出 IPA（Apple Distribution 签名 + Store 描述文件）通过；App Store Connect 记录已建（App ID 6848489327，2026-12-17）；构建 1.0 (1) 已上传并提交 TestFlight Beta 版审核（状态：正在等待审核）；TestFlight 测试信息已填（隐私政策 `docs/privacy-policy.md`、反馈邮箱 379128008@qq.com、联系人沿用账号信息）；已建内部群组 `开发自测`（已邀请 postmaster@onsoft.cn）与外部群组 `玩家测试`（公开链接 https://testflight.apple.com/join/tUMvXqAy，审核通过后可加入）；App 隐私 / 类别 / 年龄分级待 App Store 提审前补齐 |
 | 发布配置 | TestFlight / App Store 分发 | `TARGETED_DEVICE_FAMILY = 1,2`（iPhone + iPad，iPad 端要求 iPadOS 27.0+，共用同一部署目标）；`CFBundleShortVersionString = 1.0` / `CFBundleVersion = 1`；`ITSAppUsesNonExemptEncryption = NO`；隐私清单声明仅使用 `UserDefaults`（CA92.1）；上传用 `xcodebuild -exportArchive`（`destination = upload`，Xcode 账号 `postmaster@onsoft.cn` 会话）；1.0 (1) 已于 2026-12-17 上传成功并提交 TestFlight Beta 版审核 |
 | 落盘 | 每次状态变更与结算后持久化 | `tick()` 每秒落盘一次（存档较小，可接受）；写入错误被 `try?` 吞掉，无失败提示 |
-| 测试数量 | M1 预估 34 个 | 现共 124 个单元测试（M1 49 个 + M2 / M3 / M4 新增 63 个 + 忙碌动画映射 7 个 + 商店详情与二次确认 5 个），全部通过 |
+| 测试数量 | M1 预估 34 个 | 现共 130 个单元测试（M1 49 个 + M2 / M3 / M4 新增 63 个 + 忙碌动画映射 7 个 + 商店详情与二次确认 5 个 + 离线自动入睡 6 个），全部通过 |
 | 健康恢复阈值边界 | 规格 4.3「饱食 ≥ 20 且 清洁 ≥ 20」 | 实现按严格大于处理（`> 20 + eps`），边界点恰为 20 不触发健康恢复（已注明于 `docs/data-model.md` 3.2）；待用户确认是否按字面改回 `>=` |
 | 商店分区顺序 | 规格 8.2 列序：食品 → 清洁 → 玩具 → 装饰 → 药品 → 医院服务 | `ShopView` 实际顺序：食品 → 清洁 → 药品 → 医院服务 → 玩具 → 装饰；待用户确认是否按规格顺序调整 |
 | 低值气泡与生病 | 规格 4.9 任一数值 < 50 弹气泡 | 生病时顶栏生病横幅优先，低值气泡仅在未生病时显示（`PetHomeView.lowStatBubble` 条件含 `!state.isSick`）；待用户确认是否保留该互斥 |

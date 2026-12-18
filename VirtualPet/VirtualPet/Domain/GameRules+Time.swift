@@ -4,6 +4,7 @@ nonisolated enum GameRules {}
 
 nonisolated extension GameRules {
     static let maxOfflineInterval: TimeInterval = 7 * 24 * 60 * 60
+    static let offlineAutoSleepIdleThreshold: TimeInterval = 3600
     static let sickThreshold = 30.0
 
     private static let offlineFloor = 10.0
@@ -16,7 +17,7 @@ nonisolated extension GameRules {
         min(max(0, end.timeIntervalSince(start)), maxOfflineInterval)
     }
 
-    /// 时间推进：事件驱动分段积分（睡眠回满、活动结束、健康 / 低值阈值等事件点切分）
+    /// 时间推进：事件驱动分段积分（睡眠回满、活动结束、健康 / 低值阈值、离线自动入睡等事件点切分）
     static func advance(
         _ state: inout GameState,
         by seconds: TimeInterval,
@@ -24,11 +25,14 @@ nonisolated extension GameRules {
         startingAt start: Date,
         calendar: Calendar = .current,
         random: RandomSource = SystemRandomSource(),
-        log: GameEventLog? = nil
+        log: GameEventLog? = nil,
+        autoSleepIdleThreshold: TimeInterval? = nil
     ) {
         guard seconds > 0 else { return }
         var remaining = seconds
         var elapsed: TimeInterval = 0
+        var idleElapsed: TimeInterval = 0
+        var autoSleeping = false
         var iterations = 0
         while remaining > 0.000001 && iterations < 100_000 {
             iterations += 1
@@ -37,8 +41,11 @@ nonisolated extension GameRules {
             case .sleeping:
                 if state.stats.energy >= 100 - 0.000001 {
                     state.stats.energy = 100
-                    wakeFromSleep(&state)
-                    continue
+                    if !autoSleeping {
+                        wakeFromSleep(&state)
+                        idleElapsed = 0
+                        continue
+                    }
                 }
                 let consumed = advanceSleepStep(
                     &state.stats, maxHours: remaining / 3600, floor: floor, homeLevel: state.homeLevel
@@ -48,17 +55,22 @@ nonisolated extension GameRules {
                 elapsed += consumedSeconds
                 if state.stats.energy >= 100 - 0.000001 {
                     state.stats.energy = 100
-                    wakeFromSleep(&state)
+                    if !autoSleeping {
+                        wakeFromSleep(&state)
+                        idleElapsed = 0
+                    }
                 }
             case .working, .studying, .adventuring:
                 guard let endAt = state.activityEndAt else {
                     state.activity = .idle
                     state.activityID = nil
+                    idleElapsed = 0
                     continue
                 }
                 let toEnd = endAt.timeIntervalSince(currentTime)
                 if toEnd <= 0.000001 {
                     completeActivity(&state, at: endAt, calendar: calendar, random: random, log: log)
+                    idleElapsed = 0
                     continue
                 }
                 let stepHours = min(remaining, toEnd) / 3600
@@ -70,14 +82,30 @@ nonisolated extension GameRules {
                 elapsed += consumedSeconds
                 if toEnd - consumedSeconds <= 0.000001 {
                     completeActivity(&state, at: endAt, calendar: calendar, random: random, log: log)
+                    idleElapsed = 0
                 }
             case .idle:
+                var idleLimit = remaining
+                if let threshold = autoSleepIdleThreshold {
+                    idleLimit = min(idleLimit, max(0, threshold - idleElapsed))
+                }
                 let consumed = advanceAwakeStep(
-                    &state.stats, maxHours: remaining / 3600, floor: floor, homeLevel: state.homeLevel
+                    &state.stats, maxHours: idleLimit / 3600, floor: floor, homeLevel: state.homeLevel
                 )
                 let consumedSeconds = min(consumed * 3600, remaining)
                 remaining -= consumedSeconds
                 elapsed += consumedSeconds
+                idleElapsed += consumedSeconds
+                if let threshold = autoSleepIdleThreshold,
+                   idleElapsed >= threshold - boundaryEpsilon,
+                   remaining > 0.000001 {
+                    state.activity = .sleeping
+                    state.counters.sleep += 1
+                    if state.counters.sleep == 1 {
+                        recordMemoir(&state, id: "first_sleep", at: start.addingTimeInterval(elapsed))
+                    }
+                    autoSleeping = true
+                }
             }
         }
         evaluateProgress(&state, at: start.addingTimeInterval(seconds), calendar: calendar, log: log)
@@ -96,7 +124,20 @@ nonisolated extension GameRules {
         }
         let elapsed = offlineInterval(from: state.lastUpdatedAt, to: now)
         let start = state.lastUpdatedAt
-        advance(&state, by: elapsed, floor: offlineFloor, startingAt: start, calendar: calendar, random: random, log: log)
+        advance(
+            &state,
+            by: elapsed,
+            floor: offlineFloor,
+            startingAt: start,
+            calendar: calendar,
+            random: random,
+            log: log,
+            autoSleepIdleThreshold: offlineAutoSleepIdleThreshold
+        )
+        if state.activity == .sleeping && state.stats.energy >= 100 - 0.000001 {
+            state.stats.energy = 100
+            wakeFromSleep(&state)
+        }
         state.lastUpdatedAt = now
         evaluateProgress(&state, at: now, calendar: calendar, log: log)
     }

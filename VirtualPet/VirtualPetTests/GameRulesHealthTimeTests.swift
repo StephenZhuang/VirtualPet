@@ -208,7 +208,7 @@ final class GameRulesHealthTimeTests: XCTestCase {
         state.stats.satiety = 5
         state.stats.health = 100
         state.lastUpdatedAt = start
-        GameRules.settleOffline(&state, at: start.addingTimeInterval(24 * 3600))
+        GameRules.settleOffline(&state, at: start.addingTimeInterval(48 * 3600))
         XCTAssertEqual(state.stats.satiety, 5, accuracy: 0.0001)
         XCTAssertEqual(state.stats.cleanliness, 10, accuracy: 0.0001)
         XCTAssertEqual(state.stats.health, 10, accuracy: 0.0001)

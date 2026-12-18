@@ -128,7 +128,7 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 
 ## 3. 时间规则（`GameRules+Time.swift`）
 
-常量：`maxOfflineInterval = 7 天`；离线保底 `offlineFloor = 10.0`；低值阈值 `20.0`；健康生病阈值 `30.0`；边界吸附精度 `boundaryEpsilon = 1e-9`；醒来成长值 `3`。
+常量：`maxOfflineInterval = 7 天`；`offlineAutoSleepIdleThreshold = 1 小时`；离线保底 `offlineFloor = 10.0`；低值阈值 `20.0`；健康生病阈值 `30.0`；边界吸附精度 `boundaryEpsilon = 1e-9`；醒来成长值 `3`。
 
 ### 3.1 速率总表（每小时）
 
@@ -166,17 +166,19 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 ### 3.3 活动状态机与时间推进
 
 - 活动状态：`idle` / `sleeping` / `working`（打工中）/ `studying`（学习中）/ `adventuring`（冒险中）。
-- `advance(_ state: inout GameState, by seconds: TimeInterval, floor: Double, startingAt start: Date, calendar: Calendar = .current, random: RandomSource = SystemRandomSource(), log: GameEventLog? = nil)`：
+- `advance(_ state: inout GameState, by seconds: TimeInterval, floor: Double, startingAt start: Date, calendar: Calendar = .current, random: RandomSource = SystemRandomSource(), log: GameEventLog? = nil, autoSleepIdleThreshold: TimeInterval? = nil)`：
   - 事件驱动循环，按时间顺序处理事件点并分段积分：
     - 清醒类（idle / working / studying / adventuring）：饱食 / 清洁越过 20 与 floor 边界、精力 / 心情到达 floor、健康恢复到达 30（+1 → +2 切换）或封顶 100、健康衰减到达 floor；打工 / 学习 / 冒险到达 `activityEndAt` 事件点。
-    - 睡眠：精力回满 100（自动醒：`activity = .idle`、`growthXp += 3`，随后剩余时长按清醒规则续算）、健康 30 / 100 边界、饱食 / 清洁越过 20 与 floor 边界。
+    - 睡眠：精力回满 100（非自动入睡时自动醒：`activity = .idle`、`growthXp += 3`，随后剩余时长按清醒规则续算）、健康 30 / 100 边界、饱食 / 清洁越过 20 与 floor 边界。
+    - 离线自动入睡（仅 `autoSleepIdleThreshold != nil` 时）：空闲状态累计满阈值（且尚有剩余时长）→ `activity = .sleeping`、`counters.sleep += 1`、首次记回忆录 `first_sleep`（时刻为入睡事件点）；打工 / 学习 / 冒险完成回 `idle` 或手动睡眠醒来后重新从 0 累计空闲时长；该次结算内进入的自动睡眠精力回满后保持 `sleeping` 不醒。
   - `working` / `studying` / `adventuring`：期间按清醒规则衰减（活动不中断）；到达 `activityEndAt` 时调用活动完成结算（见第 4 节）：发放收益、扣除完成消耗（`max(0, ...)`，不受 Lv3 减免与 floor 影响）、回到 `idle`；若完成时健康 ≤ 30 则派生为生病。
   - `activityEndAt` 缺失的进行中活动：直接回到 `idle`（防御）。
   - 阶段吸附：20 / 30 / floor / 100 边界在计算前与写回后按 `1e-9` 吸附，循环上限 100,000 次迭代。
   - 结束时以 `startingAt + seconds` 调用 `evaluateProgress`；活动完成事件、回忆录等使用**事件发生时刻**（`startingAt + 已处理时长`，活动完成为 `activityEndAt`）。
 - 离线结算 `settleOffline(_ state: inout GameState, at now: Date, calendar: Calendar = .current, random: RandomSource = SystemRandomSource(), log: GameEventLog? = nil)`：
   - `now < lastUpdatedAt`（时钟回退）→ 不结算，仅 `lastUpdatedAt = now`；
-  - 否则 `elapsed = min(max(0, now - lastUpdatedAt), 7 天)`，`advance(&state, by: elapsed, floor: 10, startingAt: lastUpdatedAt, ...)`，`lastUpdatedAt = now`，再以 `at: now` 调一次 `evaluateProgress`（保证日常刷新到当前日期）。
+  - 否则 `elapsed = min(max(0, now - lastUpdatedAt), 7 天)`，`advance(&state, by: elapsed, floor: 10, startingAt: lastUpdatedAt, ..., autoSleepIdleThreshold: offlineAutoSleepIdleThreshold)`；结算末尾若 `activity == .sleeping && energy >= 100`（离线自动入睡睡满，回到 App）则置 `energy = 100` 并 `wakeFromSleep`（`activity = .idle`、`growthXp += 3`）；随后 `lastUpdatedAt = now`，再以 `at: now` 调一次 `evaluateProgress`（保证日常刷新到当前日期）。
+  - 手动入睡的离线规则不变（睡满自动醒、剩余按清醒规则续算）；自动入睡精力未满时保持 `sleeping`，回到前台后按在线睡眠规则继续睡到回满自动醒。
   - 活动在 `now` 时仍未结束则保持进行中（`activityEndAt` 不变）。
 - 在线推进（`GameStore.tick()`）与意图时间补齐（`mutate`）沿用 M1 的 `delta` 处理（`delta < 0` 仅重置 `lastUpdatedAt`；`floor = 0`），区别是现在也会传入 `log` 与 `random`。
 
@@ -226,7 +228,7 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 
 ### 4.3 睡觉 / 醒来与睡眠中规则
 
-与 M1 4.4 一致，新增：睡眠精力恢复速率受生病（减半）与家园 Lv2（×1.1）影响；健康按 3.2 照常结算（睡眠中可跨越 30 进入 / 脱离生病，脱离时重置求助标记）；Lv3 衰减减免作用于睡眠衰减。
+与 M1 4.4 一致，新增：睡眠精力恢复速率受生病（减半）与家园 Lv2（×1.1）影响；健康按 3.2 照常结算（睡眠中可跨越 30 进入 / 脱离生病，脱离时重置求助标记）；Lv3 衰减减免作用于睡眠衰减；离线空闲累计满 1 小时自动入睡（仅离线结算；离线期间睡满保持睡眠，回到 App 时精力已满则自动醒 +3，未满继续睡到回满自动醒；见 3.3）。
 
 ### 4.4 购买与医疗
 

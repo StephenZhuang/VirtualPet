@@ -155,4 +155,84 @@ final class GameRulesTimeTests: XCTestCase {
         GameRules.advance(&state, by: -60, floor: 10, startingAt: start)
         XCTAssertEqual(state.stats, PetStats())
     }
+
+    func testOfflineIdleExactlyOneHourDoesNotAutoSleep() {
+        var state = makeState()
+        state.lastUpdatedAt = start
+        GameRules.settleOffline(&state, at: start.addingTimeInterval(3600))
+        XCTAssertEqual(state.activity, .idle)
+        XCTAssertEqual(state.counters.sleep, 0)
+        XCTAssertEqual(state.stats.energy, 76, accuracy: 0.0001)
+    }
+
+    func testOfflineIdleAutoSleepsAfterOneHourAndWakesOnReturn() {
+        var state = makeState()
+        state.lastUpdatedAt = start
+        GameRules.settleOffline(&state, at: start.addingTimeInterval(3 * 3600))
+        XCTAssertEqual(state.activity, .idle)
+        XCTAssertEqual(state.counters.sleep, 1)
+        XCTAssertTrue(state.memoir.contains { $0.id == "first_sleep" })
+        XCTAssertEqual(state.growthXp, 3)
+        XCTAssertEqual(state.stats.satiety, 72, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.cleanliness, 74, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.mood, 77, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.energy, 100, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.health, 100, accuracy: 0.0001)
+    }
+
+    func testOfflineAutoSleepStaysAsleepUntilEnergyFullOnReturn() {
+        var state = makeState()
+        state.lastUpdatedAt = start
+        GameRules.settleOffline(&state, at: start.addingTimeInterval(5400))
+        XCTAssertEqual(state.activity, .sleeping)
+        XCTAssertEqual(state.growthXp, 0)
+        XCTAssertEqual(state.counters.sleep, 1)
+        XCTAssertEqual(state.stats.energy, 86, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.satiety, 75, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.cleanliness, 76.25, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.mood, 77, accuracy: 0.0001)
+
+        GameRules.advance(&state, by: 2520, floor: 0, startingAt: start.addingTimeInterval(5400))
+        XCTAssertEqual(state.activity, .idle)
+        XCTAssertEqual(state.stats.energy, 100, accuracy: 0.0001)
+        XCTAssertEqual(state.growthXp, 3)
+    }
+
+    func testOfflineAutoSleepWaitsForActivityCompletionBeforeCountingIdle() {
+        var state = makeState()
+        XCTAssertNil(GameRules.startJob(&state, id: "flyer", at: start))
+        state.lastUpdatedAt = start
+        GameRules.settleOffline(&state, at: start.addingTimeInterval(2 * 3600))
+        XCTAssertEqual(state.activity, .sleeping)
+        XCTAssertEqual(state.currency, 125)
+        XCTAssertEqual(state.growthXp, 8)
+        XCTAssertEqual(state.counters.sleep, 1)
+        XCTAssertEqual(state.stats.satiety, 63, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.cleanliness, 64.75, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.mood, 75.5, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.energy, 59, accuracy: 0.0001)
+    }
+
+    func testOnlineIdleDoesNotAutoSleep() {
+        var state = makeState()
+        GameRules.advance(&state, by: 3 * 3600, floor: 0, startingAt: start)
+        XCTAssertEqual(state.activity, .idle)
+        XCTAssertEqual(state.counters.sleep, 0)
+        XCTAssertEqual(state.stats.energy, 68, accuracy: 0.0001)
+    }
+
+    func testOfflineManualSleepWakesThenIdleAutoSleepsToReturn() {
+        var state = makeState()
+        state.activity = .sleeping
+        state.stats.energy = 90
+        state.lastUpdatedAt = start
+        GameRules.settleOffline(&state, at: start.addingTimeInterval(2 * 3600))
+        XCTAssertEqual(state.activity, .idle)
+        XCTAssertEqual(state.growthXp, 6)
+        XCTAssertEqual(state.counters.sleep, 1)
+        XCTAssertEqual(state.stats.satiety, 74, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.cleanliness, 75.5, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.mood, 77, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.energy, 100, accuracy: 0.0001)
+    }
 }
