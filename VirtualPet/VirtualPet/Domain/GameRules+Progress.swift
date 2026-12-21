@@ -272,6 +272,12 @@ nonisolated extension GameRules {
                 }
             }
         }
+        for commissionID in after.daily.commissionClaimed where !before.daily.commissionClaimed.contains(commissionID) {
+            log.record(.commissionClaimed(commissionID: commissionID))
+        }
+        for goalID in after.weekly.claimed where !before.weekly.claimed.contains(goalID) {
+            log.record(.weeklyGoalClaimed(goalID: goalID))
+        }
         if after.onboarding.step > before.onboarding.step {
             for step in (before.onboarding.step + 1)...after.onboarding.step {
                 let shells = TaskCatalog.onboardingStep(step: step)?.rewardShells ?? 0

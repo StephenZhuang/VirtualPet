@@ -37,6 +37,8 @@ nonisolated enum GameEvent: Equatable {
     case codexCompleted(CodexSection, shells: Int)
     case dailyTaskClaimed(taskID: String)
     case jobStarUp(jobID: String, stars: Int)
+    case commissionClaimed(commissionID: String)
+    case weeklyGoalClaimed(goalID: String)
     case onboardingStepCompleted(step: Int, shells: Int)
     case homeUpgraded(Int)
     case leaguePromoted(event: LeagueEvent, tier: LeagueTier)
@@ -78,6 +80,12 @@ nonisolated enum GameEvent: Equatable {
             return "领取「\(name)」奖励"
         case .jobStarUp(let jobID, let stars):
             return "「\(JobCatalog.job(id: jobID)?.name ?? jobID)」升到 \(stars) 星"
+        case .commissionClaimed(let commissionID):
+            let name = DailyCommissionCatalog.commission(id: commissionID)?.name ?? commissionID
+            return "领取「\(name)」奖励"
+        case .weeklyGoalClaimed(let goalID):
+            let name = WeeklyGoalCatalog.goal(id: goalID)?.name ?? goalID
+            return "领取「\(name)」奖励"
         case .onboardingStepCompleted(let step, let shells):
             let name = TaskCatalog.onboardingStep(step: step)?.title ?? ""
             return "新手任务「\(name)」完成：贝壳 +\(shells)"
@@ -103,6 +111,7 @@ nonisolated enum GameEvent: Equatable {
         case .cured:
             return .heal
         case .achievementUnlocked, .titleUnlocked, .codexCompleted, .dailyTaskClaimed,
+             .commissionClaimed, .weeklyGoalClaimed,
              .onboardingStepCompleted, .homeUpgraded, .leaguePromoted, .generationBorn,
              .jobCompleted, .courseCompleted, .adventureCompleted:
             return .claim

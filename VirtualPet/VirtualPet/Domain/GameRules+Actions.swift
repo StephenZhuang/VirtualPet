@@ -77,6 +77,7 @@ nonisolated extension GameRules {
         state.counters.feed += 1
         addCodexEntry(&state.codex.foods, id: item.id)
         incrementDailyProgress(&state, taskID: "feed_twice", by: 1, at: now, calendar: calendar)
+        incrementCommissionProgress(&state, action: .feed, by: 1, at: now, calendar: calendar)
         completeOnboardingStepIfNeeded(&state, from: 0, condition: state.onboarding.boughtFood, to: 1)
         if state.counters.feed == 1 {
             recordMemoir(&state, id: "first_feed", at: now)
@@ -105,6 +106,7 @@ nonisolated extension GameRules {
         let growth = TodayTide.tide(for: now, calendar: calendar) == .careGrowth ? 20 : 10
         state.growthXp += growth
         state.counters.bath += 1
+        incrementCommissionProgress(&state, action: .bath, by: 1, at: now, calendar: calendar)
         completeOnboardingStepIfNeeded(&state, from: 1, condition: state.onboarding.boughtCleaner, to: 2)
         if state.counters.bath == 1 {
             recordMemoir(&state, id: "first_bath", at: now)
@@ -133,6 +135,7 @@ nonisolated extension GameRules {
         let growth = TodayTide.tide(for: now, calendar: calendar) == .careGrowth ? 10 : 5
         state.growthXp += growth
         state.counters.play += 1
+        incrementCommissionProgress(&state, action: .play, by: 1, at: now, calendar: calendar)
         completeOnboardingStepIfNeeded(&state, from: 2, condition: state.onboarding.boughtToy, to: 3)
         if state.counters.play == 1 {
             recordMemoir(&state, id: "first_play", at: now)

@@ -387,6 +387,8 @@ nonisolated extension GameRules {
         state.jobCounts[job.id] = previousCount + 1
         addCodexEntry(&state.codex.jobs, id: job.id)
         incrementDailyProgress(&state, taskID: "work_once", by: 1, at: now, calendar: calendar)
+        incrementCommissionProgress(&state, action: .work, by: 1, at: now, calendar: calendar)
+        incrementWeeklyProgress(&state, action: .work, by: 1, at: now, calendar: calendar)
         completeOnboardingStepIfNeeded(&state, from: 3, condition: job.id == "flyer", to: 4)
         completeOnboardingStepIfNeeded(&state, from: 5, condition: job.id == "waiter", to: 6)
         if state.counters.work == 1 {
@@ -420,6 +422,8 @@ nonisolated extension GameRules {
             recordMemoir(&state, id: "course_\(course.id)", at: now)
         }
         incrementDailyProgress(&state, taskID: "study_once", by: 1, at: now, calendar: calendar)
+        incrementCommissionProgress(&state, action: .study, by: 1, at: now, calendar: calendar)
+        incrementWeeklyProgress(&state, action: .study, by: 1, at: now, calendar: calendar)
         completeOnboardingStepIfNeeded(&state, from: 4, condition: course.id == "primary_school", to: 5)
         log?.record(.courseCompleted(courseID: course.id, growth: growth))
     }
@@ -451,6 +455,8 @@ nonisolated extension GameRules {
         state.currency += shells
         state.growthXp += growth
         state.counters.adventure += 1
+        incrementCommissionProgress(&state, action: .adventure, by: 1, at: now, calendar: calendar)
+        incrementWeeklyProgress(&state, action: .adventure, by: 1, at: now, calendar: calendar)
         addCodexEntry(&state.codex.locations, id: location.id)
         if !dropID.isEmpty {
             if AdventureCatalog.isSouvenir(dropID) {
