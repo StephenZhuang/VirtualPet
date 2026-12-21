@@ -16,6 +16,7 @@ struct PetHomeView: View {
     @State private var showSettings = false
     @State private var rewards: [FloatingReward] = []
     @State private var stageBounceTrigger = 0
+    @State private var interactionSuccessTrigger = 0
     @State private var levelPulse = false
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -55,18 +56,10 @@ struct PetHomeView: View {
         .sheet(isPresented: $showSettings) {
             SettingsView(store: store, settingsStore: settingsStore, audio: audio)
         }
-        .overlay {
-            if let interaction {
-                CareInteractionOverlay(
-                    kind: interaction.kind,
-                    onSuccess: { complete(interaction) },
-                    onCancel: { self.interaction = nil }
-                )
-            }
-        }
         .onChange(of: store.state?.growthXp) { oldXp, newXp in
             handleGrowthChange(from: oldXp, to: newXp)
         }
+        .sensoryFeedback(.impact(weight: .light), trigger: interactionSuccessTrigger)
     }
 
     @ViewBuilder
@@ -286,9 +279,20 @@ struct PetHomeView: View {
         .mask(sceneFadeMask)
         .mask(sceneFadeMaskHorizontal)
         .overlay(alignment: .top) {
-            if state.isSick {
+            if state.isSick, !isLocked {
                 sicknessBanner(state)
                     .padding(.top, 4)
+            }
+        }
+        .overlay {
+            if let interaction {
+                CareInteractionOverlay(
+                    request: interaction,
+                    stageScale: state.stage.scale,
+                    onSuccessGesture: { interactionSuccessTrigger += 1 },
+                    onSuccess: { complete(interaction) },
+                    onCancel: { self.interaction = nil }
+                )
             }
         }
     }
