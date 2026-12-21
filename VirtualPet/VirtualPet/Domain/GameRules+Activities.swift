@@ -42,12 +42,18 @@ nonisolated extension GameRules {
         return attribute.value(in: state.attributes) >= 100
     }
 
-    static func canStartCourse(_ state: GameState, id: String) -> Bool {
+    static func canStartCourse(
+        _ state: GameState,
+        id: String,
+        at now: Date,
+        calendar: Calendar = .current
+    ) -> Bool {
         guard state.activity == .idle, !isSick(state), let course = CourseCatalog.course(id: id) else { return false }
         guard course.requirementMet(by: state) else { return false }
         guard !courseAlreadyCompleted(course, state: state) else { return false }
         guard !courseAttributeMaxed(course, state: state) else { return false }
-        return state.currency >= course.tuition
+        guard !hasStudiedRepeatableToday(state, courseID: id, at: now, calendar: calendar) else { return false }
+        return state.currency >= tuition(for: course, at: now, calendar: calendar)
     }
 
     static func startCourse(
@@ -63,12 +69,34 @@ nonisolated extension GameRules {
         guard course.requirementMet(by: state) else { return .requirementNotMet }
         guard !courseAlreadyCompleted(course, state: state) else { return .alreadyCompleted }
         guard !courseAttributeMaxed(course, state: state) else { return .attributeMaxed }
-        guard state.currency >= course.tuition else { return .insufficientShells }
-        state.currency -= course.tuition
+        refreshDailyIfNeeded(&state, at: now, calendar: calendar)
+        if course.repeatable, hasStudiedRepeatableToday(state, courseID: id, at: now, calendar: calendar) {
+            return .alreadyStudiedToday
+        }
+        let cost = tuition(for: course, at: now, calendar: calendar)
+        guard state.currency >= cost else { return .insufficientShells }
+        state.currency -= cost
+        if course.repeatable {
+            state.daily.repeatableDone.append(id)
+        }
         state.activity = .studying
         state.activityID = id
         state.activityEndAt = now.addingTimeInterval(course.duration)
         return nil
+    }
+
+    static func tuition(for course: CourseDefinition, at now: Date, calendar: Calendar = .current) -> Int {
+        TodayTide.tide(for: now, calendar: calendar) == .tuition ? scaled(course.tuition, by: 0.75) : course.tuition
+    }
+
+    static func hasStudiedRepeatableToday(
+        _ state: GameState,
+        courseID: String,
+        at now: Date,
+        calendar: Calendar = .current
+    ) -> Bool {
+        guard state.daily.date == dayKey(for: now, calendar: calendar) else { return false }
+        return state.daily.repeatableDone.contains(courseID)
     }
 
     // MARK: 冒险

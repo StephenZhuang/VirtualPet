@@ -132,6 +132,10 @@ struct PetHomeView: View {
                 Spacer(minLength: 6)
                 homeButton(state)
             }
+            Text(store.todayTide.displayText)
+                .font(.game(11, weight: .bold))
+                .foregroundStyle(GameTheme.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

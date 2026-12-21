@@ -145,15 +145,19 @@ struct GrowthView: View {
     }
 
     private func courseCard(_ course: CourseDefinition, state: GameState) -> some View {
-        itemCard(
+        var details = [
+            "门槛：\(course.requirementText)",
+            "时长：\(course.durationText)　学费 \(store.payableTuition(for: course)) 贝壳",
+            "收益：\(course.rewardText)"
+        ]
+        if course.repeatable {
+            details.append("每日 1 次上限")
+        }
+        return itemCard(
             symbol: course.symbolName,
             tint: GameTheme.sky,
             title: course.name,
-            details: [
-                "门槛：\(course.requirementText)",
-                "时长：\(course.durationText)　\(course.tuitionText)",
-                "收益：\(course.rewardText)"
-            ],
+            details: details,
             status: courseStatus(course, state: state)
         ) { _ = store.startCourse(id: course.id) }
     }
@@ -168,10 +172,13 @@ struct GrowthView: View {
         if GameRules.courseAttributeMaxed(course, state: state) {
             return ActionStatus(title: "已满级", enabled: false)
         }
+        if course.repeatable, store.hasStudiedToday(courseID: course.id) {
+            return ActionStatus(title: "今日已上", enabled: false)
+        }
         if let busy = busyTitle(state) { return ActionStatus(title: busy, enabled: false) }
         if state.isSick { return ActionStatus(title: "生病中", enabled: false) }
         if !course.requirementMet(by: state) { return ActionStatus(title: "未达门槛", enabled: false) }
-        if state.currency < course.tuition { return ActionStatus(title: "贝壳不足", enabled: false) }
+        if state.currency < store.payableTuition(for: course) { return ActionStatus(title: "贝壳不足", enabled: false) }
         return ActionStatus(title: "报名", enabled: true)
     }
 

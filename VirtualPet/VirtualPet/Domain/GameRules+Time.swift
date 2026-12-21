@@ -394,10 +394,12 @@ nonisolated extension GameRules {
         calendar: Calendar,
         log: GameEventLog?
     ) {
+        let tide = TodayTide.tide(for: now, calendar: calendar)
+        let attributeFactor = course.repeatable && tide.repeatableAttribute == course.capAttribute ? 2 : 1
         let growth = state.homeLevel >= 4 ? scaled(course.growth, by: 1.2) : course.growth
-        state.attributes.intelligence = min(100, state.attributes.intelligence + course.intelligenceGain)
-        state.attributes.physique = min(100, state.attributes.physique + course.physiqueGain)
-        state.attributes.charm = min(100, state.attributes.charm + course.charmGain)
+        state.attributes.intelligence = min(100, state.attributes.intelligence + course.intelligenceGain * attributeFactor)
+        state.attributes.physique = min(100, state.attributes.physique + course.physiqueGain * attributeFactor)
+        state.attributes.charm = min(100, state.attributes.charm + course.charmGain * attributeFactor)
         if let award = course.educationAward, award > state.education {
             state.education = award
         }

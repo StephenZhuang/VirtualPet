@@ -61,10 +61,10 @@ final class GameRulesActivitiesTests: XCTestCase {
         XCTAssertEqual(GameRules.startCourse(&state, id: "nope", at: start), .unknownItem)
         XCTAssertEqual(GameRules.startCourse(&state, id: "middle_school", at: start), .requirementNotMet)
         state.currency = 99
-        XCTAssertFalse(GameRules.canStartCourse(state, id: "primary_school"))
+        XCTAssertFalse(GameRules.canStartCourse(state, id: "primary_school", at: start))
         XCTAssertEqual(GameRules.startCourse(&state, id: "primary_school", at: start), .insufficientShells)
         state.currency = 100
-        XCTAssertTrue(GameRules.canStartCourse(state, id: "primary_school"))
+        XCTAssertTrue(GameRules.canStartCourse(state, id: "primary_school", at: start))
         XCTAssertNil(GameRules.startCourse(&state, id: "primary_school", at: start))
         XCTAssertEqual(state.currency, 0)
         XCTAssertEqual(state.activity, .studying)
@@ -92,7 +92,7 @@ final class GameRulesActivitiesTests: XCTestCase {
         XCTAssertTrue(state.memoir.contains { $0.id == "course_primary_school" })
         XCTAssertTrue(state.achievements.contains("primary_grad"))
         XCTAssertEqual(log.events, [.courseCompleted(courseID: "primary_school", growth: 10)])
-        XCTAssertFalse(GameRules.canStartCourse(state, id: "primary_school"))
+        XCTAssertFalse(GameRules.canStartCourse(state, id: "primary_school", at: start))
         XCTAssertEqual(GameRules.startCourse(&state, id: "primary_school", at: start), .alreadyCompleted)
     }
 
@@ -100,7 +100,7 @@ final class GameRulesActivitiesTests: XCTestCase {
         var study = makeState()
         study.currency = 100
         study.attributes.intelligence = 98
-        XCTAssertTrue(GameRules.canStartCourse(study, id: "reading"))
+        XCTAssertTrue(GameRules.canStartCourse(study, id: "reading", at: start))
         XCTAssertNil(GameRules.startCourse(&study, id: "reading", at: start))
         XCTAssertEqual(study.currency, 80)
         XCTAssertEqual(study.activityEndAt, start.addingTimeInterval(1800))
@@ -112,9 +112,9 @@ final class GameRulesActivitiesTests: XCTestCase {
         XCTAssertTrue(study.completedCourses.isEmpty)
         XCTAssertFalse(study.memoir.contains { $0.id.hasPrefix("course_") })
         XCTAssertEqual(log.events, [.courseCompleted(courseID: "reading", growth: 5)])
-        XCTAssertFalse(GameRules.canStartCourse(study, id: "reading"))
+        XCTAssertFalse(GameRules.canStartCourse(study, id: "reading", at: start))
         XCTAssertEqual(GameRules.startCourse(&study, id: "reading", at: start), .attributeMaxed)
-        XCTAssertTrue(GameRules.canStartCourse(study, id: "swimming"))
+        XCTAssertTrue(GameRules.canStartCourse(study, id: "swimming", at: start))
     }
 
     func testAdvancedCourseGatingAndGraduateAward() {
@@ -122,11 +122,11 @@ final class GameRulesActivitiesTests: XCTestCase {
         adv.currency = 2400
         adv.education = .university
         adv.attributes.intelligence = 56
-        XCTAssertTrue(GameRules.canStartCourse(adv, id: "marine_studies"))
+        XCTAssertTrue(GameRules.canStartCourse(adv, id: "marine_studies", at: start))
         adv.attributes.intelligence = 55
-        XCTAssertFalse(GameRules.canStartCourse(adv, id: "marine_studies"))
+        XCTAssertFalse(GameRules.canStartCourse(adv, id: "marine_studies", at: start))
         adv.attributes.intelligence = 56
-        XCTAssertFalse(GameRules.canStartCourse(adv, id: "art_cultivation"))
+        XCTAssertFalse(GameRules.canStartCourse(adv, id: "art_cultivation", at: start))
         XCTAssertNil(GameRules.startCourse(&adv, id: "marine_studies", at: start))
         XCTAssertEqual(adv.currency, 0)
         XCTAssertEqual(adv.activityEndAt, start.addingTimeInterval(14400))

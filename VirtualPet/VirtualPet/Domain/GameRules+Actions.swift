@@ -18,6 +18,7 @@ nonisolated enum GameRuleError: Error, Equatable {
     case taskNotComplete
     case titleLocked
     case nameDuplicate
+    case alreadyStudiedToday
 }
 
 // MARK: - 起名与建档

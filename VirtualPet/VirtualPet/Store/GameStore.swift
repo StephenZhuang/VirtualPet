@@ -56,12 +56,25 @@ final class GameStore {
         state.map { GameRules.hasClaimableDailyTask($0) } ?? false
     }
 
+    var todayTide: TodayTide {
+        TodayTide.tide(for: clock.now)
+    }
+
+    func payableTuition(for course: CourseDefinition) -> Int {
+        GameRules.tuition(for: course, at: clock.now)
+    }
+
+    func hasStudiedToday(courseID: String) -> Bool {
+        guard let state else { return false }
+        return GameRules.hasStudiedRepeatableToday(state, courseID: courseID, at: clock.now)
+    }
+
     func canStartJob(_ id: String) -> Bool {
         state.map { GameRules.canStartJob($0, id: id) } ?? false
     }
 
     func canStartCourse(_ id: String) -> Bool {
-        state.map { GameRules.canStartCourse($0, id: id) } ?? false
+        state.map { GameRules.canStartCourse($0, id: id, at: clock.now) } ?? false
     }
 
     func canStartAdventure(_ id: String) -> Bool {
