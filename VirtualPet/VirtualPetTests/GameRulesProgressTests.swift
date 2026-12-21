@@ -51,6 +51,34 @@ final class GameRulesProgressTests: XCTestCase {
         XCTAssertEqual(state.currency, 100)
     }
 
+    func testEvaluateProgressBackfillsEarlyCompletedOnboardingSteps() {
+        // 卡在 step 4 的旧档：小学课程已提前完成，归一化应补记步骤 5
+        var stuck = makeState()
+        stuck.onboarding = OnboardingState(step: 4, boughtFood: true, boughtCleaner: true, boughtToy: true)
+        stuck.completedCourses = ["primary_school"]
+        stuck.education = .primary
+        stuck.codex.jobs = ["flyer"]
+        GameRules.evaluateProgress(&stuck, at: start)
+        XCTAssertEqual(stuck.onboarding.step, 5)
+        XCTAssertEqual(stuck.currency, 150)
+        XCTAssertFalse(stuck.achievements.contains("first_meet"))
+
+        // 幂等：再次归一化不重复发奖
+        GameRules.evaluateProgress(&stuck, at: start)
+        XCTAssertEqual(stuck.onboarding.step, 5)
+        XCTAssertEqual(stuck.currency, 150)
+
+        // 学历已为小学（completedCourses 为空）且服务员也已提前完成：一次补到 6 并解锁「初次见面」
+        var done = makeState()
+        done.onboarding = OnboardingState(step: 4, boughtFood: true, boughtCleaner: true, boughtToy: true)
+        done.education = .primary
+        done.codex.jobs = ["flyer", "waiter"]
+        GameRules.evaluateProgress(&done, at: start)
+        XCTAssertEqual(done.onboarding.step, 6)
+        XCTAssertEqual(done.currency, 200)
+        XCTAssertTrue(done.achievements.contains("first_meet"))
+    }
+
     // MARK: - 图鉴
 
     func testFoodCodexCompletionRewardsOnceAndUnlocksGourmet() {
@@ -240,7 +268,8 @@ final class GameRulesProgressTests: XCTestCase {
         XCTAssertEqual(state.counters, GameCounters())
         XCTAssertTrue(state.completedCourses.isEmpty)
         XCTAssertFalse(state.sicknessAidUsed)
-        XCTAssertEqual(state.currency, 777)
+        // codex.jobs 保留 flyer：新手链不重置，归一化按历史记录补记步骤 4（贝壳 +20）
+        XCTAssertEqual(state.currency, 797)
         XCTAssertEqual(state.inventory, ["soap": 2])
         XCTAssertEqual(state.ownedDecorations, ["shell_wind_chime"])
         XCTAssertEqual(state.homeLevel, 3)
@@ -250,7 +279,7 @@ final class GameRulesProgressTests: XCTestCase {
         XCTAssertTrue(state.achievements.contains("generation_2"))
         XCTAssertEqual(state.unlockedTitles, ["gourmet"])
         XCTAssertEqual(state.equippedTitle, "gourmet")
-        XCTAssertEqual(state.onboarding.step, 3)
+        XCTAssertEqual(state.onboarding.step, 4)
         XCTAssertTrue(state.onboarding.boughtFood)
         XCTAssertEqual(state.daily.date, "2027-01-15")
         XCTAssertEqual(state.daily.taskProgress, ["feed_twice": 1])

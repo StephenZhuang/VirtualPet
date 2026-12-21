@@ -97,6 +97,84 @@ final class GameRulesActionsM2Tests: XCTestCase {
         XCTAssertFalse(state.memoir.contains { $0.id.hasPrefix("stage_") && $0.id != "stage_juvenile" })
     }
 
+    func testCompletingPrimarySchoolEarlyDoesNotBlockOnboardingChain() {
+        var state = makeState()
+        state.currency = 1000
+
+        XCTAssertNil(GameRules.purchaseConsumable(&state, itemID: "seaweed_seed", at: start))
+        XCTAssertNil(GameRules.feed(&state, itemID: "seaweed_seed", at: start))
+        XCTAssertNil(GameRules.purchaseConsumable(&state, itemID: "soap", at: start))
+        XCTAssertNil(GameRules.bath(&state, itemID: "soap", at: start))
+        XCTAssertNil(GameRules.purchaseConsumable(&state, itemID: "ball", at: start))
+        XCTAssertNil(GameRules.play(&state, itemID: "ball", at: start))
+        XCTAssertEqual(state.onboarding.step, 3)
+
+        // 在步骤 4 之前提前完成小学课程
+        XCTAssertNil(GameRules.startCourse(&state, id: "primary_school", at: start))
+        GameRules.advance(&state, by: 1800, floor: 0, startingAt: start)
+        XCTAssertEqual(state.onboarding.step, 3)
+        XCTAssertEqual(state.education, .primary)
+        XCTAssertEqual(state.completedCourses, ["primary_school"])
+
+        // 完成发传单后级联补记步骤 4、5
+        let beforeFlyer = state.currency
+        let flyerStart = start.addingTimeInterval(1800)
+        XCTAssertNil(GameRules.startJob(&state, id: "flyer", at: flyerStart))
+        GameRules.advance(&state, by: 1800, floor: 0, startingAt: flyerStart)
+        XCTAssertEqual(state.onboarding.step, 5)
+        XCTAssertEqual(state.currency, beforeFlyer + 25 + 20 + 50)
+
+        // 步骤 6：完成餐厅服务员
+        state.stats.energy = 80
+        let waiterStart = flyerStart.addingTimeInterval(1800)
+        XCTAssertNil(GameRules.startJob(&state, id: "waiter", at: waiterStart))
+        GameRules.advance(&state, by: 3600, floor: 0, startingAt: waiterStart)
+        XCTAssertEqual(state.onboarding.step, 6)
+        XCTAssertTrue(state.achievements.contains("first_meet"))
+    }
+
+    func testWaiterCompletedEarlyCascadesOnboardingChainToCompletion() {
+        var state = makeState()
+        state.currency = 1000
+
+        XCTAssertNil(GameRules.purchaseConsumable(&state, itemID: "seaweed_seed", at: start))
+        XCTAssertNil(GameRules.feed(&state, itemID: "seaweed_seed", at: start))
+        XCTAssertNil(GameRules.purchaseConsumable(&state, itemID: "soap", at: start))
+        XCTAssertNil(GameRules.bath(&state, itemID: "soap", at: start))
+        XCTAssertNil(GameRules.purchaseConsumable(&state, itemID: "ball", at: start))
+        XCTAssertNil(GameRules.play(&state, itemID: "ball", at: start))
+        XCTAssertEqual(state.onboarding.step, 3)
+
+        // 提前完成小学课程后，在步骤 4 之前也完成餐厅服务员
+        XCTAssertNil(GameRules.startCourse(&state, id: "primary_school", at: start))
+        GameRules.advance(&state, by: 1800, floor: 0, startingAt: start)
+        state.stats.energy = 80
+        let waiterStart = start.addingTimeInterval(1800)
+        XCTAssertNil(GameRules.startJob(&state, id: "waiter", at: waiterStart))
+        GameRules.advance(&state, by: 3600, floor: 0, startingAt: waiterStart)
+        XCTAssertEqual(state.onboarding.step, 3)
+        XCTAssertEqual(state.codex.jobs, ["waiter"])
+
+        // 最后补做发传单：一次级联补记步骤 4、5、6
+        state.stats.energy = 80
+        let before = state
+        let flyerStart = waiterStart.addingTimeInterval(3600)
+        let log = GameEventLog()
+        XCTAssertNil(GameRules.startJob(&state, id: "flyer", at: flyerStart))
+        GameRules.advance(&state, by: 1800, floor: 0, startingAt: flyerStart, log: log)
+        let now = flyerStart.addingTimeInterval(1800)
+        GameRules.recordProgressEvents(before: before, after: state, at: now, log: log)
+
+        XCTAssertEqual(state.onboarding.step, 6)
+        XCTAssertEqual(state.currency, before.currency + 25 + 20 + 50 + 50)
+        XCTAssertTrue(state.achievements.contains("first_meet"))
+        let completedSteps = log.events.compactMap { event -> Int? in
+            if case .onboardingStepCompleted(let step, _) = event { return step }
+            return nil
+        }
+        XCTAssertEqual(completedSteps, [4, 5, 6])
+    }
+
     func testMedicineCuresSicknessAndRequiresIdleSick() {
         var state = makeState()
         state.stats.health = 25

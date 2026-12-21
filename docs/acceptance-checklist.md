@@ -1,6 +1,6 @@
 # 丸子龟人工验收清单（M1–M4 + 开局领养）
 
-> 自动验证范围：编译通过 + 139 项单元测试通过（`-only-testing:VirtualPetTests`）。
+> 自动验证范围：编译通过 + 142 项单元测试通过（`-only-testing:VirtualPetTests`）。
 > 本清单覆盖模拟器 / 真机上的人工验收项（UI、美术观感、音频听感、设备适配、数值手感）；未勾选前不视为验收通过。
 > 建议环境：Xcode 27.3，scheme `VirtualPet`，iPhone 18 Pro 模拟器（iOS 27.2）或真机。需要重来时：设置 → 存档 → 「重置存档」（音效 / BGM 开关不会被清）。
 > 验收记录：用户 2026-12-18 反馈人工验收基本完毕（A–H 节必需项按此回写为已勾选；标注「可选」项未勾选）。验收后新增改动（商店分区顺序按规格 8.2 调整、阶段 / 等级提升反馈动画、存档写入失败提示、代码评审 6 项修复，见 I / J 节）未经另行人工复验。
@@ -148,3 +148,13 @@
 | 4 | 低·可维护性 | 商店 / 宠物页按中文 `categoryName` 字符串分类耦合 | 新增 `ConsumableCategory` / `DecorationCategory` 稳定枚举，`categoryName` 保留为展示用计算属性（文案不变）；`ShopView` 分区与 `PetHomeView` 摆件过滤改按枚举；新增 `testStableCategoriesMatchDisplayNames` |
 | 5 | 观察 | `tick()` 每秒原子落盘 | 无进度事件时落盘节流为每 10 秒（事件 / 意图 / 前后台切换 / 时钟回退仍立即落盘；写入失败下个 tick 重试）；新增 `testTickThrottlesPersistWithoutEvents`、`testTickPersistsImmediatelyWhenProgressEventsOccur` |
 | 6 | 观察 | `AudioController.configureSessionIfNeeded` 失败前已置位标记，不再重试 | 改为 `setCategory` 成功后才置位并异步 `activate`，失败下次播放重试；系统调用无单测，经编译与既有播放路径验证 |
+
+## K. Bug 修复：新手链提前完成补记（2026-12-21）
+
+> 用户反馈「小学课程提前完成会阻塞新手任务链」：步骤推进只在动作完成瞬间命中 `step == expected`；小学课程不可重复报名，在步骤 4 之前提前完成后，到达步骤 4 时无法再完成，新手链卡在 4/6 直到生蛋换代重置学历与已完成课程（步骤 5、6 奖励与成就「初次见面」不可达）。按方案 A 修复并通过单元测试（共 142 项全绿）；人工验收待用户确认。
+
+| # | 问题 | 处理结果 |
+|---|------|----------|
+| 1 | 提前完成「小学课程」后到达步骤 4 无法推进 | `evaluateProgress` 增加 `backfillOnboardingIfNeeded`：按 `codex.jobs` / `completedCourses` / `education` 历史事实循环补推进步骤 4–6 并逐级发奖（每步仅一次）；规格 6.4.2 与 `docs/data-model.md` 4.10 同步补「提前完成不失效」 |
+| 2 | 旧存档卡在步骤 4 无法自愈 | 读档离线结算 / 时间推进 / 任意动作都会经过 `evaluateProgress`，自动补记并发放奖励；新增 `testEvaluateProgressBackfillsEarlyCompletedOnboardingSteps` |
+| 3 | 服务员也随之提前完成时同样漏记 | 级联一次补到 6 并解锁「初次见面」；新增 `testCompletingPrimarySchoolEarlyDoesNotBlockOnboardingChain`、`testWaiterCompletedEarlyCascadesOnboardingChainToCompletion` |

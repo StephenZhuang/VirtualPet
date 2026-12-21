@@ -363,11 +363,12 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 | 1 | 购买任意 1 份食品并喂食 | 15 | `step == 0 && boughtFood` 且喂食成功 |
 | 2 | 买 1 个清洁用品并洗澡 | 15 | `step == 1 && boughtCleaner` 且洗澡成功 |
 | 3 | 买 1 个玩具并玩耍 | 15 | `step == 2 && boughtToy` 且玩耍成功 |
-| 4 | 完成 1 次「发传单」 | 20 | `step == 3` 且 `flyer` 打工完成 |
-| 5 | 完成「小学课程」 | 50 | `step == 4` 且 `primary_school` 学习完成 |
-| 6 | 完成 1 次「餐厅服务员」 | 50 | `step == 5` 且 `waiter` 打工完成；达成成就「初次见面」 |
+| 4 | 完成 1 次「发传单」 | 20 | `step == 3` 且 `flyer` 打工完成；或到达 step 3 时 `codex.jobs` 含 `flyer`（补记） |
+| 5 | 完成「小学课程」 | 50 | `step == 4` 且 `primary_school` 学习完成；或到达 step 4 时 `completedCourses` 含 `primary_school` / `education >= primary`（补记） |
+| 6 | 完成 1 次「餐厅服务员」 | 50 | `step == 5` 且 `waiter` 打工完成；或到达 step 5 时 `codex.jobs` 含 `waiter`（补记）；达成成就「初次见面」 |
 
 - 步骤达成即时发放对应贝壳奖励并记录 `.onboardingStepCompleted(step, shells)`。
+- 补记归一化：`evaluateProgress` 按持久化历史事实循环补推进步骤 4–6（`codex.jobs` 含 `flyer` → step 4；`completedCourses` 含 `primary_school` 或 `education >= primary` → step 5；`codex.jobs` 含 `waiter` → step 6），提前完成的内容到达对应步骤时自动判定完成并逐级补发奖励（每步仅发一次）；保证提前完成不阻塞新手链，并可修复已卡住的存档。
 
 ### 4.11 成就与称号（`Domain/AchievementCatalog.swift`）
 

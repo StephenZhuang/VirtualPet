@@ -59,6 +59,26 @@ nonisolated extension GameRules {
         state.currency += definition.rewardShells
     }
 
+    /// 按持久化历史事实补记新手链步骤 4–6：提前完成的后续步骤在到达时自动判定完成并逐级发放奖励
+    static func backfillOnboardingIfNeeded(_ state: inout GameState) {
+        while state.onboarding.step < TaskCatalog.onboardingStepCount {
+            let next = state.onboarding.step + 1
+            guard isOnboardingStepMetByHistory(step: next, state: state),
+                  let definition = TaskCatalog.onboardingStep(step: next) else { return }
+            state.onboarding.step = next
+            state.currency += definition.rewardShells
+        }
+    }
+
+    private static func isOnboardingStepMetByHistory(step: Int, state: GameState) -> Bool {
+        switch step {
+        case 4: return state.codex.jobs.contains("flyer")
+        case 5: return state.completedCourses.contains("primary_school") || state.education >= .primary
+        case 6: return state.codex.jobs.contains("waiter")
+        default: return false
+        }
+    }
+
     /// 家园加成缩放（向下取整，容忍浮点误差）
     static func scaled(_ value: Int, by factor: Double) -> Int {
         Int((Double(value) * factor + 1e-9).rounded(.down))
@@ -145,7 +165,7 @@ nonisolated extension GameRules {
 // MARK: - 进度归一化（幂等）
 
 nonisolated extension GameRules {
-    /// 每次时间推进 / 动作 / 读档结算末尾调用：刷新日常、归一化求助标记、阶段与称号回忆录、成就、图鉴完成奖励、称号解锁
+    /// 每次时间推进 / 动作 / 读档结算末尾调用：刷新日常、补记新手链、归一化求助标记、阶段与称号回忆录、成就、图鉴完成奖励、称号解锁
     static func evaluateProgress(
         _ state: inout GameState,
         at now: Date,
@@ -153,6 +173,7 @@ nonisolated extension GameRules {
         log: GameEventLog? = nil
     ) {
         refreshDailyIfNeeded(&state, at: now, calendar: calendar)
+        backfillOnboardingIfNeeded(&state)
         if state.stats.health > sickThreshold {
             state.sicknessAidUsed = false
         }
