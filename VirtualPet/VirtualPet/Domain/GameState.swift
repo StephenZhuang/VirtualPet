@@ -100,7 +100,10 @@ nonisolated struct GameState: Codable, Equatable {
         self.growthXp = 0
         self.attributes = PetAttributes()
         self.education = .none
-        self.daily = DailyState(date: GameRules.dayKey(for: createdAt, calendar: calendar), commissionIDs: DailyCommissionCatalog.commissionIDs(for: createdAt, calendar: calendar))
+        self.daily = DailyState(
+            date: GameRules.dayKey(for: createdAt, calendar: calendar),
+            commissionIDs: DailyCommissionCatalog.commissionIDs(for: createdAt, calendar: calendar)
+        )
         self.weekly = WeeklyState(weekKey: GameRules.weekKey(for: createdAt, calendar: calendar))
         self.onboarding = OnboardingState()
         self.sicknessAidUsed = false

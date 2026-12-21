@@ -54,6 +54,7 @@ nonisolated enum DailyCommissionCatalog {
         let count = commissions.count
         let day = GameRules.dayNumber(for: date, calendar: calendar)
         let first = ((day % count) + count) % count
+        // 首个委托每 6 天循环一次，第二个的偏移按 6 天周期轮换，覆盖全部 5 种偏移且不与首个重复
         let step = 1 + (((day / count) % (count - 1)) + (count - 1)) % (count - 1)
         let second = (first + step) % count
         return [commissions[first].id, commissions[second].id]

@@ -72,7 +72,7 @@ nonisolated extension GameRules {
         consume(&state.inventory, id: itemID)
         state.stats.satiety = min(100, state.stats.satiety + item.satiety)
         state.stats.mood = min(100, state.stats.mood + item.mood)
-        let growth = TodayTide.tide(for: now, calendar: calendar) == .careGrowth ? 20 : 10
+        let growth = careGrowthAmount(10, at: now, calendar: calendar)
         state.growthXp += growth
         state.counters.feed += 1
         addCodexEntry(&state.codex.foods, id: item.id)
@@ -103,7 +103,7 @@ nonisolated extension GameRules {
         consume(&state.inventory, id: itemID)
         state.stats.cleanliness = min(100, state.stats.cleanliness + item.cleanliness)
         state.stats.mood = min(100, state.stats.mood + item.mood)
-        let growth = TodayTide.tide(for: now, calendar: calendar) == .careGrowth ? 20 : 10
+        let growth = careGrowthAmount(10, at: now, calendar: calendar)
         state.growthXp += growth
         state.counters.bath += 1
         incrementCommissionProgress(&state, action: .bath, by: 1, at: now, calendar: calendar)
@@ -132,7 +132,7 @@ nonisolated extension GameRules {
         consume(&state.inventory, id: itemID)
         state.stats.mood = min(100, state.stats.mood + item.mood)
         state.stats.energy = max(0, state.stats.energy - 15)
-        let growth = TodayTide.tide(for: now, calendar: calendar) == .careGrowth ? 10 : 5
+        let growth = careGrowthAmount(5, at: now, calendar: calendar)
         state.growthXp += growth
         state.counters.play += 1
         incrementCommissionProgress(&state, action: .play, by: 1, at: now, calendar: calendar)
@@ -179,6 +179,10 @@ nonisolated extension GameRules {
         state.growthXp += 3
         evaluateProgress(&state, at: now, calendar: calendar, log: log)
         return nil
+    }
+
+    private static func careGrowthAmount(_ base: Int, at now: Date, calendar: Calendar) -> Int {
+        TodayTide.tide(for: now, calendar: calendar) == .careGrowth ? base * 2 : base
     }
 }
 

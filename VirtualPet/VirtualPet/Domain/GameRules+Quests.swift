@@ -1,6 +1,10 @@
 import Foundation
 
+// MARK: - 每日委托 / 周常目标
+
 nonisolated extension GameRules {
+    // MARK: 进度累计
+
     static func incrementCommissionProgress(
         _ state: inout GameState,
         action: QuestAction,
@@ -31,6 +35,8 @@ nonisolated extension GameRules {
         }
     }
 
+    // MARK: 可领取判定
+
     static func canClaimCommission(_ state: GameState, id: String) -> Bool {
         guard let commission = DailyCommissionCatalog.commission(id: id),
               state.daily.commissionIDs.contains(id) else { return false }
@@ -56,6 +62,8 @@ nonisolated extension GameRules {
         hasClaimableDailyTask(state) || hasClaimableCommission(state) || hasClaimableWeeklyGoal(state)
     }
 
+    // MARK: 领取
+
     static func claimCommission(
         _ state: inout GameState,
         id: String,
@@ -71,6 +79,7 @@ nonisolated extension GameRules {
         state.daily.commissionClaimed.append(id)
         state.currency += commission.rewardShells
         state.growthXp += commission.rewardGrowth
+        // .commissionClaimed 事件由 recordProgressEvents 对比前后状态生成
         evaluateProgress(&state, at: now, calendar: calendar, log: log)
         return nil
     }
@@ -89,6 +98,7 @@ nonisolated extension GameRules {
         state.weekly.claimed.append(id)
         state.currency += goal.rewardShells
         state.growthXp += goal.rewardGrowth
+        // .weeklyGoalClaimed 事件由 recordProgressEvents 对比前后状态生成
         evaluateProgress(&state, at: now, calendar: calendar, log: log)
         return nil
     }

@@ -52,7 +52,6 @@ nonisolated struct CourseDefinition: Identifiable, Equatable {
     }
 
     var durationText: String { CatalogFormat.duration(duration) }
-    var tuitionText: String { "学费 \(tuition) 贝壳" }
 
     var rewardText: String {
         var parts: [String] = []
