@@ -128,11 +128,10 @@ struct ArchiveView: View {
                     codexTile(symbol: souvenir.symbolName, name: souvenir.name, lit: lit.contains(souvenir.id))
                 }
             case .medals:
-                ForEach(LeagueEvent.allCases) { event in
-                    ForEach(LeagueTier.allCases) { tier in
-                        let medalID = LeagueCatalog.medalID(event: event, tier: tier)
+                ForEach(LeagueCatalog.allMedalIDs, id: \.self) { medalID in
+                    if let parsed = LeagueCatalog.parseMedal(medalID) {
                         codexTile(
-                            symbol: event.symbolName,
+                            symbol: parsed.event.symbolName,
                             name: LeagueCatalog.medalName(medalID),
                             lit: lit.contains(medalID)
                         )
