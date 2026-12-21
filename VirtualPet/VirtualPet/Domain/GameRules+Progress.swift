@@ -16,6 +16,21 @@ nonisolated extension GameRules {
         return String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
     }
 
+    static func dayNumber(for date: Date, calendar: Calendar = .current) -> Int {
+        let dayStart = calendar.startOfDay(for: date)
+        let epoch = calendar.date(from: DateComponents(year: 1970, month: 1, day: 1))
+            ?? Date(timeIntervalSince1970: 0)
+        return calendar.dateComponents([.day], from: calendar.startOfDay(for: epoch), to: dayStart).day ?? 0
+    }
+
+    static func weekKey(for date: Date, calendar: Calendar = .current) -> String {
+        let dayStart = calendar.startOfDay(for: date)
+        let weekday = calendar.component(.weekday, from: dayStart)
+        let daysSinceMonday = (weekday + 5) % 7
+        let monday = calendar.date(byAdding: .day, value: -daysSinceMonday, to: dayStart) ?? dayStart
+        return dayKey(for: monday, calendar: calendar)
+    }
+
     static func refreshDailyIfNeeded(_ state: inout GameState, at date: Date, calendar: Calendar = .current) {
         let today = dayKey(for: date, calendar: calendar)
         if state.daily.date != today {

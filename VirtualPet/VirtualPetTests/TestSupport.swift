@@ -63,3 +63,18 @@ nonisolated final class StubRandomSource: RandomSource {
         return min(max(value, range.lowerBound), range.upperBound)
     }
 }
+
+/// 按今日潮汐池轮换规则定位指定潮汐的日期（以 UTC 基准日 2027-01-15 08:00 起 8 天内查找）
+nonisolated enum TideDates {
+    static let base = Date(timeIntervalSince1970: 1_800_000_000)
+
+    static func date(for tide: TodayTide, from base: Date = TideDates.base) -> Date {
+        for offset in 0..<8 {
+            let candidate = base.addingTimeInterval(Double(offset) * 86400)
+            if TodayTide.tide(for: candidate, calendar: TestCalendar.utc) == tide {
+                return candidate
+            }
+        }
+        preconditionFailure("8 天内应能找到潮汐 \(tide)")
+    }
+}
