@@ -1,6 +1,6 @@
-# 丸子龟（VirtualPet）数据模型与规则实现事实源（M1–M4）
+# 丸子龟（VirtualPet）数据模型与规则实现事实源（M1–M4 + 节奏校准与轻量玩法）
 
-- 状态：M1–M4 均已实现（M4 设置与音频亦已落地）；本文件记录当前代码的实际实现，以实际代码为准
+- 状态：M1–M4 均已实现（M4 设置与音频亦已落地）；本文件记录当前代码的实际实现，以实际代码为准；节奏校准与轻量玩法（岗位熟练度 / 今日潮汐 / 每日委托 / 周常目标 / 复读课每日限次）已实现（2026-12-21）
 - 适用范围：存档结构 `schemaVersion = 1`（M2/M3 新字段全部按「缺字段补默认」向后兼容，不升级版本号），对应代码 `VirtualPet/VirtualPet/Domain/`、`Services/SaveRepository.swift`、`Services/SettingsRepository.swift`、`Services/AudioController.swift`、`Store/GameStore.swift`、`Store/SettingsStore.swift`
 - 与需求规格的关系：需求（玩法、数值基线、验收标准）的唯一事实源是 `docs/superpowers/specs/2026-12-16-virtualpet-game-design.md`；本文件记录**当前代码的实际实现**（字段、默认值、解码兜底、规则数值、目录表）。字段或结构变更须先更新本文件，再改代码
 - 架构与分层见 `docs/architecture.md`
@@ -38,6 +38,13 @@
 | `daily.date` | `String` | 建档时刻的本地日期 `yyyy-MM-dd` | 缺失回退 `""`；与本地今天不一致时在读档 / 推进时重置（见 1.2） |
 | `daily.taskProgress` | `[String: Int]` | `[:]` | 缺失回退 `[:]`；解码丢弃 `value <= 0` 的条目 |
 | `daily.taskClaimed` | `[String]` | `[]` | 缺失回退 `[]` |
+| `daily.repeatableDone` | `[String]` | `[]` | 缺失回退 `[]`；今日已报名的可重复课程 ID（每门每本地自然日限 1 次，按报名时刻计入当日次数） |
+| `daily.commissionIDs` | `[String]` | 建档时刻当日确定性选出的 2 条委托 ID | 缺失回退 `[]`；`refreshDailyIfNeeded` 跨日重置或同日为空时按当日日期补齐（见 3.4） |
+| `daily.commissionProgress` | `[String: Int]` | `[:]` | 缺失回退 `[:]`；解码丢弃 `value <= 0` 的条目 |
+| `daily.commissionClaimed` | `[String]` | `[]` | 缺失回退 `[]` |
+| `weekly.weekKey` | `String` | 建档时刻所在本地日历周的周一 `yyyy-MM-dd` | 缺失回退 `""`；与本地本周周一不一致时重置（见 3.4） |
+| `weekly.progress` | `[String: Int]` | `[:]` | 缺失回退 `[:]`；解码丢弃 `value <= 0` 的条目 |
+| `weekly.claimed` | `[String]` | `[]` | 缺失回退 `[]` |
 | `onboarding.step` | `Int` | `0` | 缺失回退 `0`；解析后钳制 `0...6`（6 = 新手链完成） |
 | `onboarding.boughtFood` | `Bool` | `false` | 缺失回退 `false`；记录是否购买过食品（新手链步骤 1 的「购买」判定） |
 | `onboarding.boughtCleaner` | `Bool` | `false` | 同上（清洁用品） |
@@ -52,6 +59,7 @@
 | `counters.study` | `Int` | `0` | 完成学习累计次数（含进修） |
 | `counters.adventure` | `Int` | `0` | 完成冒险累计次数 |
 | `completedCourses` | `[String]` | `[]` | 缺失回退 `[]`；已完成过的非重复课程 ID（用于「不可重复课程仅可完成一次」；为满足规格 6.2/7.1 的持久化需要而在实现中新增） |
+| `jobCounts` | `[String: Int]` | `[:]` | 缺失回退 `[:]`；解码丢弃 `value <= 0` 的条目；各岗位累计完成次数（星级由次数推导，每 5 次升 1 星、5 星封顶；生蛋随 `counters` 清空） |
 | `generation` | `Int` | `1` | 缺失回退 `1`；`max(1, …)`；世代数（初始第 1 代，生蛋 +1） |
 | `lineage` | `[LineageRecord]` | `[]` | 缺失回退 `[]`；已卸任历代宠物记录（见 1.2） |
 | `homeLevel` | `Int` | `1` | 缺失回退 `1`；钳制 `1...5` |
@@ -68,7 +76,8 @@
 
 - `PetAttributes`：`intelligence` / `physique` / `charm`（Int，0–100，初始 0），逐字段 `decodeIfPresent ?? 0` 并钳制 `0...100`。
 - `EducationLevel`（`String` 枚举，顺序可比）：`none` → `primary` → `middle` → `university` → `graduate`；显示名：无 / 小学 / 中学 / 大学 / 研究生。
-- `DailyState`：`date: String`、`taskProgress: [String: Int]`、`taskClaimed: [String]`；整块缺失回退 `DailyState(date: "", taskProgress: [:], taskClaimed: [])`。
+- `DailyState`：`date: String`、`taskProgress: [String: Int]`、`taskClaimed: [String]`、`repeatableDone: [String]`、`commissionIDs: [String]`、`commissionProgress: [String: Int]`、`commissionClaimed: [String]`；整块缺失回退 `DailyState()`（各字段默认 `""` / `[:]` / `[]`）；`taskProgress` 与 `commissionProgress` 解码丢弃 `value <= 0` 的条目。
+- `WeeklyState`：`weekKey: String`、`progress: [String: Int]`、`claimed: [String]`；缺失字段回退 `""` / `[:]`（丢弃 `<= 0`） / `[]`；整块缺失回退 `WeeklyState()`。
 - `OnboardingState`：`step: Int`（0–6）、`boughtFood: Bool`、`boughtCleaner: Bool`、`boughtToy: Bool`；整块缺失回退默认值。
 - `GameCounters`：`feed` / `bath` / `play` / `sleep` / `work` / `study` / `adventure`（Int，初始 0）；逐字段 `decodeIfPresent ?? 0` 并 `max(0, …)`。
 - `GrowthStage`（`String` 枚举，派生不存）：`baby`（幼龟，0–199，显示比例 0.8×）、`juvenile`（少年龟，200–799，0.9×）、`adult`（成年龟，800–1999，1.0×）、`elder`（长老龟，2000–4999，1.0×）、`spirit`（灵龟，≥ 5000，1.0×）；`minXp` 分别为 0 / 200 / 800 / 2000 / 5000。
@@ -116,14 +125,17 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
   - `.codexEntryLit(section: CodexSection, entryID: String)`
   - `.codexCompleted(CodexSection, shells: Int)`
   - `.dailyTaskClaimed(taskID: String)`
+  - `.jobStarUp(jobID: String, stars: Int)`
+  - `.commissionClaimed(commissionID: String)`
+  - `.weeklyGoalClaimed(goalID: String)`
   - `.onboardingStepCompleted(step: Int, shells: Int)`
   - `.homeUpgraded(Int)`
   - `.leaguePromoted(event: LeagueEvent, tier: LeagueTier)`
   - `.generationBorn(Int)`
   - `.sickBegan` / `.cured`
-- `GameEvent.toastText` 为中文提示文案（Domain 内提供，UI 直接展示）。
+- `GameEvent.toastText` 为中文提示文案（Domain 内提供，UI 直接展示）。岗位升星 toast「「<岗位名>」升到 <星> 星」且 `soundEffect == nil`；每日委托 / 周常目标领取 toast「领取「<名称>」奖励」且 `.claim`。
 - `GameStore` 每次 `mutate` / `tick` / `handleForeground` / `loadInitial` 创建 `GameEventLog` 传入规则层，收集后把事件转为 `GameToast` 追加到 `toasts: [GameToast]`（UI 顶部浮层依次显示，自动消失），并按 `GameEvent.soundEffect` 触发音效（`sickBegan` / `cured` 同样产生 toast 与音效）。事件→toast 与音效映射分别由 `GameEvent.toastText` / `GameEvent.soundEffect` 提供，Store 负责入队与回调 `onSound`。
-- 变更事件由规则层显式记录：活动完成在结算处记录；其余持久化副作用由 `recordProgressEvents(before:after:at:log:)` 对比前后状态生成（阶段、等级、成就、称号、图鉴点亮、图鉴完成、日常领取、新手链步骤、家园升级、段位晋级、世代增加、生病 / 治愈）。
+- 变更事件由规则层显式记录：活动完成在结算处记录；其余持久化副作用由 `recordProgressEvents(before:after:at:log:)` 对比前后状态生成（阶段、等级、成就、称号、图鉴点亮、图鉴完成、日常领取、新手链步骤、家园升级、段位晋级、世代增加、生病 / 治愈、岗位升星、每日委托领取、周常目标领取）。
 
 ---
 
@@ -183,11 +195,13 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
   - 活动在 `now` 时仍未结束则保持进行中（`activityEndAt` 不变）。
 - 在线推进（`GameStore.tick()`）与意图时间补齐（`mutate`）沿用 M1 的 `delta` 处理（`delta < 0` 仅重置 `lastUpdatedAt`；`floor = 0`），区别是现在也会传入 `log` 与 `random`。
 
-### 3.4 日常任务刷新
+### 3.4 日常任务 / 每日委托 / 可重复课 / 周常刷新
 
-- `GameRules.refreshDailyIfNeeded(_ state: inout GameState, at date: Date, calendar: Calendar = .current)`：本地日期键 `yyyy-MM-dd` 与 `state.daily.date` 不同 → `daily = DailyState(date: 今天, taskProgress: [:], taskClaimed: [])`。
-- 调用点：`evaluateProgress` 开头（读档结算、每次时间推进结束、每次意图、tick）；以及活动完成累计日常进度前按**事件时刻**刷新（避免跨天结算计入前一天）。
-- 初始建档时 `daily.date` = 建档时刻的本地日期键。
+- 日期与周键：`dayKey(for:calendar:)` 为本地日期 `yyyy-MM-dd`；`dayNumber(for:calendar:)` 为本地日历日起自 1970-01-01 的天数（用于潮汐与每日委托选取）；`weekKey(for:calendar:)` 为本地日历周周一日期键（周一为一周起点，不依赖 `calendar.firstWeekday`）。
+- `GameRules.refreshDailyIfNeeded(_ state: inout GameState, at date: Date, calendar: Calendar = .current)`：本地日期键与 `state.daily.date` 不同 → `state.daily = DailyState(date: 今天, commissionIDs: DailyCommissionCatalog.commissionIDs(for: date, calendar: calendar))`（清空日常任务、每日委托进度、复读课当日次数与领取标记并写入当日委托）；同日但 `state.daily.commissionIDs.isEmpty`（旧档缺失字段）→ 仅补齐 `commissionIDs`，不动其余当日字段。
+- `GameRules.refreshWeeklyIfNeeded(_ state: inout GameState, at date: Date, calendar: Calendar = .current)`：`weekKey` 与 `state.weekly.weekKey` 不同 → `state.weekly = WeeklyState(weekKey: 本周周一键)`。
+- 调用点：`evaluateProgress` 开头先 `refreshDailyIfNeeded` 再 `refreshWeeklyIfNeeded`（读档结算、每次时间推进结束、每次意图、tick）；活动完成累计日常 / 委托 / 周常进度前按**事件时刻**刷新（避免跨天 / 跨周结算计入前一天 / 上一周）；`startCourse` 在门槛校验后按报名时刻刷新；`claimCommission` / `claimWeeklyGoal` 先按领取时刻刷新。
+- 初始建档时 `daily.date`、`daily.commissionIDs`（建档时刻当日 2 条委托）与 `weekly.weekKey` 均按建档时刻初始化。
 
 ### 3.5 成长阶段与等级（派生）
 
@@ -203,11 +217,11 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 
 - `validateName(_:)`：去首尾空白，空返回 `nil`（M1 不变）。
 - `validateGenerationName(_ raw: String, previousName: String) -> String?`：去首尾空白后非空且不等于 `previousName`（上一代名字），否则 `nil`。
-- `makeInitialState(name:now:calendar:)`：同上 M1，另外 `daily.date = dayKey(now)`、其余新字段为默认值。
+- `makeInitialState(name:now:calendar:)`：同上 M1，另外 `daily.date = dayKey(now)`、`daily.commissionIDs`（建档时刻当日 2 条委托）、`weekly.weekKey`（建档时刻所在本地日历周周一）、`jobCounts = [:]`，其余新字段为默认值。
 - `breedNextGeneration(_ state: inout GameState, name raw: String, at now: Date, calendar: Calendar = .current, log: GameEventLog? = nil) -> GameRuleError?`：
   - 校验顺序：`canBreed(state)`（活动空闲 且 阶段 ≥ 成年龟 且 学历 ≥ 大学）不满足 → `.requirementNotMet`；名字空 → `.invalidName`；与上一代同名 → `.nameDuplicate`。
-  - 结算：上一代记录追加到 `lineage`（`generation` = 当前世代、`name` = 当前 `petName`、`startedAt` = 上一条 lineage 的 `retiredAt`，首代为 `createdAt`、`retiredAt` = now、`finalStage` / `finalLevel` = 按当前 `growthXp` 推导）；`generation += 1`；`petName = 新名字`；`stats = PetStats()`（80/80/80/80/100）；`attributes` 各项 = 上一代各项 ÷ 10（整除向下取整）；`education = .none`；`growthXp = 0`；`activity = .idle`、`activityID = nil`、`activityEndAt = nil`；`counters = GameCounters()`；`completedCourses = []`；`sicknessAidUsed = false`。
-  - 保留：`currency`、`inventory`、`ownedDecorations`、`homeLevel`、`codex`、`achievements`、`unlockedTitles`、`equippedTitle`、`memoir`（追加 `gen_born_<世代>`）、`onboarding`（含购买标记）、`daily`、`createdAt`。
+  - 结算：上一代记录追加到 `lineage`（`generation` = 当前世代、`name` = 当前 `petName`、`startedAt` = 上一条 lineage 的 `retiredAt`，首代为 `createdAt`、`retiredAt` = now、`finalStage` / `finalLevel` = 按当前 `growthXp` 推导）；`generation += 1`；`petName = 新名字`；`stats = PetStats()`（80/80/80/80/100）；`attributes` 各项 = 上一代各项 ÷ 10（整除向下取整）；`education = .none`；`growthXp = 0`；`activity = .idle`、`activityID = nil`、`activityEndAt = nil`；`counters = GameCounters()`；`completedCourses = []`；`jobCounts = [:]`；`sicknessAidUsed = false`。
+  - 保留：`currency`、`inventory`、`ownedDecorations`、`homeLevel`、`codex`、`achievements`、`unlockedTitles`、`equippedTitle`、`memoir`（追加 `gen_born_<世代>`）、`onboarding`（含购买标记）、`daily`（含当日日常 / 每日委托进度与复读课当日次数）、`weekly`（当周进度沿用不重置）、`createdAt`。
   - 末尾 `evaluateProgress`（世代替换后照常评估 第 2 代 / 第 3 代成就）。
 
 ### 4.2 照料动作（`GameRules+Actions.swift`）
@@ -217,14 +231,14 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 | 动作 | 可用条件 | 追加效果 |
 |------|----------|----------|
 | 打招呼 `greet` | `idle && mood < 95` | 无（心情 +5、成长 +2 同 M1） |
-| 喂食 `feed(itemID:)` | `idle && satiety < 95` | `counters.feed += 1`；`codex.foods` 点亮 itemID；日常 `feed_twice` 进度 +1（封顶 2）；新手链：`step == 0 && onboarding.boughtFood` → `step = 1` 且贝壳 +15；首次（`counters.feed == 1`）记回忆录 `first_feed` |
-| 洗澡 `bath(itemID:)` | `idle && cleanliness < 95` | `counters.bath += 1`；新手链：`step == 1 && boughtCleaner` → `step = 2` 且贝壳 +15；首次记回忆录 `first_bath` |
-| 玩耍 `play(itemID:)` | `idle && !isSick && energy >= 15` | `counters.play += 1`；新手链：`step == 2 && boughtToy` → `step = 3` 且贝壳 +15；首次记回忆录 `first_play` |
+| 喂食 `feed(itemID:)` | `idle && satiety < 95` | `counters.feed += 1`；`codex.foods` 点亮 itemID；日常 `feed_twice` 进度 +1（封顶 2）；新手链：`step == 0 && onboarding.boughtFood` → `step = 1` 且贝壳 +15；首次（`counters.feed == 1`）记回忆录 `first_feed`；每日委托（喂食动作）进度 +1 |
+| 洗澡 `bath(itemID:)` | `idle && cleanliness < 95` | `counters.bath += 1`；新手链：`step == 1 && boughtCleaner` → `step = 2` 且贝壳 +15；首次记回忆录 `first_bath`；每日委托（洗澡动作）进度 +1 |
+| 玩耍 `play(itemID:)` | `idle && !isSick && energy >= 15` | `counters.play += 1`；新手链：`step == 2 && boughtToy` → `step = 3` 且贝壳 +15；首次记回忆录 `first_play`；每日委托（玩耍动作）进度 +1 |
 | 睡觉 `sleep` | `idle && energy < 100` | `activity = .sleeping`；`counters.sleep += 1`；首次记回忆录 `first_sleep` |
 | 唤醒 `wake` | `activity == .sleeping` | `activity = .idle`；成长 +3（醒来） |
 
 - 数值效果与道具校验顺序同 M1（条件 → 品类 → 库存 → 消耗 → 数值 → 成长值）；成功末尾调用 `evaluateProgress` 并记录进度事件。
-- 成长值固定：打招呼 +2、喂食 +10、洗澡 +10、玩耍 +5、唤醒 +3（不受 Lv4 影响）。
+- 成长值固定：打招呼 +2、唤醒 +3（不受潮汐与 Lv4 影响）；喂食 / 洗澡 +10、玩耍 +5（今日潮汐为照料潮时喂食 / 洗澡 +20、玩耍 +10，见 4.15）。
 - 首次判定以 `counters` 自增后等于 1 为准（回忆录写入本身按 id 去重）。
 
 ### 4.3 睡觉 / 醒来与睡眠中规则
@@ -247,11 +261,12 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 
 - 开始条件 `canStartJob`：`idle` 且 未生病 且 满足岗位门槛 且 `energy >= 岗位精力消耗`。
 - `startJob(id:at:log:)`：校验顺序：活动非空闲 → `.notIdle`；生病 → `.conditionNotMet`；岗位不存在 → `.unknownItem`；门槛不满足 → `.requirementNotMet`；精力不足 → `.insufficientEnergy`。成功后 `activity = .working`、`activityID = id`、`activityEndAt = now + 时长`（不立即扣消耗）。
-- 完成结算（`advance` 到达结束时刻）：
-  - 贝壳收益 = `floor(rewardShells × (homeLevel >= 5 ? 1.15 : 1))`；
-  - 成长值 = `floor(rewardGrowth × (homeLevel >= 4 ? 1.2 : 1))`；
+- 完成结算（`advance` 到达结束时刻，按完成时刻本地日期判定今日潮汐）：
+  - 岗位熟练度：`jobStars(count:) = min(5, max(0, count) / 5)`（每累计完成 5 次升 1 星，5 星封顶；0 星无加成），`jobStarText(count:)` 输出如 `★☆☆☆☆ 5/10` / `★★★★★ 25/25`；本次完成按结算前 `jobCounts[job.id] ?? 0` 推导星级计贝壳，完成后 `jobCounts[job.id] = 完成前次数 + 1`；
+  - 贝壳收益：`基础 × (1 + 0.05 × 星级)` → 取整 → 今日潮汐 `.workShells` 时再 ×1.3 → 取整 → `homeLevel >= 5` 时再 ×1.15 → 取整（逐步向下取整；0 星跳过星级步骤）；
+  - 成长值：`基础` → 今日潮汐 `.workGrowth` 时再 ×1.5 → 取整 → `homeLevel >= 4` 时再 ×1.2 → 取整；
   - 扣除完成消耗（精力 / 饱食 / 清洁 / 心情，`max(0, ...)`，不受家园减免）；
-  - `currency += 贝壳`、`growthXp += 成长值`、`counters.work += 1`、`codex.jobs` 点亮岗位 ID、日常 `work_once` 进度 +1（封顶 1）；
+  - `currency += 贝壳`、`growthXp += 成长值`、`counters.work += 1`、`jobCounts[job.id] += 1`、`codex.jobs` 点亮岗位 ID、日常 `work_once` 进度 +1（封顶 1）、每日委托（打工动作）与周常 `weekly_work` 进度 +1；
   - 新手链：`job.id == "flyer" && step == 3` → `step = 4` 且贝壳 +20；`job.id == "waiter" && step == 5` → `step = 6` 且贝壳 +50；
   - 首次（`counters.work == 1`）记回忆录 `first_work`；
   - 回到 `idle`，清空 `activityID` / `activityEndAt`；`evaluateProgress`。
@@ -265,29 +280,32 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 | `marine_researcher` | 海洋研究员 | 基础 | 学历 大学 且 魅力 ≥ 5 | 2 小时 | 精力 60、饱食 25、清洁 15、心情 20 | 360 | 45 |
 | `diving_coach` | 潜水教练 | 专精 | 学历 大学 且 体魄 ≥ 40 | 3 小时 | 精力 70、饱食 30、清洁 25 | 570 | 70 |
 | `aquarium_star` | 海洋馆明星 | 专精 | 学历 大学 且 魅力 ≥ 40 | 3 小时 | 精力 70、饱食 25、清洁 20、心情 20 | 600 | 70 |
-| `deep_sea_captain` | 深海考察队长 | 专精 | 学历 研究生 且 智力 ≥ 56 | 4 小时 | 精力 80、饱食 35、清洁 20、心情 25 | 1000 | 90 |
+| `deep_sea_captain` | 深海考察队长 | 专精 | 学历 研究生 且 智力 ≥ 84 | 4 小时 | 精力 80、饱食 35、清洁 20、心情 25 | 1000 | 90 |
 
 ### 4.6 学习（6 基础课程 + 3 进修课程，`Domain/CourseCatalog.swift`）
 
-- 开始条件 `canStartCourse`：`idle` 且 未生病 且 满足学历门槛 且（可重复课）对应属性 < 100 且（不可重复课）未完成过（`!completedCourses.contains(id)` 且学历未达到授予学历）且 `currency >= 学费`。
-- `startCourse(id:at:log:)`：校验顺序：非空闲 → `.notIdle`；生病 → `.conditionNotMet`；课程不存在 → `.unknownItem`；门槛（学历 / 属性）不满足 → `.requirementNotMet`；不可重复且已完成 / 学历已达 → `.alreadyCompleted`；可重复课属性 ≥ 100 → `.attributeMaxed`；贝壳不足 → `.insufficientShells`。**报名立即扣学费**，`activity = .studying`、`activityID = id`、`activityEndAt = now + 时长`。
-- 完成结算：
-  - 成长值 = `floor(growth × (homeLevel >= 4 ? 1.2 : 1))`；发放学历 / 属性奖励（属性封顶 100；学历取更高等级）；`growthXp += 成长值`；`counters.study += 1`；日常 `study_once` 进度 +1（封顶 1）；
+- 开始条件 `canStartCourse(_:id:at:calendar:)`：`idle` 且 未生病 且 满足学历与属性门槛 且（不可重复课）未完成过（`!completedCourses.contains(id)` 且学历未达到授予学历）且（可重复课）对应属性 < 100 且今日未上过该课 且 `currency >= 应缴学费`（今日潮汐为学费优惠时按折后价校验）。
+- `tuition(for:at:calendar:)`：今日潮汐为 `.tuition` 时返回 `floor(tuition × 0.75)`，否则原价。
+- `hasStudiedRepeatableToday(_:courseID:at:calendar:)`：`daily.date == 当日` 且 `daily.repeatableDone` 含课程 ID；跨日恢复（本地日期变化即清除）。
+- `startCourse(id:at:calendar:log:)`：校验顺序：非空闲 → `.notIdle`；生病 → `.conditionNotMet`；课程不存在 → `.unknownItem`；门槛（学历 / 属性）不满足 → `.requirementNotMet`；不可重复且已完成 / 学历已达 → `.alreadyCompleted`；可重复课属性 ≥ 100 → `.attributeMaxed`；按报名时刻刷新日常；可重复课今日已上过 → `.alreadyStudiedToday`；贝壳不足应缴学费 → `.insufficientShells`。**报名立即扣应缴学费**（可重复课把课程 ID 追加到 `daily.repeatableDone`），`activity = .studying`、`activityID = id`、`activityEndAt = now + 时长`。
+- 完成结算（按完成时刻本地日期判定今日潮汐）：
+  - 属性奖励：可重复课在对应复读潮（`.reading` / `.swimming` / `.music`）时翻倍（+4 → +8），不可重复课不翻倍；属性封顶 100；
+  - 成长值 = `floor(growth × (homeLevel >= 4 ? 1.2 : 1))`（不受潮汐影响）；发放学历（取更高等级）；`growthXp += 成长值`；`counters.study += 1`；日常 `study_once` 进度 +1（封顶 1）、每日委托（学习动作）与周常 `weekly_study` 进度 +1；
   - 不可重复课程：`completedCourses` 追加 ID（去重）；回忆录 `course_<课程ID>`（在完成时刻）；可重复课不记回忆录；
   - 新手链：`course.id == "primary_school" && step == 4` → `step = 5` 且贝壳 +50；
   - 回到 `idle`，`evaluateProgress`。
 
 | 课程 ID | 名称 | 类别 | 门槛 | 时长 | 学费 | 奖励 | 可重复 |
 |---------|------|------|------|------|------|------|--------|
-| `primary_school` | 小学课程 | 基础 | 无 | 30 分钟 | 30 | 学历 → 小学、智力 +8、成长值 10 | 否 |
-| `middle_school` | 中学课程 | 基础 | 学历 小学 | 1 小时 | 100 | 学历 → 中学、智力 +12、成长值 20 | 否 |
-| `university` | 大学课程 | 基础 | 学历 中学 | 2 小时 | 300 | 学历 → 大学、智力 +16、魅力 +5、成长值 40 | 否 |
-| `reading` | 阅读课 | 基础 | 无 | 30 分钟 | 20 | 智力 +4、成长值 5 | 是（智力 < 100） |
-| `swimming` | 游泳课 | 基础 | 无 | 30 分钟 | 20 | 体魄 +4、成长值 5 | 是（体魄 < 100） |
-| `music` | 音乐课 | 基础 | 无 | 30 分钟 | 25 | 魅力 +4、成长值 5 | 是（魅力 < 100） |
-| `marine_studies` | 海洋学进修 | 进修 | 学历 大学 且 智力 ≥ 36 | 4 小时 | 500 | 学历 → 研究生、智力 +20、成长值 80 | 否 |
-| `art_cultivation` | 艺术修养进修 | 进修 | 学历 大学 且 魅力 ≥ 20 | 4 小时 | 500 | 魅力 +20、成长值 80 | 否 |
-| `sports_science` | 运动科学进修 | 进修 | 学历 大学 且 体魄 ≥ 20 | 4 小时 | 500 | 体魄 +20、成长值 80 | 否 |
+| `primary_school` | 小学课程 | 基础 | 无 | 30 分钟 | 100 | 学历 → 小学、智力 +8、成长值 10 | 否 |
+| `middle_school` | 中学课程 | 基础 | 学历 小学 且 智力 ≥ 16 | 1 小时 | 280 | 学历 → 中学、智力 +12、成长值 20 | 否 |
+| `university` | 大学课程 | 基础 | 学历 中学 且 智力 ≥ 32、体魄 ≥ 12、魅力 ≥ 12 | 2 小时 | 1200 | 学历 → 大学、智力 +16、魅力 +5、成长值 40 | 否 |
+| `reading` | 阅读课 | 基础 | 无 | 30 分钟 | 20 | 智力 +4、成长值 5 | 是（每门每日 1 次） |
+| `swimming` | 游泳课 | 基础 | 无 | 30 分钟 | 20 | 体魄 +4、成长值 5 | 是（每门每日 1 次） |
+| `music` | 音乐课 | 基础 | 无 | 30 分钟 | 25 | 魅力 +4、成长值 5 | 是（每门每日 1 次） |
+| `marine_studies` | 海洋学进修 | 进修 | 学历 大学 且 智力 ≥ 56 | 4 小时 | 2400 | 学历 → 研究生、智力 +20、成长值 80 | 否 |
+| `art_cultivation` | 艺术修养进修 | 进修 | 学历 大学 且 魅力 ≥ 20 | 4 小时 | 800 | 魅力 +20、成长值 80 | 否 |
+| `sports_science` | 运动科学进修 | 进修 | 学历 大学 且 体魄 ≥ 20 | 4 小时 | 800 | 体魄 +20、成长值 80 | 否 |
 
 ### 4.7 联赛（`Domain/LeagueCatalog.swift`）
 
@@ -312,11 +330,11 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 - 开始条件 `canStartAdventure`：`idle` 且 未生病 且 满足地点门槛 且 `energy >= 地点精力消耗`。
 - `startAdventure(id:at:log:)`：校验顺序：非空闲 → `.notIdle`；生病 → `.conditionNotMet`；地点不存在 → `.unknownItem`；门槛不满足 → `.requirementNotMet`；精力不足 → `.insufficientEnergy`。`activity = .adventuring`、`activityID = id`、`activityEndAt = now + 时长`。
 - 完成结算：
-  1. 基础贝壳 = `random.nextInt(in: shellMin...shellMax)`（区间内均匀随机）；若 `homeLevel >= 5` 再 `floor(基础贝壳 × 1.15)`；
-  2. 成长值 = `floor(growth × (homeLevel >= 4 ? 1.2 : 1))`；
+  1. 基础贝壳 = `random.nextInt(in: shellMin...shellMax)`；今日潮汐为 `.adventureShells` 时 `floor(基础 × 1.5)`；若 `homeLevel >= 5` 再 `floor( × 1.15)`；
+  2. 成长值 = `floor(growth × (homeLevel >= 4 ? 1.2 : 1))`（不受潮汐影响）；
   3. 随机抽取掉落下标 `random.nextInt(in: 0...(dropIDs.count - 1))`（等概率 1 件；**先抽贝壳再抽掉落**，顺序固定以保证同种子可复现）；
   4. 扣除完成消耗（`max(0, ...)`）；
-  5. 发放：`currency += 贝壳`、`growthXp += 成长值`、`counters.adventure += 1`、`codex.locations` 点亮地点 ID；掉落物：纪念品 → `codex.souvenirs` 点亮（重复获得忽略，不占背包）；普通道具（食品 / 清洁用品 / 玩具 / 药品）→ `inventory[id] += 1`；
+  5. 发放：`currency += 贝壳`、`growthXp += 成长值`、`counters.adventure += 1`、`codex.locations` 点亮地点 ID、每日委托（冒险动作）与周常 `weekly_adventure` 进度 +1；掉落物按原规则入图鉴 / 背包（纪念品 → `codex.souvenirs` 点亮，重复获得忽略、不占背包；普通道具（食品 / 清洁用品 / 玩具 / 药品）→ `inventory[id] += 1`）；
   6. 首次（`counters.adventure == 1`）记回忆录 `first_adventure`；回到 `idle`，`evaluateProgress`。
 - 随机源 `Domain/RandomSource.swift`：`nonisolated protocol RandomSource: AnyObject { func nextInt(in range: ClosedRange<Int>) -> Int }`；`SystemRandomSource`（默认，生产用）与 `SeededRandomSource(seed: UInt64)`（SplitMix64 确定性序列，测试与同种子复现用）。
 
@@ -335,13 +353,13 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 |------|------|--------------|----------------------|-----------------|
 | 1 | 纸箱小窝 | 初始 | — | `home_lv1_cardboard` |
 | 2 | 落叶小屋 | 300 | 睡眠精力恢复 +10%（22 / 小时；生病 11 / 小时） | `home_lv2_leaves` |
-| 3 | 贝壳小筑 | 800 | 四维时间衰减 −10%（含睡眠衰减与心情附加衰减） | `home_lv3_shells` |
-| 4 | 珊瑚别墅 | 2000 | 打工 / 学习 / 冒险 成长值 +20%（向下取整） | `home_lv4_coral` |
-| 5 | 海洋宫殿 | 5000 | 打工与冒险 贝壳收益 +15%（向下取整） | `home_lv5_palace` |
+| 3 | 贝壳小筑 | 1000 | 四维时间衰减 −10%（含睡眠衰减与心情附加衰减） | `home_lv3_shells` |
+| 4 | 珊瑚别墅 | 3000 | 打工 / 学习 / 冒险 成长值 +20%（向下取整） | `home_lv4_coral` |
+| 5 | 海洋宫殿 | 15000 | 打工与冒险 贝壳收益 +15%（向下取整） | `home_lv5_palace` |
 
 - `canUpgradeHome(state)`：`homeLevel < 5 && currency >= 下一级费用`（不要求空闲 / 未生病）。
 - `upgradeHome(&state, at: now, log:)`：已满级 → `.maxLevel`；贝壳不足 → `.insufficientShells`；扣费用、`homeLevel += 1`、记回忆录 `home_lv<新等级>`、`evaluateProgress`（乔迁之喜 / 海洋宫殿）。
-- Lv4 不作用于日常任务 / 互动成长值；Lv5 不作用于联赛 / 图鉴奖励。
+- Lv4 不作用于日常任务 / 互动成长值 / 每日委托 / 周常目标；Lv5 不作用于联赛 / 图鉴奖励 / 每日委托 / 周常目标。
 
 ### 4.10 日常任务与新手任务链（`Domain/TaskCatalog.swift`）
 
@@ -355,6 +373,7 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 
 - `canClaimDailyTask(state, id)`：任务存在、`daily.date == 今天`（视图调用前经 evaluate/tick 已刷新）、进度 ≥ 目标且未领取。
 - `claimDailyTask(id:at:calendar:log:)`：先 `refreshDailyIfNeeded`；任务不存在 → `.unknownItem`；已领取 → `.alreadyClaimed`；进度不足 → `.taskNotComplete`。标记已领取、发放贝壳与成长值（成长值 +5 不受 Lv4 影响），`evaluateProgress`，记录 `.dailyTaskClaimed`。
+- 日常任务、每日委托、周常目标任一项达成未领时 `GameRules.hasClaimableTask(state)` 为真（底部任务 Tab 红点）；全部领取或跨日 / 跨周刷新清空后消失（见 4.15）。
 
 新手任务链（一次性、顺序解锁；`onboarding.step` 0–6 = 已完成步骤数，6 = 完成；生蛋不重置）：
 
@@ -456,6 +475,62 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 
 既有：`invalidName`、`notIdle`、`conditionNotMet`、`itemMissing`、`insufficientShells`、`alreadyOwned`、`unknownItem`。
 M2/M3 新增：`notSick`、`requirementNotMet`、`insufficientEnergy`、`alreadyCompleted`、`attributeMaxed`、`maxLevel`、`alreadyClaimed`、`taskNotComplete`、`titleLocked`、`nameDuplicate`。
+2026-12-21 新增：`alreadyStudiedToday`（可重复课今日已达 1 次上限）。
+
+### 4.15 今日潮汐与轻量玩法（2026-12-21 新增）
+
+#### 今日潮汐（`Domain/TodayTide.swift`）
+
+- `TodayTide` 枚举声明顺序固定（不可调整）：`music`、`reading`、`swimming`、`workShells`、`adventureShells`、`tuition`、`careGrowth`、`workGrowth`。
+- `TodayTide.tide(for:calendar:)`：`GameRules.dayNumber(for:calendar:)` 对 8 取模（非负归正）取 `TodayTide.allCases` 对应项；同一本地日期内恒定，跨本地日期轮换；无需存档、不进入 `GameState`。
+- 显示文案 `displayText`（宠物页 HUD 一行小字展示 `store.todayTide.displayText`）：
+
+| 潮汐 | displayText | 生效点与效果 |
+|------|-------------|--------------|
+| `workShells` | 今日潮汐 · 打工贝壳 +30% | 打工完成结算时本地日期；贝壳收益 ×1.3 向下取整（在熟练度之后、家园 Lv5 之前） |
+| `adventureShells` | 今日潮汐 · 冒险贝壳 +50% | 冒险完成结算时本地日期；基础贝壳 ×1.5 向下取整（在家园 Lv5 之前） |
+| `tuition` | 今日潮汐 · 学费 −25% | 课程报名扣费时本地日期；所有课程（含进修）应缴学费 `floor(学费 × 0.75)` |
+| `reading` | 今日潮汐 · 阅读课属性翻倍 | 课程完成结算时本地日期；阅读课属性奖励 +4 → +8（成长值不变） |
+| `swimming` | 今日潮汐 · 游泳课属性翻倍 | 同上；游泳课体魄 +4 → +8 |
+| `music` | 今日潮汐 · 音乐课属性翻倍 | 同上；音乐课魅力 +4 → +8 |
+| `careGrowth` | 今日潮汐 · 照料成长值翻倍 | 动作结算时本地日期；喂食 / 洗澡成长值 +10 → +20，玩耍 +5 → +10 |
+| `workGrowth` | 今日潮汐 · 打工成长值 +50% | 打工完成结算时本地日期；成长值 ×1.5 向下取整（在家园 Lv4 之前） |
+
+- 不作用清单：日常任务 / 每日委托 / 周常目标 / 联赛 / 图鉴奖励、打招呼与醒来成长值、课程成长值（复读潮仅翻倍属性）、冒险成长值与掉落。所有百分比加成向下取整；多处叠乘顺序见 4.5 / 4.6 / 4.8。
+- 宠物页 HUD 在等级行下方以一行小字显示 `store.todayTide.displayText`；对应结算 / 报名时按当刻本地日期自动生效，无需玩家操作。
+
+#### 每日委托（`Domain/QuestCatalog.swift` + `Domain/GameRules+Quests.swift`）
+
+| 委托 ID | 名称 | 说明 | 动作 | 目标 | 奖励（贝壳 / 成长值） |
+|---------|------|------|------|------|----------------------|
+| `part_time` | 兼职日 | 完成 2 次打工 | `work` | 2 | 30 / 8 |
+| `study_day` | 进修日 | 完成 2 次学习 | `study` | 2 | 25 / 8 |
+| `travel_day` | 远行日 | 完成 1 次冒险 | `adventure` | 1 | 40 / 10 |
+| `feast_day` | 饱餐日 | 喂食 3 次 | `feed` | 3 | 15 / 5 |
+| `clean_day` | 清爽日 | 洗澡 2 次 | `bath` | 2 | 15 / 5 |
+| `play_day` | 玩耍日 | 玩耍 2 次 | `play` | 2 | 15 / 5 |
+
+- 每日选取 `DailyCommissionCatalog.commissionIDs(for:calendar:)`：池顺序固定为 `[part_time, study_day, travel_day, feast_day, clean_day, play_day]`；`day = dayNumber(for:calendar:)`、`count = 6`、`first = ((day % count) + count) % count`、`step = 1 + (((day / count) % (count - 1)) + (count - 1)) % (count - 1)`、`second = (first + step) % count`；当天固定 2 条不同委托，重开不变；跨日由 `refreshDailyIfNeeded` 重置进度与领取标记并写入新委托。
+- 进度累计：`incrementCommissionProgress(_:action:by:at:calendar:)` 先 `refreshDailyIfNeeded`，对当日 `commissionIDs` 中动作匹配者进度 +1（封顶目标值）；喂食 / 洗澡 / 玩耍在动作成功时累计；打工 / 学习 / 冒险在完成结算时累计。
+- 领取校验 `claimCommission(_:id:at:calendar:log:)`：先 `refreshDailyIfNeeded`；委托不存在或不在当日 `commissionIDs` → `.unknownItem`；已领取 → `.alreadyClaimed`；进度不足 → `.taskNotComplete`；成功标记领取、发放贝壳与成长值（不受潮汐 / 家园加成）、`evaluateProgress`；`.commissionClaimed(commissionID:)` 由 `recordProgressEvents` 对比生成。
+- `canClaimCommission` / `hasClaimableCommission` 为纯推导；生蛋不重置当日委托（沿用 `daily` 中当日进度）。
+
+#### 周常目标（`Domain/QuestCatalog.swift` + `Domain/GameRules+Quests.swift`）
+
+| 目标 ID | 名称 | 动作 | 目标 | 奖励（贝壳 / 成长值） |
+|---------|------|------|------|----------------------|
+| `weekly_work` | 完成 5 次打工 | `work` | 5 | 60 / 15 |
+| `weekly_study` | 完成 3 次学习 | `study` | 3 | 40 / 15 |
+| `weekly_adventure` | 完成 1 次冒险 | `adventure` | 1 | 40 / 10 |
+
+- 进度累计：`incrementWeeklyProgress(_:action:by:at:calendar:)` 先 `refreshWeeklyIfNeeded`，对动作匹配的周常目标进度 +1（封顶目标值）；打工 / 学习 / 冒险完成结算时累计。
+- 领取校验 `claimWeeklyGoal(_:id:at:calendar:log:)`：先 `refreshWeeklyIfNeeded`；目标不存在 → `.unknownItem`；已领取 → `.alreadyClaimed`；进度不足 → `.taskNotComplete`；成功标记领取、发放贝壳与成长值（不受潮汐 / 家园加成）、`evaluateProgress`；`.weeklyGoalClaimed(goalID:)` 由 `recordProgressEvents` 对比生成。
+- 周重置按本地日历周周一 0 点（`weekKey` 变化即重置进度与领取标记）；`canClaimWeeklyGoal` / `hasClaimableWeeklyGoal` 为纯推导；生蛋不重置当周目标。
+
+#### 可重复课每日 1 次与红点综合
+
+- 可重复课（`reading` / `swimming` / `music`）每门每本地自然日限报名 1 次：按报名时刻计入 `daily.repeatableDone`，本地日期变化恢复；卡片显示每日 1 次上限，达上限显示「今日已上」且禁用。复读潮属性翻倍在完成结算时按完成时刻本地日期判定。
+- `GameRules.hasClaimableTask(state) = hasClaimableDailyTask(state) || hasClaimableCommission(state) || hasClaimableWeeklyGoal(state)`；`GameStore.hasClaimableTaskReward` 改用此判定 → 底部任务 Tab 红点（全部领取或跨日 / 跨周刷新后消失）。
 
 ---
 
@@ -476,9 +551,9 @@ M2/M3 新增：`notSick`、`requirementNotMet`、`insufficientEnergy`、`already
 - `ItemCatalog.allConsumables = foods + cleaners + toys + medicines`；药品进背包、可在背包或宠物页生病提示条使用；`ConsumableItem.effectText`：数值效果按 M1 拼接，药品返回固定文案。
 - 宠物医院为商店「服务」区条目（非道具，不入背包）：价格 30 贝壳，仅生病时可用，健康恢复到 80；常量 `ItemCatalog.hospitalName` / `hospitalFee` / `hospitalDetail`（效果文案）/ `hospitalDescription`（详细文案）/ `hospitalAssetName`（`item_hospital`）。
 
-### 5.3 岗位 / 课程 / 联赛 / 冒险 / 家园 / 任务 / 成就 / 称号
+### 5.3 岗位 / 课程 / 联赛 / 冒险 / 家园 / 任务 / 委托 / 周常 / 成就 / 称号
 
-见第 4 节各表；实现分别位于 `JobCatalog`、`CourseCatalog`、`LeagueCatalog`、`AdventureCatalog`、`HomeCatalog`、`TaskCatalog`、`AchievementCatalog`（含 `TitleCatalog`）。所有目录项提供 `id`、中文 `name` 与查询辅助（`definition(id:)` / `job(id:)` 等）。
+见第 4 节各表；实现分别位于 `JobCatalog`、`CourseCatalog`、`LeagueCatalog`、`AdventureCatalog`、`HomeCatalog`、`TaskCatalog`、`QuestCatalog`（`DailyCommissionCatalog` / `WeeklyGoalCatalog`）、`AchievementCatalog`（含 `TitleCatalog`）；今日潮汐见 `TodayTide.swift`（声明顺序即轮换顺序）。所有目录项提供 `id`、中文 `name` 与查询辅助（`definition(id:)` / `job(id:)` / `commission(id:)` / `goal(id:)` 等）。
 
 ---
 
@@ -505,3 +580,4 @@ M2/M3 新增：`notSick`、`requirementNotMet`、`insufficientEnergy`、`already
 - 在线 tick 仍每秒 `persist()`（存档仍较小）；写入失败时 toast 提示「存档保存失败」一次，写入成功后恢复可再次提示（不静默吞错，也不逐秒刷屏）。
 - 时间衰减与活动结算的事件驱动分段仅在 M2 规则层实现；`advance` 的迭代上限 100,000 防异常数值死循环。
 - 随机（冒险）在完成时抽取；同一种子 / 同一状态 / 同一时段可复现。
+- 2026-12-21 节奏校准与轻量玩法兼容：新增 `daily.repeatableDone` / `daily.commissionIDs` / `daily.commissionProgress` / `daily.commissionClaimed`、`weekly.weekKey` / `weekly.progress` / `weekly.claimed`、`jobCounts` 均按「缺字段补默认」读取，不判损坏；旧档同日缺 `commissionIDs` 时由 `refreshDailyIfNeeded` 按当日日期补齐；`weekly.weekKey` 为空时首次 `evaluateProgress` 重置为本周；旧档学历 / `completedCourses` / 成就 / 称号 / 图鉴 / 回忆录不回退不补偿，后续课程与岗位按新门槛（学历 + 属性）动态判定，补属性即可继续；`jobCounts` 默认空（熟练度从 0 星累计）。
