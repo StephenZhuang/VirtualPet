@@ -39,7 +39,7 @@
 | `daily.taskProgress` | `[String: Int]` | `[:]` | 缺失回退 `[:]`；解码丢弃 `value <= 0` 的条目 |
 | `daily.taskClaimed` | `[String]` | `[]` | 缺失回退 `[]` |
 | `daily.repeatableDone` | `[String]` | `[]` | 缺失回退 `[]`；今日已报名的可重复课程 ID（每门每本地自然日限 1 次，按报名时刻计入当日次数） |
-| `daily.commissionIDs` | `[String]` | 建档时刻当日确定性选出的 2 条委托 ID | 缺失回退 `[]`；`refreshDailyIfNeeded` 跨日重置或同日为空时按当日日期补齐（见 3.4） |
+| `daily.commissionIDs` | `[String]` | 建档时刻当日确定性选出的 2 条委托 ID | 缺失回退 `[]`；`refreshDailyIfNeeded` 跨日重置，或同日为空 / 非法（重复、未知 ID）时按当日日期补齐（见 3.4） |
 | `daily.commissionProgress` | `[String: Int]` | `[:]` | 缺失回退 `[:]`；解码丢弃 `value <= 0` 的条目 |
 | `daily.commissionClaimed` | `[String]` | `[]` | 缺失回退 `[]` |
 | `weekly.weekKey` | `String` | 建档时刻所在本地日历周的周一 `yyyy-MM-dd` | 缺失回退 `""`；与本地本周周一不一致时重置（见 3.4） |
@@ -189,16 +189,16 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
   - 阶段吸附：20 / 30 / floor / 100 边界在计算前与写回后按 `1e-9` 吸附，循环上限 100,000 次迭代。
   - 结束时以 `startingAt + seconds` 调用 `evaluateProgress`；活动完成事件、回忆录等使用**事件发生时刻**（`startingAt + 已处理时长`，活动完成为 `activityEndAt`）。
 - 离线结算 `settleOffline(_ state: inout GameState, at now: Date, calendar: Calendar = .current, random: RandomSource = SystemRandomSource(), log: GameEventLog? = nil)`：
-  - `now < lastUpdatedAt`（时钟回退）→ 不结算，仅 `lastUpdatedAt = now`；
+  - `now < lastUpdatedAt`（时钟回退）→ 不结算，仅 `lastUpdatedAt = now` 并以 `at: now` 调用一次 `evaluateProgress` 刷新日常 / 周常；
   - 否则 `elapsed = min(max(0, now - lastUpdatedAt), 7 天)`，`advance(&state, by: elapsed, floor: 10, startingAt: lastUpdatedAt, ..., autoSleepIdleThreshold: offlineAutoSleepIdleThreshold)`；结算末尾若 `activity == .sleeping && energy >= 100`（离线自动入睡睡满，回到 App）则置 `energy = 100` 并 `wakeFromSleep`（`activity = .idle`、`growthXp += 3`）；随后 `lastUpdatedAt = now`，再以 `at: now` 调一次 `evaluateProgress`（保证日常刷新到当前日期）。
   - 手动入睡的离线规则不变（睡满自动醒、剩余按清醒规则续算）；自动入睡精力未满时保持 `sleeping`，回到前台后按在线睡眠规则继续睡到回满自动醒。
   - 活动在 `now` 时仍未结束则保持进行中（`activityEndAt` 不变）。
-- 在线推进（`GameStore.tick()`）与意图时间补齐（`mutate`）沿用 M1 的 `delta` 处理（`delta < 0` 仅重置 `lastUpdatedAt`；`floor = 0`），区别是现在也会传入 `log` 与 `random`。
+- 在线推进（`GameStore.tick()`）与意图时间补齐（`mutate`）沿用 M1 的 `delta` 处理（`delta < 0` 仅重置 `lastUpdatedAt`；`floor = 0`），区别是现在也会传入 `log` 与 `random`；`tick` 的时钟回退分支同样调用 `evaluateProgress` 与 `recordProgressEvents` 并立即落盘。
 
 ### 3.4 日常任务 / 每日委托 / 可重复课 / 周常刷新
 
 - 日期与周键：`dayKey(for:calendar:)` 为本地日期 `yyyy-MM-dd`；`dayNumber(for:calendar:)` 为本地日历日起自 1970-01-01 的天数（用于潮汐与每日委托选取）；`weekKey(for:calendar:)` 为本地日历周周一日期键（周一为一周起点，不依赖 `calendar.firstWeekday`）。
-- `GameRules.refreshDailyIfNeeded(_ state: inout GameState, at date: Date, calendar: Calendar = .current)`：本地日期键与 `state.daily.date` 不同 → `state.daily = DailyState(date: 今天, commissionIDs: DailyCommissionCatalog.commissionIDs(for: date, calendar: calendar))`（清空日常任务、每日委托进度、复读课当日次数与领取标记并写入当日委托）；同日但 `state.daily.commissionIDs.isEmpty`（旧档缺失字段）→ 仅补齐 `commissionIDs`，不动其余当日字段。
+- `GameRules.refreshDailyIfNeeded(_ state: inout GameState, at date: Date, calendar: Calendar = .current)`：本地日期键与 `state.daily.date` 不同 → `state.daily = DailyState(date: 今天, commissionIDs: DailyCommissionCatalog.commissionIDs(for: date, calendar: calendar))`（清空日常任务、每日委托进度、复读课当日次数与领取标记并写入当日委托）；同日但 `state.daily.commissionIDs` 为空或非法（重复 / 未知 ID）→ 仅重置 `commissionIDs` 为当日列表，不动其余当日字段。
 - `GameRules.refreshWeeklyIfNeeded(_ state: inout GameState, at date: Date, calendar: Calendar = .current)`：`weekKey` 与 `state.weekly.weekKey` 不同 → `state.weekly = WeeklyState(weekKey: 本周周一键)`。
 - 调用点：`evaluateProgress` 开头先 `refreshDailyIfNeeded` 再 `refreshWeeklyIfNeeded`（读档结算、每次时间推进结束、每次意图、tick）；活动完成累计日常 / 委托 / 周常进度前按**事件时刻**刷新（避免跨天 / 跨周结算计入前一天 / 上一周）；`startCourse` 在门槛校验后按报名时刻刷新；`claimCommission` / `claimWeeklyGoal` 先按领取时刻刷新。
 - 初始建档时 `daily.date`、`daily.commissionIDs`（建档时刻当日 2 条委托）与 `weekly.weekKey` 均按建档时刻初始化。
@@ -580,4 +580,4 @@ M2/M3 新增：`notSick`、`requirementNotMet`、`insufficientEnergy`、`already
 - 在线 tick 仍每秒 `persist()`（存档仍较小）；写入失败时 toast 提示「存档保存失败」一次，写入成功后恢复可再次提示（不静默吞错，也不逐秒刷屏）。
 - 时间衰减与活动结算的事件驱动分段仅在 M2 规则层实现；`advance` 的迭代上限 100,000 防异常数值死循环。
 - 随机（冒险）在完成时抽取；同一种子 / 同一状态 / 同一时段可复现。
-- 2026-12-21 节奏校准与轻量玩法兼容：新增 `daily.repeatableDone` / `daily.commissionIDs` / `daily.commissionProgress` / `daily.commissionClaimed`、`weekly.weekKey` / `weekly.progress` / `weekly.claimed`、`jobCounts` 均按「缺字段补默认」读取，不判损坏；旧档同日缺 `commissionIDs` 时由 `refreshDailyIfNeeded` 按当日日期补齐；`weekly.weekKey` 为空时首次 `evaluateProgress` 重置为本周；旧档学历 / `completedCourses` / 成就 / 称号 / 图鉴 / 回忆录不回退不补偿，后续课程与岗位按新门槛（学历 + 属性）动态判定，补属性即可继续；`jobCounts` 默认空（熟练度从 0 星累计）。
+- 2026-12-21 节奏校准与轻量玩法兼容：新增 `daily.repeatableDone` / `daily.commissionIDs` / `daily.commissionProgress` / `daily.commissionClaimed`、`weekly.weekKey` / `weekly.progress` / `weekly.claimed`、`jobCounts` 均按「缺字段补默认」读取，不判损坏；旧档同日缺 `commissionIDs`（或列表异常：为空 / 重复 / 含未知 ID）时由 `refreshDailyIfNeeded` 按当日日期补齐，不动已有进度；`weekly.weekKey` 为空时首次 `evaluateProgress` 重置为本周；旧档学历 / `completedCourses` / 成就 / 称号 / 图鉴 / 回忆录不回退不补偿，后续课程与岗位按新门槛（学历 + 属性）动态判定，补属性即可继续；`jobCounts` 默认空（熟练度从 0 星累计）。

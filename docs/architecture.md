@@ -156,7 +156,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 | `Domain/GameRules+Time.swift` | `advance` / `settleOffline` / `offlineInterval`：事件驱动分段（活动结束点、睡眠回满点、健康阈值、离线空闲满 1 小时自动入睡）、离线自动入睡期间睡满不醒与回前台满精力自动醒、健康生病与自然恢复、家园加成、7 天上限、时钟回退、活动完成结算入口；打工 / 学习 / 冒险完成结算加入熟练度、今日潮汐、复读潮、委托与周常进度钩子 |
 | `Domain/GameRules+Actions.swift` | `GameRuleError`、`validateName`、`makeInitialState`、照料动作 `canX` / 执行、`purchaseConsumable` / `purchaseDecoration`、`takeMedicine` / `goHospital` / `requestAid`（含求助兜底）；`GameRuleError.alreadyStudiedToday`、照料潮成长值、委托进度钩子 |
 | `Domain/GameRules+Activities.swift` | `startJob` / `startCourse` / `startAdventure` / `challengeLeague` / `upgradeHome` / `claimDailyTask` / `hasClaimableDailyTask` / 各 `canX`、活动完成结算（打工 / 学习 / 冒险）；`canStartCourse(_:id:at:calendar:)`、`tuition(for:at:calendar:)`、`hasStudiedRepeatableToday`、`jobStars` / `jobStarText` |
-| `Domain/GameRules+Progress.swift` | `evaluateProgress`（进度归一化 / 阶段 / 称号 / 回忆录 / 成就 / 图鉴完成奖励 / 刷新周常）、`refreshDailyIfNeeded`、`refreshWeeklyIfNeeded`、`dayNumber` / `weekKey`、`recordProgressEvents`（含升星与委托 / 周常领取事件）、图鉴 / 成就 / 称号查询、回忆录文案、`validateGenerationName` / `canBreed` / `breedNextGeneration`（生蛋清空 `jobCounts`） |
+| `Domain/GameRules+Progress.swift` | `evaluateProgress`（进度归一化 / 阶段 / 称号 / 回忆录 / 成就 / 图鉴完成奖励 / 刷新周常）、`refreshDailyIfNeeded`（跨日重置；同日委托 ID 为空 / 重复 / 未知时仅补齐当日委托）、`refreshWeeklyIfNeeded`、`dayNumber` / `weekKey`、`recordProgressEvents`（含升星与委托 / 周常领取事件）、图鉴 / 成就 / 称号查询、回忆录文案、`validateGenerationName` / `canBreed` / `breedNextGeneration`（生蛋清空 `jobCounts`） |
 | `Domain/GameRules+Quests.swift` | 委托 / 周常进度累计与领取校验、红点综合判定 |
 
 ### Services 与 Store
@@ -167,7 +167,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 | `Services/SaveRepository.swift` | `SaveLoadResult`、`SaveRepository` 协议（`load` / `save` / `clear`）、`JSONFileSaveRepository`（默认路径 `Application Support/VirtualPet/save.json`、`VersionProbe`、损坏备份、原子写、删除存档） |
 | `Services/SettingsRepository.swift` | `GameSettings`（`soundEnabled` / `bgmEnabled` 默认 `true`）、`SettingsRepository` 协议、`UserDefaultsSettingsRepository`（键 `virtualpet.settings.soundEnabled` / `virtualpet.settings.bgmEnabled`） |
 | `Services/AudioController.swift` | `AVAudioPlayer` 播放：短音效播放器按 `SoundEffect` 缓存复用、BGM `bgm_main` 循环（`numberOfLoops = -1`，音量 0.35）、`.ambient` 会话（尊重静音键、`.mixWithOthers`；仅 `setCategory` 成功后置位配置标记，失败时下次播放重试）、按设置开关启停、前后台暂停 / 恢复 |
-| `Store/GameStore.swift` | `@Observable` 权威状态、读档与离线结算、可用性属性、全部意图、`mutate`（失败意图仍生成进度事件）、`tick`（无事件时落盘节流 10 秒）、事件 → toast / 音效、前后台处理、`resetSave`（清档失败提示并保留状态）、`playUISound`、`persist`（记录 `lastPersistAt`） |
+| `Store/GameStore.swift` | `@Observable` 权威状态、读档与离线结算、可用性属性、全部意图、`mutate`（失败意图仍生成进度事件）、`tick`（无事件时落盘节流 10 秒；时钟回退分支刷新日常 / 周常并立即落盘）、今日潮汐 / 折后学费 / 复读课当日状态派生、事件 → toast / 音效、前后台处理、`resetSave`（清档失败提示并保留状态）、`playUISound`、`persist`（记录 `lastPersistAt`） |
 | `Store/SettingsStore.swift` | `@Observable` 设置状态、`setSoundEnabled` / `setBGMEnabled` 即时落盘 |
 
 ### UI（Features 与 Support）
@@ -188,7 +188,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 | `Features/Growth/GrowthView.swift` | 成长页（游戏风卡片，无 NavigationStack/List）：属性卡（智力 / 体魄 / 魅力 / 学历 / 等级）、`GameSegmentedBar` 分段（打工 8 / 学习 9 / 赛事 3 / 冒险 4）、进行中活动置顶 + 倒计时卡片、各条目 `GameIconBadge` 图标卡（门槛 / 收益展示 + 状态按钮：未达门槛 / 精力不足 / 贝壳不足 / 已完成 / 已满级）；岗位卡片显示熟练度星级与下一星进度；课程卡片显示折后应缴学费、可重复课「每日 1 次上限」与「今日已上」禁用态 |
 | `Features/Shop/ShopView.swift` | 商店 / 背包分段（`GameSegmentedBar`，游戏风方块卡片流）：零食 / 食物 / 大餐 / 清洁用品 / 玩具三类 / 装饰品三类 / 药品 / 医院服务分区（按规格 8.2 列序）；每区 `LazyVGrid`（iPhone 两列、iPad 自适应多列），卡片上方为正方形商品美术大图 + 下方名称 / 效果 + 底部通栏价格 / 使用按钮，库存 `×N` 与「已拥有」为美术区右上角角标；卡片信息区打开商品详情弹层（`ShopDetailSelection` → `.sheet` + `ShopDetailSheet`），价格按钮与详情购买按钮共用 `ShopPurchaseConfirm` 二次确认（`.gameDialog(purchaseDialog)`，确认前不扣款）；装饰品已拥有显示「已拥有」且无价格按钮；背包列消耗品同为方块卡片流（药品可用，卡片可看详情不提供购买） |
 | `Features/Shop/ShopDetailSheet.swift` | 商品详情与二次确认：`ShopDetailTarget`（消耗品 / 装饰品 / 医院，统一暴露名称、分类、效果、详细文案、价格、`assetName`、`tint`）、`ShopDetailSelection`（详情弹层入口，含 `allowsPurchase`）、`ShopPurchaseConfirm`（`canPurchase(_:store:)` 统一判断可否购买、`config(for:store:)` 生成「确认购买「商品名」？」/「确认前往宠物医院？」弹窗文案与 `performPurchase`）、`ShopDetailSheet`（美术大图 150pt + 名称 / 分类 / 效果 / 详细文案 / 价格 + 购买按钮或「已拥有」/ 库存胶囊，`presentationDetents([.medium, .large])`，`.gameDialog(confirmDialog)`） |
-| `Features/Tasks/TasksView.swift` | 任务页（游戏风卡片）：日常任务（图标徽章、进度条、领取按钮 / 已领取）+ 新手任务链（步骤状态图标、进度、奖励、当前步「进行中」标记）；「今日委托」两张卡片与「本周目标」三张卡片（复用统一任务卡，含进度、「领取」/「已领取」） |
+| `Features/Tasks/TasksView.swift` | 任务页（游戏风卡片）：日常任务（图标徽章、进度条、领取按钮 / 已领取）+ 新手任务链（步骤状态图标、进度、奖励、当前步「进行中」标记）；「今日委托」两张卡片（按 `DailyCommissionCatalog` 解析，无法解析的 ID 跳过）与「本周目标」三张卡片（复用统一任务卡，含进度、「领取」/「已领取」） |
 | `Features/Archive/ArchiveView.swift` | 档案页（游戏风卡片，无 NavigationStack）：生蛋入口（`canBreed` 时显示，`.gameDialog(breedDialog)` 二次确认列明保留 / 重置项）→ `fullScreenCover` 放入 `GenerationNamingView`；分段：图鉴（4 分区 `LazyVGrid` 图标瓦片 + 进度 + 完成奖励）、称号（佩戴 / 卸下）、成就、回忆录（倒序时间线）、世代（当前 + 历代） |
 | `Features/Archive/GenerationNamingView.swift` | 新一代取名页（游戏风）：必填、`validateGenerationName` 校验（非空且 ≠ 上一代）、取消放弃、确认后整屏 `HatchPerformanceView` 破壳演出，结束后 `breedNextGeneration(name:)`；失败回到取名页 |
 | `Features/Settings/SettingsView.swift` | 设置页（游戏风卡片，无 NavigationStack/Form）：音效 / BGM 开关（即时生效）、重置存档（`.gameDialog(resetDialog)` 二次确认）、关于（应用名称 + 版本号） |
@@ -218,22 +218,22 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 
 | 文件 | 内容 | 用例数 |
 |------|------|--------|
-| `VirtualPet/VirtualPetTests/GameStateTests.swift` | 初始默认值、缺字段补齐与越界钳制、Codable 往返 | 3 |
+| `VirtualPet/VirtualPetTests/GameStateTests.swift` | 初始默认值、缺字段补齐与越界钳制、Codable 往返、旧档 `daily` 仅旧字段与 `jobCounts` 过滤非正值、旧档学历保留（不回退）且补属性后可继续 | 5 |
 | `VirtualPet/VirtualPetTests/ItemCatalogTests.swift` | 食品 / 清洁 / 玩具 / 装饰品 / 药品目录与规格一致、稳定分类枚举与展示文案、详细文案与 `assetName`、查询、ID 唯一、`effectText`、23 个商品美术 imageset 已入库 | 10 |
-| `VirtualPet/VirtualPetTests/GameRulesTimeTests.swift` | 清醒衰减、心情附加衰减与阈值跨越、离线保底不抬高、睡眠自动醒与成长值、7 天上限与回退、时钟回退、重复离线结算、非 idle 不推进、零 / 负区间、离线空闲满 1 小时自动入睡（边界 / 睡满保持 / 回前台自动醒 / 活动结束再计时 / 手动睡眠续算 / 前台不触发） | 19 |
+| `VirtualPet/VirtualPetTests/GameRulesTimeTests.swift` | 清醒衰减、心情附加衰减与阈值跨越、离线保底不抬高、睡眠自动醒与成长值、7 天上限与回退、时钟回退（不衰减且刷新日常 / 委托）、重复离线结算、非 idle 不推进、零 / 负区间、离线空闲满 1 小时自动入睡（边界 / 睡满保持 / 回前台自动醒 / 活动结束再计时 / 手动睡眠续算 / 前台不触发） | 19 |
 | `VirtualPet/VirtualPetTests/GameRulesActionsTests.swift` | 取名校验与建档、打招呼、喂食、洗澡 / 玩耍、睡眠 / 唤醒、购买消耗品 / 装饰品 | 6 |
 | `VirtualPet/VirtualPetTests/GameRulesActionsM2Tests.swift` | 吃药 / 医院 / 求助兜底、生病自然恢复、动作追加计数 / 图鉴 / 新手链 / 回忆录、新手链提前完成级联补记 | 10 |
 | `VirtualPet/VirtualPetTests/GameRulesHealthTimeTests.swift` | 健康衰减 / 生病阈值、分段离线（活动结束点、睡眠回满点、健康跨阈值）、家园加成 | 14 |
-| `VirtualPet/VirtualPetTests/GameRulesActivitiesTests.swift` | 打工 / 学习门槛与完成结算、活动期间锁定、联赛晋级、冒险固定种子掉落、家园升级、日常任务与领取、可领取判定与跨天刷新 | 15 |
+| `VirtualPet/VirtualPetTests/GameRulesActivitiesTests.swift` | 打工 / 学习门槛与完成结算、活动期间锁定、联赛晋级、冒险固定种子掉落、家园升级（逐级费用与余额）、日常任务与领取、可领取判定与跨天刷新 | 15 |
 | `VirtualPet/VirtualPetTests/GameRulesProgressTests.swift` | 阶段 / 等级推导、成就、称号、图鉴点亮与完成奖励、回忆录、生蛋传承（继承 / 保留 / 重置 / 校验 / 世代记录 / 需活动空闲）、新手链补记归一化与旧档修复 | 11 |
-| `VirtualPet/VirtualPetTests/TodayTideTests.swift` | 潮汐顺序与文案、按本地日期轮换、`dayNumber` / `weekKey`、照料潮 / 冒险潮结算、潮汐不作用项 | 6 |
-| `VirtualPet/VirtualPetTests/CoursePacingTests.swift` | 学费优惠潮、复读课每日 1 次、复读潮翻倍、按完成日期判定、属性满级优先 | 6 |
-| `VirtualPet/VirtualPetTests/JobProficiencyTests.swift` | 星级与文案、按完成前次数计星、取整、与潮汐 / 家园叠乘顺序、升星事件 | 6 |
-| `VirtualPet/VirtualPetTests/QuestTests.swift` | 委托 / 周常目录与选取、刷新与旧档补齐、进度累计与封顶、领取校验与事件、刷新钩子、不受潮汐 / 家园影响、红点综合 | 9 |
+| `VirtualPet/VirtualPetTests/TodayTideTests.swift` | 潮汐顺序与文案、按本地日期轮换、本地午夜翻面、`dayNumber` / `weekKey`、照料潮 / 冒险潮结算、冒险潮按完成时刻跨日判定、潮汐不作用项 | 8 |
+| `VirtualPet/VirtualPetTests/CoursePacingTests.swift` | 学费优惠潮、复读课每日 1 次、复读潮翻倍（含音乐课）、按完成日期判定、属性满级优先、`.alreadyStudiedToday` 优先于贝壳不足、Store 派生今日潮汐 / 折后学费 / 今日已上 | 8 |
+| `VirtualPet/VirtualPetTests/JobProficiencyTests.swift` | 星级与文案（含负次数）、按完成前次数计星、取整、与潮汐 / 家园叠乘顺序、升星事件（5 星封顶不重复升星） | 6 |
+| `VirtualPet/VirtualPetTests/QuestTests.swift` | 委托 / 周常目录与选取、刷新与旧档补齐（含非法 / 重复委托 ID 重置）、进度累计与封顶、失败照料不推进委托进度、领取校验与跨日刷新、周常领取事件、刷新钩子、不受潮汐 / 家园影响、红点综合 | 12 |
 | `VirtualPet/VirtualPetTests/ActivityCatalogTests.swift` | 岗位 / 课程 / 联赛 / 冒险 / 家园 / 任务 / 成就 / 称号目录与规格一致、查询 | 6 |
 | `VirtualPet/VirtualPetTests/GameStoreEventsTests.swift` | 事件 → toast / 音效映射、生病与治愈、日常领取、失败意图仍产生进度事件、清档失败保留状态并提示、任务可领取状态推导（完成 / 领取 / 重置）、委托 / 周常领取事件与红点 | 10 |
 | `VirtualPet/VirtualPetTests/SaveRepositoryTests.swift` | 缺失文件、保存的 JSON 含 schemaVersion、目录创建与往返、损坏备份、非法 schemaVersion、高版本优先于非法正文、只读不覆盖、缺字段补默认、`clear()` | 8 |
-| `VirtualPet/VirtualPetTests/GameStoreTests.swift` | 空仓库与领养、读档离线结算并落盘、tick 在线推进与落盘、时钟回退、前后台规则差异、后台忽略 tick、意图流、损坏 / 高版本处理、失败意图补齐时间、领养后 tick、mutate 时钟回退、存档失败提示一次直到写入恢复、tick 无事件落盘节流、进度事件即时落盘 | 14 |
+| `VirtualPet/VirtualPetTests/GameStoreTests.swift` | 空仓库与领养、读档离线结算并落盘、tick 在线推进与落盘、时钟回退、tick 时钟回退刷新日常 / 委托、前后台规则差异、后台忽略 tick、意图流、损坏 / 高版本处理、失败意图补齐时间、领养后 tick、mutate 时钟回退、存档失败提示一次直到写入恢复、tick 无事件落盘节流、进度事件即时落盘 | 15 |
 | `VirtualPet/VirtualPetTests/CareInteractionRulesTests.swift` | 喂食上拖阈值与水平偏移、玩耍上滑阈值、洗澡累计距离与完成阈值 | 4 |
 | `VirtualPet/VirtualPetTests/SettingsStoreTests.swift` | 设置默认开启、开关即时落盘与同值不重复写、仓库恢复、重置存档保留设置、`UserDefaultsSettingsRepository` 往返 | 5 |
 | `VirtualPet/VirtualPetTests/ActivityPresentationTests.swift` | 21 个活动 → 动画主题（= 活动 id）与地点场景映射（8 岗位 / 9 课程 / 4 冒险）、21 主题归并 15 场景、空闲 / 睡眠 / 未知 id 无展示、映射的 84 张动画帧与 15 张场景 imageset 确实已入库 | 7 |
@@ -241,7 +241,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 | `VirtualPet/VirtualPetTests/TestSupport.swift` | 测试替身：`TestClock`、`InMemorySaveRepository`（可设 `failsSave` / `failsClear` 模拟写入 / 清档失败）、`SaveStubError`、`TestCalendar`、`StubRandomSource`、`TideDates`（潮汐 / 委托 / 周几测试日期） | — |
 | `VirtualPet/VirtualPetUITests/VirtualPetUITests.swift` | 空占位类（模板用例已移除）；不运行，仅在用户明确要求时补充 | — |
 
-单元测试合计 **172** 个（2026-12-21 实测：0 失败，0 跳过）。
+单元测试合计 **182** 个（2026-12-21 实测：0 失败，0 跳过）。
 
 验证命令（仓库根目录执行）：
 
@@ -250,7 +250,7 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test -only-testing:VirtualPetTests
 ```
 
-预期：`** BUILD SUCCEEDED **`（0 警告）且 `** TEST SUCCEEDED **`（172 个单元测试，0 失败）。UI 测试仅在用户明确要求时运行；模拟器人工验收由用户完成。
+预期：`** BUILD SUCCEEDED **`（0 警告）且 `** TEST SUCCEEDED **`（182 个单元测试，0 失败）。UI 测试仅在用户明确要求时运行；模拟器人工验收由用户完成。
 
 ---
 
@@ -308,7 +308,7 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 | 验收 | 模拟器 / 真机人工验收 | 用户 2026-12-18 反馈验收基本完毕（AI 不宣称已验证；不得以编译 / 单测通过等同于 UI / 音频 / 真机验收）；遗留事项已逐项处理，详见 `docs/acceptance-checklist.md` I 节。TestFlight 本机发布配置已补齐（2026-12-17）：隐私清单 `PrivacyInfo.xcprivacy`（UserDefaults CA92.1，不追踪、不收集数据）、`ITSAppUsesNonExemptEncryption = NO`、最低版本 iOS 27.0；`PreviewSupport` 去 `#if DEBUG` 以通过 Release 编译；已实测 Release archive + `app-store-connect` 导出 IPA（Apple Distribution 签名 + Store 描述文件）通过；App Store Connect 记录已建（App ID 6848489327，2026-12-17）；构建 1.0 (1) 已上传并提交 TestFlight Beta 版审核（2026-12-17）；2026-12-18 验收后遗留事项修复并重建上传 1.0 (2)；TestFlight 测试信息已填（隐私政策 `docs/privacy-policy.md`、反馈邮箱 379128008@qq.com、联系人沿用账号信息）；已建内部群组 `开发自测`（已邀请 postmaster@onsoft.cn）与外部群组 `玩家测试`（公开链接 https://testflight.apple.com/join/tUMvXqAy，审核通过后可加入）；仅 TestFlight 分发、不上架 App Store（用户 2026-12-18 确认），App 隐私 / 类别 / 年龄分级不处理 |
 | 发布配置 | TestFlight / App Store 分发 | `TARGETED_DEVICE_FAMILY = 1,2`（iPhone + iPad，iPad 端要求 iPadOS 27.0+，共用同一部署目标）；`CFBundleShortVersionString = 1.0` / `CFBundleVersion = 2`；`ITSAppUsesNonExemptEncryption = NO`；隐私清单声明仅使用 `UserDefaults`（CA92.1）；上传用 `xcodebuild -exportArchive`（`destination = upload`，Xcode 账号 `postmaster@onsoft.cn` 会话）；1.0 (1) 已于 2026-12-17 上传成功并提交 TestFlight Beta 版审核；1.0 (2) 已于 2026-12-18 上传成功（仅 TestFlight 分发，不上架 App Store） |
 | 落盘 | 每次状态变更与结算后持久化 | 2026-12-18 评审修复后：`tick()` 无进度事件时最多每 10 秒落盘一次（事件 / 意图 / 前后台切换 / 时钟回退仍立即落盘，写入失败下个 tick 重试）；写入失败时 toast「存档保存失败」提示一次，写入成功后恢复可再次提示（`GameStoreTests.testSaveFailureShowsToastOnceUntilSaveSucceedsAgain`、`testTickThrottlesPersistWithoutEvents`、`testTickPersistsImmediatelyWhenProgressEventsOccur`） |
-| 测试数量 | M1 预估 34 个 | 现共 172 个单元测试（M1 49 个 + M2 / M3 / M4 新增 63 个 + 忙碌动画映射 7 个 + 商店详情与二次确认 5 个 + 离线自动入睡 6 个 + 轻交互阈值 4 个 + 存档失败提示 1 个 + 评审修复 6 个 + 新手链提前完成补记 3 个 + 任务可领取红点 2 个 + 节奏校准与轻量玩法 28 个 − 已删除模板占位 2 个），全部通过 |
+| 测试数量 | M1 预估 34 个 | 现共 182 个单元测试（M1 49 个 + M2 / M3 / M4 新增 63 个 + 忙碌动画映射 7 个 + 商店详情与二次确认 5 个 + 离线自动入睡 6 个 + 轻交互阈值 4 个 + 存档失败提示 1 个 + 评审修复 6 个 + 新手链提前完成补记 3 个 + 任务可领取红点 2 个 + 节奏校准与轻量玩法 28 个 + 收尾评审补强 10 个 − 已删除模板占位 2 个），全部通过 |
 | 健康恢复阈值边界 | 规格 4.3 原写「饱食 ≥ 20 且 清洁 ≥ 20」 | 2026-12-18 规格措辞校准为严格大于 20（4.3 / 4.7 / 8.3 / 13 节），与实现（`> 20 + eps`）及 `docs/data-model.md` 3.2 一致：数值连续衰减，恰好等于 20 的瞬间之后即低于阈值，边界按不恢复（衰减侧）处理 |
 | 商店分区顺序 | 规格 8.2 列序：食品 → 清洁 → 玩具 → 装饰 → 药品 → 医院服务 | 2026-12-18 已按规格列序调整 `ShopView.shopCards`（零食 / 食物 / 大餐 → 清洁用品 → 玩具三类 → 装饰品三类 → 药品 → 医院服务） |
 | 低值气泡与生病 | 规格 4.9 任一数值 < 50 弹气泡 | 生病时顶栏生病横幅优先，低值气泡仅在未生病时显示（`PetHomeView.lowStatBubble` 条件含 `!state.isSick`）；2026-12-18 已回写规格 4.9 |
@@ -319,4 +319,4 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 | 重置存档失败 | 原 `try? repository.clear()` 吞错且恒返回 true | 2026-12-18 起 `clear()` 抛错时提示「存档重置失败」并返回 `false`，当前 `state` / `notice` 保留；成功路径仍清空 state / notice / toasts |
 | 商品分类 | 原 `ShopView` / `PetHomeView` 按中文 `categoryName` 字符串比较 | 2026-12-18 起改用 `ConsumableCategory` / `DecorationCategory` 稳定枚举，`categoryName` 保留为展示用计算属性（文案不变） |
 | 音频会话配置 | 原先置 `isSessionConfigured = true` 再 `try? setCategory` | 2026-12-18 起仅 `setCategory` 成功后置位并异步 `activate`，失败则下次播放重试（系统调用无单测，经编译与既有播放路径验证） |
-| 节奏校准与轻量玩法 | 试玩反馈 2 天解锁最高学历与岗位 | 2026-12-21 已按评审通过的规格实现：属性门槛前置、可重复课每门每日 1 次、学费 100 / 280 / 1200 / 2400 / 800 / 800、家园 Lv2–Lv5 300 / 1000 / 3000 / 15000、岗位熟练度星级、今日潮汐 8 条、每日委托 2 条、周常目标 3 条；旧档不回退不补偿；新增 28 个单测；模拟器人工验收待用户完成 |
+| 节奏校准与轻量玩法 | 试玩反馈 2 天解锁最高学历与岗位 | 2026-12-21 已按评审通过的规格实现：属性门槛前置、可重复课每门每日 1 次、学费 100 / 280 / 1200 / 2400 / 800 / 800、家园 Lv2–Lv5 300 / 1000 / 3000 / 15000、岗位熟练度星级、今日潮汐 8 条、每日委托 2 条、周常目标 3 条；旧档不回退不补偿；新增 28 个单测。评审遗留修复（2026-12-21）：委托 ID 非法（空 / 重复 / 未知）时同日仅补齐当日委托、`settleOffline` / `tick` 时钟回退分支刷新日常与周常、`canStartCourse` 与 `startCourse` 门控对称（`.alreadyStudiedToday` 优先于贝壳不足）、`TasksView` 跳过无法解析的委托 ID、加成系数常量集中定义；并补强 10 个单测（共 182）；模拟器人工验收待用户完成 |
