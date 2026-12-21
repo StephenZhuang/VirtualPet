@@ -52,4 +52,101 @@ final class TodayTideTests: XCTestCase {
         XCTAssertEqual(GameRules.weekKey(for: base.addingTimeInterval(230400), calendar: TestCalendar.utc), "2027-01-18")
         XCTAssertEqual(GameRules.weekKey(for: base.addingTimeInterval(-417600), calendar: TestCalendar.utc), "2027-01-04")
     }
+
+    func testCareTideDoublesFeedBathPlayGrowthOnly() {
+        let careDate = TideDates.date(for: .careGrowth)
+        XCTAssertEqual(TodayTide.tide(for: careDate, calendar: TestCalendar.utc), .careGrowth)
+        var state = GameState(createdAt: careDate, petName: "小龟", calendar: TestCalendar.utc)
+        state.inventory = ["seaweed_seed": 2, "soap": 1, "ball": 1]
+        state.stats.satiety = 10
+
+        XCTAssertNil(GameRules.feed(&state, itemID: "seaweed_seed", at: careDate, calendar: TestCalendar.utc))
+        XCTAssertEqual(state.growthXp, 20)
+        state.stats.satiety = 10
+        XCTAssertNil(GameRules.feed(&state, itemID: "seaweed_seed", at: careDate, calendar: TestCalendar.utc))
+        XCTAssertEqual(state.growthXp, 40)
+        XCTAssertEqual(state.daily.taskProgress["feed_twice"], 2)
+        XCTAssertNil(GameRules.claimDailyTask(&state, id: "feed_twice", at: careDate, calendar: TestCalendar.utc))
+        XCTAssertEqual(state.growthXp, 45)
+        XCTAssertEqual(state.currency, 110)
+
+        state.stats.cleanliness = 10
+        XCTAssertNil(GameRules.bath(&state, itemID: "soap", at: careDate, calendar: TestCalendar.utc))
+        XCTAssertEqual(state.growthXp, 65)
+
+        state.stats.energy = 80
+        state.stats.mood = 50
+        XCTAssertNil(GameRules.play(&state, itemID: "ball", at: careDate, calendar: TestCalendar.utc))
+        XCTAssertEqual(state.stats.energy, 65)
+        XCTAssertEqual(state.stats.mood, 85)
+        XCTAssertEqual(state.growthXp, 75)
+
+        state.stats.mood = 50
+        XCTAssertNil(GameRules.greet(&state, at: careDate, calendar: TestCalendar.utc))
+        XCTAssertEqual(state.growthXp, 77)
+        XCTAssertNil(GameRules.sleep(&state, at: careDate, calendar: TestCalendar.utc))
+        XCTAssertNil(GameRules.wake(&state, at: careDate, calendar: TestCalendar.utc))
+        XCTAssertEqual(state.growthXp, 80)
+        XCTAssertEqual(state.currency, 110)
+    }
+
+    func testAdventureTideBoostsShellsBeforeHomeBonus() {
+        let advDate = TideDates.date(for: .adventureShells)
+        XCTAssertEqual(TodayTide.tide(for: advDate, calendar: TestCalendar.utc), .adventureShells)
+        var state = GameState(createdAt: advDate, petName: "小龟", calendar: TestCalendar.utc)
+        state.activity = .adventuring
+        state.activityID = "shoal_walk"
+        state.activityEndAt = advDate.addingTimeInterval(3600)
+        let log = GameEventLog()
+        GameRules.advance(
+            &state, by: 3600, floor: 0, startingAt: advDate,
+            calendar: TestCalendar.utc, random: StubRandomSource([20, 0]), log: log
+        )
+        XCTAssertEqual(state.currency, 130)
+        XCTAssertEqual(state.growthXp, 10)
+        XCTAssertEqual(log.events, [
+            .adventureCompleted(locationID: "shoal_walk", shells: 30, growth: 10, dropID: "seaweed_seed")
+        ])
+
+        var palace = GameState(createdAt: advDate, petName: "小龟", calendar: TestCalendar.utc)
+        palace.homeLevel = 5
+        palace.activity = .adventuring
+        palace.activityID = "shoal_walk"
+        palace.activityEndAt = advDate.addingTimeInterval(3600)
+        let palaceLog = GameEventLog()
+        GameRules.advance(
+            &palace, by: 3600, floor: 0, startingAt: advDate,
+            calendar: TestCalendar.utc, random: StubRandomSource([20, 0]), log: palaceLog
+        )
+        XCTAssertEqual(palace.currency, 134)
+        XCTAssertEqual(palace.growthXp, 12)
+        XCTAssertEqual(palaceLog.events, [
+            .adventureCompleted(locationID: "shoal_walk", shells: 34, growth: 12, dropID: "seaweed_seed")
+        ])
+    }
+
+    func testTideDoesNotAffectLeagueDailyTaskOrCourseGrowth() {
+        let careDate = TideDates.date(for: .careGrowth)
+        var state = GameState(createdAt: careDate, petName: "小龟", calendar: TestCalendar.utc)
+        state.attributes.intelligence = 12
+        XCTAssertNil(GameRules.challengeLeague(&state, event: .intelligence, at: careDate, calendar: TestCalendar.utc))
+        XCTAssertEqual(state.currency, 120)
+        XCTAssertEqual(state.growthXp, 5)
+
+        state.daily.taskProgress["work_once"] = 1
+        XCTAssertNil(GameRules.claimDailyTask(&state, id: "work_once", at: careDate, calendar: TestCalendar.utc))
+        XCTAssertEqual(state.currency, 135)
+        XCTAssertEqual(state.growthXp, 10)
+
+        XCTAssertNil(GameRules.startCourse(&state, id: "primary_school", at: careDate, calendar: TestCalendar.utc))
+        XCTAssertEqual(state.currency, 35)
+        GameRules.advance(
+            &state, by: 1800, floor: 0, startingAt: careDate, calendar: TestCalendar.utc
+        )
+        XCTAssertEqual(state.attributes.intelligence, 20)
+        XCTAssertEqual(state.growthXp, 20)
+        XCTAssertEqual(state.currency, 35)
+        XCTAssertEqual(state.activity, .idle)
+        XCTAssertEqual(state.education, .primary)
+    }
 }

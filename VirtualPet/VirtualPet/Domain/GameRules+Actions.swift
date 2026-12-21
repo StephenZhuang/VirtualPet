@@ -72,7 +72,8 @@ nonisolated extension GameRules {
         consume(&state.inventory, id: itemID)
         state.stats.satiety = min(100, state.stats.satiety + item.satiety)
         state.stats.mood = min(100, state.stats.mood + item.mood)
-        state.growthXp += 10
+        let growth = TodayTide.tide(for: now, calendar: calendar) == .careGrowth ? 20 : 10
+        state.growthXp += growth
         state.counters.feed += 1
         addCodexEntry(&state.codex.foods, id: item.id)
         incrementDailyProgress(&state, taskID: "feed_twice", by: 1, at: now, calendar: calendar)
@@ -101,7 +102,8 @@ nonisolated extension GameRules {
         consume(&state.inventory, id: itemID)
         state.stats.cleanliness = min(100, state.stats.cleanliness + item.cleanliness)
         state.stats.mood = min(100, state.stats.mood + item.mood)
-        state.growthXp += 10
+        let growth = TodayTide.tide(for: now, calendar: calendar) == .careGrowth ? 20 : 10
+        state.growthXp += growth
         state.counters.bath += 1
         completeOnboardingStepIfNeeded(&state, from: 1, condition: state.onboarding.boughtCleaner, to: 2)
         if state.counters.bath == 1 {
@@ -128,7 +130,8 @@ nonisolated extension GameRules {
         consume(&state.inventory, id: itemID)
         state.stats.mood = min(100, state.stats.mood + item.mood)
         state.stats.energy = max(0, state.stats.energy - 15)
-        state.growthXp += 5
+        let growth = TodayTide.tide(for: now, calendar: calendar) == .careGrowth ? 10 : 5
+        state.growthXp += growth
         state.counters.play += 1
         completeOnboardingStepIfNeeded(&state, from: 2, condition: state.onboarding.boughtToy, to: 3)
         if state.counters.play == 1 {

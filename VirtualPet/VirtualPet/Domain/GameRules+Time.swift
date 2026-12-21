@@ -433,7 +433,10 @@ nonisolated extension GameRules {
         log: GameEventLog?
     ) {
         let baseShells = random.nextInt(in: location.shellRange)
-        let shells = state.homeLevel >= 5 ? scaled(baseShells, by: 1.15) : baseShells
+        let tide = TodayTide.tide(for: now, calendar: calendar)
+        var shells = baseShells
+        if tide == .adventureShells { shells = scaled(shells, by: 1.5) }
+        if state.homeLevel >= 5 { shells = scaled(shells, by: 1.15) }
         let growth = state.homeLevel >= 4 ? scaled(location.rewardGrowth, by: 1.2) : location.rewardGrowth
         var dropID = ""
         if !location.dropIDs.isEmpty {
