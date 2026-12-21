@@ -207,7 +207,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 
 | 路径 | 内容 |
 |------|------|
-| `VirtualPet/VirtualPet/Assets.xcassets/` | 156 个 imageset：24 个基础动作序列帧（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）+ 84 个忙碌活动循环序列帧（`turtle_<主题>_{01..04}`，21 主题）+ 5 个家园场景（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）+ 15 个活动地点场景（`scene_<地点>`）+ 1 个领养场景（`adopt_nest`）+ 3 个宠物蛋三态（`turtle_egg_01` … `turtle_egg_03`）+ 23 个商品美术（`item_<商品id>`，16 消耗品 + 6 装饰品 + `item_hospital`）+ 1 个启动屏居中图（`launch_mascot`）、`AccentColor`、`AppIcon`、`launch_background`（启动屏背景色） |
+| `VirtualPet/VirtualPet/Assets.xcassets/` | 200 个 imageset：24 个基础动作序列帧（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）+ 84 个忙碌活动循环序列帧（`turtle_<主题>_{01..04}`，21 主题）+ 44 个道具专属演出序列帧（`turtle_<主题>_{01..04}`，11 主题：`eat_<食物id>` 6 套 + `play_<玩具id>` 5 套）+ 5 个家园场景（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）+ 15 个活动地点场景（`scene_<地点>`）+ 1 个领养场景（`adopt_nest`）+ 3 个宠物蛋三态（`turtle_egg_01` … `turtle_egg_03`）+ 23 个商品美术（`item_<商品id>`，16 消耗品 + 6 装饰品 + `item_hospital`）+ 1 个启动屏居中图（`launch_mascot`）、`AccentColor`、`AppIcon`、`launch_background`（启动屏背景色） |
 | `VirtualPet/VirtualPet/Audio/` | 14 个 `sfx_*.m4a` + `bgm_main.m4a`（随目录同步打包进 App） |
 | `VirtualPet/VirtualPet/Fonts/` | 内置界面字体 Resource Han Rounded CN v0.990 子集（`ResourceHanRoundedCN-{Regular,Bold,Heavy}.ttf` + `OFL.txt`，随目录同步打包进 App；清单见 `docs/art-assets.md`） |
 | `VirtualPet/Info.plist` | 工程根（SRCROOT）部分 Info.plist：`UIAppFonts` 注册三项字体 + `UILaunchScreen` 启动屏字典（`UIColorName` / `UIImageName` / `UIImageRespectsSafeAreaInsets`，无 storyboard）；经 `INFOPLIST_FILE` 与 Xcode 自动生成的 Info.plist 合并（不可放入同步目录，否则与生成产物冲突） |
@@ -234,14 +234,15 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 | `VirtualPet/VirtualPetTests/GameStoreEventsTests.swift` | 事件 → toast / 音效映射、生病与治愈、日常领取、失败意图仍产生进度事件、清档失败保留状态并提示、任务可领取状态推导（完成 / 领取 / 重置）、委托 / 周常领取事件与红点 | 10 |
 | `VirtualPet/VirtualPetTests/SaveRepositoryTests.swift` | 缺失文件、保存的 JSON 含 schemaVersion、目录创建与往返、损坏备份、非法 schemaVersion、高版本优先于非法正文、只读不覆盖、缺字段补默认、`clear()` | 8 |
 | `VirtualPet/VirtualPetTests/GameStoreTests.swift` | 空仓库与领养、读档离线结算并落盘、tick 在线推进与落盘、时钟回退、tick 时钟回退刷新日常 / 委托、前后台规则差异、后台忽略 tick、意图流、损坏 / 高版本处理、失败意图补齐时间、领养后 tick、mutate 时钟回退、存档失败提示一次直到写入恢复、tick 无事件落盘节流、进度事件即时落盘 | 15 |
-| `VirtualPet/VirtualPetTests/CareInteractionRulesTests.swift` | 喂食上拖阈值与水平偏移、玩耍上滑阈值、洗澡累计距离与完成阈值 | 4 |
+| `VirtualPet/VirtualPetTests/CareInteractionRulesTests.swift` | 喂食嘴边命中与按舞台边长缩放、玩耍上滑比例阈值、洗澡累计距离与完成阈值、泡泡进度 6 等分 | 5 |
+| `VirtualPet/VirtualPetTests/StageActionTests.swift` | 进食 / 玩耍道具专属前缀映射（皮球沿用 `turtle_play`）、缺帧回退通用前缀、`hello` / `bath` 固定前缀不查资源、全目录食物玩具映射、每帧时长、11 套 44 帧与兜底帧已入库 | 7 |
 | `VirtualPet/VirtualPetTests/SettingsStoreTests.swift` | 设置默认开启、开关即时落盘与同值不重复写、仓库恢复、重置存档保留设置、`UserDefaultsSettingsRepository` 往返 | 5 |
 | `VirtualPet/VirtualPetTests/ActivityPresentationTests.swift` | 21 个活动 → 动画主题（= 活动 id）与地点场景映射（8 岗位 / 9 课程 / 4 冒险）、21 主题归并 15 场景、空闲 / 睡眠 / 未知 id 无展示、映射的 84 张动画帧与 15 张场景 imageset 确实已入库 | 7 |
 | `VirtualPet/VirtualPetTests/ShopDetailTests.swift` | 商品详情目标文案与资源映射、二次确认弹窗文案、确认前不扣款与确认后扣款 / 入拥有 | 3 |
 | `VirtualPet/VirtualPetTests/TestSupport.swift` | 测试替身：`TestClock`、`InMemorySaveRepository`（可设 `failsSave` / `failsClear` 模拟写入 / 清档失败）、`SaveStubError`、`TestCalendar`、`StubRandomSource`、`TideDates`（潮汐 / 委托 / 周几测试日期） | — |
 | `VirtualPet/VirtualPetUITests/VirtualPetUITests.swift` | 空占位类（模板用例已移除）；不运行，仅在用户明确要求时补充 | — |
 
-单元测试合计 **182** 个（2026-12-21 实测：0 失败，0 跳过）。
+单元测试合计 **190** 个（2026-12-21 实测：0 失败，0 跳过）。
 
 验证命令（仓库根目录执行）：
 
@@ -250,7 +251,7 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test -only-testing:VirtualPetTests
 ```
 
-预期：`** BUILD SUCCEEDED **`（0 警告）且 `** TEST SUCCEEDED **`（182 个单元测试，0 失败）。UI 测试仅在用户明确要求时运行；模拟器人工验收由用户完成。
+预期：`** BUILD SUCCEEDED **`（0 警告）且 `** TEST SUCCEEDED **`（190 个单元测试，0 失败）。UI 测试仅在用户明确要求时运行；模拟器人工验收由用户完成。
 
 ---
 
@@ -269,7 +270,7 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 - 舞台叠加态：忙碌时不显示压暗与中央 HUD（活动名 / 倒计时 / 进度由底部动作栏 `ActivityProgressView` 承担）；睡眠显示 Zzz 徽标；空闲低值时右上角显示短气泡（肚子饿了 / 想洗澡 / 想玩 / 困了）；生病且非轻交互时舞台顶部浮层条显示生病胶囊与吃药 / 去医院 / 求助按钮（轻交互期间隐藏）；动作成功后在舞台中央飘出 `FloatingRewardView`（数值变化摘要，1.05 秒上浮淡出，减弱动态效果时只淡出）；轻交互（`interaction != nil`）时舞台之上叠加 `CareInteractionOverlay`（挂在两层渐隐遮罩与生病浮层条之后，元素不被渐隐冲淡）。
 - 外观与字体：App 锁定暖色浅色外观（工程设置 `INFOPLIST_KEY_UIUserInterfaceStyle = Light`，不跟随系统暗色）；全部游戏化页面文字经 `Font.game(_:weight:)` 使用内置 Resource Han Rounded CN（`UIAppFonts` 注册见 `VirtualPet/Info.plist`），开局领养四幕本体保持系统字体。
 - 立体阴影约定：SwiftUI `.shadow` 是内容级投影，挂在容器上会给文字 / 图标各自投影出重影；因此 `GameCard` / `GameTabBar` / `.gameDialog` / 按钮样式 / `StatsView` 仪表 / `PetHomeView` 各胶囊与圆钮等所有硬阴影统一加在背景形状的 `fill` 上（`Shape().fill(...).shadow(radius: 0, x: 0, y: 2~4)` 放在 `.background(...)` 内），前景文字与图标不再被投影。
-- **当前资源状态**：24 个基础序列帧 + 84 个忙碌循环序列帧 + 5 个家园场景 + 15 个活动地点场景 + 1 个领养场景 + 3 个宠物蛋三态 + 23 个商品美术（`item_<商品id>`，16 消耗品 + 6 装饰品 + `item_hospital`，已随人工验收（用户 2026-12-18 反馈基本完毕））+ 1 个启动屏居中图 imageset（共 156 个，已导入 `Assets.xcassets`）；归档与采用版本见 `docs/art-assets.md`（忙碌动画与活动地点场景为 2026-12-17 新增；Lv2–Lv5 场景图、领养场景与蛋三态已随人工验收，用户 2026-12-18 反馈基本完毕）。
+- **当前资源状态**：24 个基础序列帧 + 84 个忙碌循环序列帧 + 44 个道具专属演出序列帧 + 5 个家园场景 + 15 个活动地点场景 + 1 个领养场景 + 3 个宠物蛋三态 + 23 个商品美术（`item_<商品id>`，16 消耗品 + 6 装饰品 + `item_hospital`，已随人工验收（用户 2026-12-18 反馈基本完毕））+ 1 个启动屏居中图 imageset（共 200 个，已导入 `Assets.xcassets`）；归档与采用版本见 `docs/art-assets.md`（忙碌动画与活动地点场景为 2026-12-17 新增；11 套道具专属演出序列为 2026-12-21 新增，采用前经用户看图确认，待人工验收；Lv2–Lv5 场景图、领养场景与蛋三态已随人工验收，用户 2026-12-18 反馈基本完毕）。
 - 开局领养：`adopt_nest` 场景按 1024×1536 构图以等比铺满（等效 `scaledToFill`）计算尺寸，并按 `AdoptionSceneMetrics` 对位前景（蛋宽 = 场景宽 × 0.55，蛋锚点 (0.5176, 0.555) 对准窝口；小龟舞台边长 = 场景宽 × 0.60，锚点 (0.5, 0.63)；横屏裁切锚点可见 0.58，含 `anchorVisibleY` 纵向偏移）；蛋融入场景的融合层：蛋底接触阴影（暖深棕椭圆 + 高斯模糊，位于蛋下），窝前圈遮挡（重绘 `adopt_nest` 并以 `NestFrontCoverShape` 宽弧以下区域做 mask 盖在蛋上，遮住蛋底一截、像坐进窝里）——幕 1 / 2 / 3 启用，幕 4 小龟关闭；蛋三态 `turtle_egg_01..03`（v2 素材）由 SwiftUI `Image` 切换 + `TimelineView` 驱动摇晃 / 呼吸 / 白闪；小龟复用 `PetStageView`（先传 `action: nil`，出场 0.45s 后切 `.hello` 触发单次打招呼，再 `idle` 循环）；粒子与光效由 `Canvas` 程序绘制。
 
 ---
@@ -308,7 +309,7 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 | 验收 | 模拟器 / 真机人工验收 | 用户 2026-12-18 反馈验收基本完毕（AI 不宣称已验证；不得以编译 / 单测通过等同于 UI / 音频 / 真机验收）；遗留事项已逐项处理，详见 `docs/acceptance-checklist.md` I 节。TestFlight 本机发布配置已补齐（2026-12-17）：隐私清单 `PrivacyInfo.xcprivacy`（UserDefaults CA92.1，不追踪、不收集数据）、`ITSAppUsesNonExemptEncryption = NO`、最低版本 iOS 27.0；`PreviewSupport` 去 `#if DEBUG` 以通过 Release 编译；已实测 Release archive + `app-store-connect` 导出 IPA（Apple Distribution 签名 + Store 描述文件）通过；App Store Connect 记录已建（App ID 6848489327，2026-12-17）；构建 1.0 (1) 已上传并提交 TestFlight Beta 版审核（2026-12-17）；2026-12-18 验收后遗留事项修复并重建上传 1.0 (2)；TestFlight 测试信息已填（隐私政策 `docs/privacy-policy.md`、反馈邮箱 379128008@qq.com、联系人沿用账号信息）；已建内部群组 `开发自测`（已邀请 postmaster@onsoft.cn）与外部群组 `玩家测试`（公开链接 https://testflight.apple.com/join/tUMvXqAy，审核通过后可加入）；仅 TestFlight 分发、不上架 App Store（用户 2026-12-18 确认），App 隐私 / 类别 / 年龄分级不处理 |
 | 发布配置 | TestFlight / App Store 分发 | `TARGETED_DEVICE_FAMILY = 1,2`（iPhone + iPad，iPad 端要求 iPadOS 27.0+，共用同一部署目标）；`CFBundleShortVersionString = 1.0` / `CFBundleVersion = 2`；`ITSAppUsesNonExemptEncryption = NO`；隐私清单声明仅使用 `UserDefaults`（CA92.1）；上传用 `xcodebuild -exportArchive`（`destination = upload`，Xcode 账号 `postmaster@onsoft.cn` 会话）；1.0 (1) 已于 2026-12-17 上传成功并提交 TestFlight Beta 版审核；1.0 (2) 已于 2026-12-18 上传成功（仅 TestFlight 分发，不上架 App Store） |
 | 落盘 | 每次状态变更与结算后持久化 | 2026-12-18 评审修复后：`tick()` 无进度事件时最多每 10 秒落盘一次（事件 / 意图 / 前后台切换 / 时钟回退仍立即落盘，写入失败下个 tick 重试）；写入失败时 toast「存档保存失败」提示一次，写入成功后恢复可再次提示（`GameStoreTests.testSaveFailureShowsToastOnceUntilSaveSucceedsAgain`、`testTickThrottlesPersistWithoutEvents`、`testTickPersistsImmediatelyWhenProgressEventsOccur`） |
-| 测试数量 | M1 预估 34 个 | 现共 182 个单元测试（M1 49 个 + M2 / M3 / M4 新增 63 个 + 忙碌动画映射 7 个 + 商店详情与二次确认 5 个 + 离线自动入睡 6 个 + 轻交互阈值 4 个 + 存档失败提示 1 个 + 评审修复 6 个 + 新手链提前完成补记 3 个 + 任务可领取红点 2 个 + 节奏校准与轻量玩法 28 个 + 收尾评审补强 10 个 − 已删除模板占位 2 个），全部通过 |
+| 测试数量 | M1 预估 34 个 | 现共 190 个单元测试（M1 49 个 + M2 / M3 / M4 新增 63 个 + 忙碌动画映射 7 个 + 商店详情与二次确认 5 个 + 离线自动入睡 6 个 + 轻交互阈值 4 个 + 存档失败提示 1 个 + 评审修复 6 个 + 新手链提前完成补记 3 个 + 任务可领取红点 2 个 + 节奏校准与轻量玩法 28 个 + 收尾评审补强 10 个 + 照料轻交互重做与道具专属演出 8 个 − 已删除模板占位 2 个），全部通过 |
 | 健康恢复阈值边界 | 规格 4.3 原写「饱食 ≥ 20 且 清洁 ≥ 20」 | 2026-12-18 规格措辞校准为严格大于 20（4.3 / 4.7 / 8.3 / 13 节），与实现（`> 20 + eps`）及 `docs/data-model.md` 3.2 一致：数值连续衰减，恰好等于 20 的瞬间之后即低于阈值，边界按不恢复（衰减侧）处理 |
 | 商店分区顺序 | 规格 8.2 列序：食品 → 清洁 → 玩具 → 装饰 → 药品 → 医院服务 | 2026-12-18 已按规格列序调整 `ShopView.shopCards`（零食 / 食物 / 大餐 → 清洁用品 → 玩具三类 → 装饰品三类 → 药品 → 医院服务） |
 | 低值气泡与生病 | 规格 4.9 任一数值 < 50 弹气泡 | 生病时顶栏生病横幅优先，低值气泡仅在未生病时显示（`PetHomeView.lowStatBubble` 条件含 `!state.isSick`）；2026-12-18 已回写规格 4.9 |
@@ -320,3 +321,4 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 | 商品分类 | 原 `ShopView` / `PetHomeView` 按中文 `categoryName` 字符串比较 | 2026-12-18 起改用 `ConsumableCategory` / `DecorationCategory` 稳定枚举，`categoryName` 保留为展示用计算属性（文案不变） |
 | 音频会话配置 | 原先置 `isSessionConfigured = true` 再 `try? setCategory` | 2026-12-18 起仅 `setCategory` 成功后置位并异步 `activate`，失败则下次播放重试（系统调用无单测，经编译与既有播放路径验证） |
 | 节奏校准与轻量玩法 | 试玩反馈 2 天解锁最高学历与岗位 | 2026-12-21 已按评审通过的规格实现：属性门槛前置、可重复课每门每日 1 次、学费 100 / 280 / 1200 / 2400 / 800 / 800、家园 Lv2–Lv5 300 / 1000 / 3000 / 15000、岗位熟练度星级、今日潮汐 8 条、每日委托 2 条、周常目标 3 条；旧档不回退不补偿；新增 28 个单测。评审遗留修复（2026-12-21）：委托 ID 非法（空 / 重复 / 未知）时同日仅补齐当日委托、`settleOffline` / `tick` 时钟回退分支刷新日常与周常、`canStartCourse` 与 `startCourse` 门控对称（`.alreadyStudiedToday` 优先于贝壳不足）、`TasksView` 跳过无法解析的委托 ID、加成系数常量集中定义；并补强 10 个单测（共 182）；模拟器人工验收待用户完成 |
+| 照料轻交互重做与道具专属演出 | 原整屏暗色遮罩轻交互（固定 SF Symbol / 圆点、上滑无引导）+ 通用 4 帧吃草莓 / 玩皮球演出 | 2026-12-21 按设计重做：`CareInteractionOverlay` 改为挂在 `stage(_:)` 渐隐遮罩之后的舞台内轻交互层，元素按舞台边长比例围绕乌龟定位并改用商品美术图 `item_<id>` + 道具名胶囊，玩耍加目标标记 / 轨迹 / 手势提示 / 「上滑抛出」，成功判定瞬间轻触感（`.sensoryFeedback(.impact(weight: .light))`），减弱动态效果降级，取消移到舞台右上角且成功过渡中禁用，轻交互期间隐藏生病浮层条；`CareInteractionRules` 改为比例阈值 + 泡泡进度；`StageAction` 携带 itemID 并经 `animationPrefix(hasFrames:)` 映射专属前缀、缺帧回退 `turtle_eat` / `turtle_play`；新增 11 套 × 4 帧素材（44 帧，用户看图确认后入库，待人工验收）；不改存档 / 数值 / 规则 |
