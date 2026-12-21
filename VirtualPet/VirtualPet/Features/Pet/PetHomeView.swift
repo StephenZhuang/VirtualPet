@@ -242,7 +242,13 @@ struct PetHomeView: View {
                 .scaledToFill()
                 .id(stageImageName(state))
                 .transition(.opacity)
-            PetStageView(loop: loop(for: state), action: stageAction, stageScale: state.stage.scale, bounceTrigger: stageBounceTrigger)
+            PetStageView(
+                loop: loop(for: state),
+                action: stageAction,
+                stageScale: state.stage.scale,
+                bounceTrigger: stageBounceTrigger,
+                actionPrefix: { $0.animationPrefix(hasFrames: hasAllFrames) }
+            )
                 .allowsHitTesting(false)
             if state.activeOccupation == nil {
                 decorationsOverlay(state.ownedDecorations)
@@ -568,13 +574,13 @@ struct PetHomeView: View {
         switch request.kind {
         case .feed:
             succeeded = store.feed(itemID: request.itemID)
-            nextAction = .eat
+            nextAction = .eat(itemID: request.itemID)
         case .bath:
             succeeded = store.bath(itemID: request.itemID)
             nextAction = .bath
         case .play:
             succeeded = store.play(itemID: request.itemID)
-            nextAction = .play
+            nextAction = .play(itemID: request.itemID)
         }
         guard succeeded else { return }
         playStage(nextAction, duration: 1.2)

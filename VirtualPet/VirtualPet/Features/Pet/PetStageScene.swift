@@ -5,14 +5,27 @@ enum StageLoop: Equatable {
 }
 
 enum StageAction: Equatable {
-    case hello, eat, bath, play
+    case hello
+    case eat(itemID: String)
+    case bath
+    case play(itemID: String)
 
-    var animationPrefix: String {
+    static let eatFallbackPrefix = "turtle_eat"
+    static let playFallbackPrefix = "turtle_play"
+
+    /// 主前缀 4 帧 imageset 齐全时用专属序列，否则回退通用 `turtle_eat` / `turtle_play`；`hello` / `bath` 固定不查资源
+    func animationPrefix(hasFrames: (String) -> Bool) -> String {
         switch self {
-        case .hello: return "turtle_hello"
-        case .eat: return "turtle_eat"
-        case .bath: return "turtle_bath"
-        case .play: return "turtle_play"
+        case .hello:
+            return "turtle_hello"
+        case .bath:
+            return "turtle_bath"
+        case .eat(let itemID):
+            let primary = "turtle_eat_\(itemID)"
+            return hasFrames(primary) ? primary : Self.eatFallbackPrefix
+        case .play(let itemID):
+            let primary = itemID == "ball" ? Self.playFallbackPrefix : "turtle_play_\(itemID)"
+            return hasFrames(primary) ? primary : Self.playFallbackPrefix
         }
     }
 
@@ -94,13 +107,13 @@ final class PetStageScene: SKScene {
         petNode.run(.sequence([up, down]), withKey: "bounce")
     }
 
-    func playOnce(_ action: StageAction, completion: (() -> Void)? = nil) {
+    func playOnce(_ action: StageAction, prefix: String, completion: (() -> Void)? = nil) {
         actionToken = UUID()
         let token = actionToken
         petNode.removeAction(forKey: "loop")
         petNode.removeAction(forKey: "action")
         let animate = SKAction.animate(
-            with: frames(prefix: action.animationPrefix),
+            with: frames(prefix: prefix),
             timePerFrame: action.timePerFrame,
             resize: false,
             restore: true

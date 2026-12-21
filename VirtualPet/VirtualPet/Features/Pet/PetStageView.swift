@@ -6,6 +6,7 @@ struct PetStageView: View {
     let action: StageAction?
     var stageScale: Double = 1
     var bounceTrigger: Int = 0
+    var actionPrefix: (StageAction) -> String = { $0.animationPrefix(hasFrames: { _ in true }) }
     @State private var scene = PetStageScene(size: .zero)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -28,7 +29,7 @@ struct PetStageView: View {
                 }
                 .onChange(of: action) { _, newAction in
                     if let newAction {
-                        scene.playOnce(newAction)
+                        scene.playOnce(newAction, prefix: actionPrefix(newAction))
                     }
                 }
                 .onChange(of: bounceTrigger) { _, _ in
