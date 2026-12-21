@@ -60,11 +60,13 @@ nonisolated struct GameState: Codable, Equatable {
     var attributes: PetAttributes
     var education: EducationLevel
     var daily: DailyState
+    var weekly: WeeklyState
     var onboarding: OnboardingState
     var sicknessAidUsed: Bool
     var achievements: [String]
     var counters: GameCounters
     var completedCourses: [String]
+    var jobCounts: [String: Int]
     var generation: Int
     var lineage: [LineageRecord]
     var homeLevel: Int
@@ -77,8 +79,8 @@ nonisolated struct GameState: Codable, Equatable {
         case schemaVersion, createdAt, lastUpdatedAt, petName, stats
         case activity, activityID, activityEndAt, currency, inventory
         case ownedDecorations, growthXp
-        case attributes, education, daily, onboarding, sicknessAidUsed
-        case achievements, counters, completedCourses
+        case attributes, education, daily, weekly, onboarding, sicknessAidUsed
+        case achievements, counters, completedCourses, jobCounts
         case generation, lineage, homeLevel, codex
         case unlockedTitles, equippedTitle, memoir
     }
@@ -98,12 +100,14 @@ nonisolated struct GameState: Codable, Equatable {
         self.growthXp = 0
         self.attributes = PetAttributes()
         self.education = .none
-        self.daily = DailyState(date: GameRules.dayKey(for: createdAt, calendar: calendar))
+        self.daily = DailyState(date: GameRules.dayKey(for: createdAt, calendar: calendar), commissionIDs: DailyCommissionCatalog.commissionIDs(for: createdAt, calendar: calendar))
+        self.weekly = WeeklyState(weekKey: GameRules.weekKey(for: createdAt, calendar: calendar))
         self.onboarding = OnboardingState()
         self.sicknessAidUsed = false
         self.achievements = []
         self.counters = GameCounters()
         self.completedCourses = []
+        self.jobCounts = [:]
         self.generation = 1
         self.lineage = []
         self.homeLevel = 1
@@ -132,11 +136,14 @@ nonisolated struct GameState: Codable, Equatable {
         attributes = try container.decodeIfPresent(PetAttributes.self, forKey: .attributes) ?? PetAttributes()
         education = try container.decodeIfPresent(EducationLevel.self, forKey: .education) ?? .none
         daily = try container.decodeIfPresent(DailyState.self, forKey: .daily) ?? DailyState()
+        weekly = try container.decodeIfPresent(WeeklyState.self, forKey: .weekly) ?? WeeklyState()
         onboarding = try container.decodeIfPresent(OnboardingState.self, forKey: .onboarding) ?? OnboardingState()
         sicknessAidUsed = try container.decodeIfPresent(Bool.self, forKey: .sicknessAidUsed) ?? false
         achievements = try container.decodeIfPresent([String].self, forKey: .achievements) ?? []
         counters = try container.decodeIfPresent(GameCounters.self, forKey: .counters) ?? GameCounters()
         completedCourses = try container.decodeIfPresent([String].self, forKey: .completedCourses) ?? []
+        let rawJobCounts = try container.decodeIfPresent([String: Int].self, forKey: .jobCounts) ?? [:]
+        jobCounts = rawJobCounts.filter { $0.value > 0 }
         generation = max(1, try container.decodeIfPresent(Int.self, forKey: .generation) ?? 1)
         lineage = try container.decodeIfPresent([LineageRecord].self, forKey: .lineage) ?? []
         homeLevel = min(5, max(1, try container.decodeIfPresent(Int.self, forKey: .homeLevel) ?? 1))

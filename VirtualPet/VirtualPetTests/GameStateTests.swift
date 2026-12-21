@@ -22,6 +22,16 @@ final class GameStateTests: XCTestCase {
         XCTAssertTrue(state.inventory.isEmpty)
         XCTAssertTrue(state.ownedDecorations.isEmpty)
         XCTAssertEqual(state.growthXp, 0)
+        XCTAssertEqual(state.daily.date, GameRules.dayKey(for: now))
+        XCTAssertEqual(state.daily.taskProgress, [:])
+        XCTAssertEqual(state.daily.taskClaimed, [])
+        XCTAssertEqual(state.daily.repeatableDone, [])
+        XCTAssertEqual(state.daily.commissionIDs, DailyCommissionCatalog.commissionIDs(for: now))
+        XCTAssertEqual(state.daily.commissionIDs.count, 2)
+        XCTAssertEqual(state.daily.commissionProgress, [:])
+        XCTAssertEqual(state.daily.commissionClaimed, [])
+        XCTAssertEqual(state.weekly, WeeklyState(weekKey: GameRules.weekKey(for: now)))
+        XCTAssertTrue(state.jobCounts.isEmpty)
     }
 
     func testDecodeFillsMissingFieldsAndClampsOutOfRangeValues() throws {
@@ -49,6 +59,12 @@ final class GameStateTests: XCTestCase {
         XCTAssertEqual(state.ownedDecorations, [])
         XCTAssertEqual(state.growthXp, 0)
         XCTAssertEqual(state.activity, .idle)
+        XCTAssertTrue(state.daily.commissionIDs.isEmpty)
+        XCTAssertTrue(state.daily.repeatableDone.isEmpty)
+        XCTAssertTrue(state.daily.commissionProgress.isEmpty)
+        XCTAssertTrue(state.daily.commissionClaimed.isEmpty)
+        XCTAssertEqual(state.weekly, WeeklyState())
+        XCTAssertTrue(state.jobCounts.isEmpty)
     }
 
     func testCodableRoundTrip() throws {
@@ -57,6 +73,12 @@ final class GameStateTests: XCTestCase {
         state.inventory["ball"] = 3
         state.ownedDecorations = ["shell_wind_chime"]
         state.growthXp = 12
+        state.daily.repeatableDone = ["reading"]
+        state.daily.commissionProgress["part_time"] = 1
+        state.weekly = WeeklyState(
+            weekKey: "2027-01-11", progress: ["weekly_work": 2], claimed: ["weekly_study"]
+        )
+        state.jobCounts = ["flyer": 7]
         let data = try JSONEncoder().encode(state)
         let decoded = try JSONDecoder().decode(GameState.self, from: data)
         XCTAssertEqual(decoded, state)

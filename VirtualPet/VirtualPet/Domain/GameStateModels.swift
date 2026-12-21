@@ -79,15 +79,32 @@ nonisolated struct DailyState: Codable, Equatable {
     var date: String
     var taskProgress: [String: Int]
     var taskClaimed: [String]
+    var repeatableDone: [String]
+    var commissionIDs: [String]
+    var commissionProgress: [String: Int]
+    var commissionClaimed: [String]
 
-    init(date: String = "", taskProgress: [String: Int] = [:], taskClaimed: [String] = []) {
+    init(
+        date: String = "",
+        taskProgress: [String: Int] = [:],
+        taskClaimed: [String] = [],
+        repeatableDone: [String] = [],
+        commissionIDs: [String] = [],
+        commissionProgress: [String: Int] = [:],
+        commissionClaimed: [String] = []
+    ) {
         self.date = date
         self.taskProgress = taskProgress
         self.taskClaimed = taskClaimed
+        self.repeatableDone = repeatableDone
+        self.commissionIDs = commissionIDs
+        self.commissionProgress = commissionProgress
+        self.commissionClaimed = commissionClaimed
     }
 
     enum CodingKeys: String, CodingKey {
-        case date, taskProgress, taskClaimed
+        case date, taskProgress, taskClaimed, repeatableDone
+        case commissionIDs, commissionProgress, commissionClaimed
     }
 
     init(from decoder: Decoder) throws {
@@ -96,6 +113,35 @@ nonisolated struct DailyState: Codable, Equatable {
         let rawProgress = try container.decodeIfPresent([String: Int].self, forKey: .taskProgress) ?? [:]
         taskProgress = rawProgress.filter { $0.value > 0 }
         taskClaimed = try container.decodeIfPresent([String].self, forKey: .taskClaimed) ?? []
+        repeatableDone = try container.decodeIfPresent([String].self, forKey: .repeatableDone) ?? []
+        commissionIDs = try container.decodeIfPresent([String].self, forKey: .commissionIDs) ?? []
+        let rawCommission = try container.decodeIfPresent([String: Int].self, forKey: .commissionProgress) ?? [:]
+        commissionProgress = rawCommission.filter { $0.value > 0 }
+        commissionClaimed = try container.decodeIfPresent([String].self, forKey: .commissionClaimed) ?? []
+    }
+}
+
+nonisolated struct WeeklyState: Codable, Equatable {
+    var weekKey: String
+    var progress: [String: Int]
+    var claimed: [String]
+
+    init(weekKey: String = "", progress: [String: Int] = [:], claimed: [String] = []) {
+        self.weekKey = weekKey
+        self.progress = progress
+        self.claimed = claimed
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case weekKey, progress, claimed
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        weekKey = try container.decodeIfPresent(String.self, forKey: .weekKey) ?? ""
+        let rawProgress = try container.decodeIfPresent([String: Int].self, forKey: .progress) ?? [:]
+        progress = rawProgress.filter { $0.value > 0 }
+        claimed = try container.decodeIfPresent([String].self, forKey: .claimed) ?? []
     }
 }
 

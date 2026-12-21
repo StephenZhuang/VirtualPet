@@ -245,7 +245,16 @@ final class GameRulesProgressTests: XCTestCase {
         state.equippedTitle = "gourmet"
         state.onboarding = OnboardingState(step: 3, boughtFood: true, boughtCleaner: true, boughtToy: true)
         state.memoir = [MemoirEntry(id: "first_feed", date: start)]
-        state.daily = DailyState(date: "2027-01-15", taskProgress: ["feed_twice": 1], taskClaimed: ["work_once"])
+        state.daily = DailyState(
+            date: "2027-01-15",
+            taskProgress: ["feed_twice": 1],
+            taskClaimed: ["work_once"],
+            repeatableDone: ["reading"],
+            commissionIDs: DailyCommissionCatalog.commissionIDs(for: start, calendar: TestCalendar.utc),
+            commissionProgress: ["study_day": 1]
+        )
+        state.weekly = WeeklyState(weekKey: "2027-01-11", progress: ["weekly_work": 2])
+        state.jobCounts = ["flyer": 3]
 
         XCTAssertNil(
             GameRules.breedNextGeneration(&state, name: " 小豆 ", at: later, calendar: TestCalendar.utc)
@@ -267,6 +276,7 @@ final class GameRulesProgressTests: XCTestCase {
         XCTAssertNil(state.activityEndAt)
         XCTAssertEqual(state.counters, GameCounters())
         XCTAssertTrue(state.completedCourses.isEmpty)
+        XCTAssertTrue(state.jobCounts.isEmpty)
         XCTAssertFalse(state.sicknessAidUsed)
         // codex.jobs 保留 flyer：新手链不重置，归一化按历史记录补记步骤 4（贝壳 +20）
         XCTAssertEqual(state.currency, 797)
@@ -284,6 +294,10 @@ final class GameRulesProgressTests: XCTestCase {
         XCTAssertEqual(state.daily.date, "2027-01-15")
         XCTAssertEqual(state.daily.taskProgress, ["feed_twice": 1])
         XCTAssertEqual(state.daily.taskClaimed, ["work_once"])
+        XCTAssertEqual(state.daily.repeatableDone, ["reading"])
+        XCTAssertEqual(state.daily.commissionIDs, DailyCommissionCatalog.commissionIDs(for: start, calendar: TestCalendar.utc))
+        XCTAssertEqual(state.daily.commissionProgress, ["study_day": 1])
+        XCTAssertEqual(state.weekly, WeeklyState(weekKey: "2027-01-11", progress: ["weekly_work": 2]))
         XCTAssertEqual(state.createdAt, start)
         XCTAssertEqual(state.memoir.first, MemoirEntry(id: "first_feed", date: start))
         XCTAssertTrue(state.memoir.contains { $0.id == "gen_born_2" })

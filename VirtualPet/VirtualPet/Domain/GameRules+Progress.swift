@@ -34,7 +34,20 @@ nonisolated extension GameRules {
     static func refreshDailyIfNeeded(_ state: inout GameState, at date: Date, calendar: Calendar = .current) {
         let today = dayKey(for: date, calendar: calendar)
         if state.daily.date != today {
-            state.daily = DailyState(date: today)
+            state.daily = DailyState(
+                date: today,
+                commissionIDs: DailyCommissionCatalog.commissionIDs(for: date, calendar: calendar)
+            )
+        } else if state.daily.commissionIDs.isEmpty {
+            // 旧档同日缺少委托字段：仅补齐当日委托，不动已有进度
+            state.daily.commissionIDs = DailyCommissionCatalog.commissionIDs(for: date, calendar: calendar)
+        }
+    }
+
+    static func refreshWeeklyIfNeeded(_ state: inout GameState, at date: Date, calendar: Calendar = .current) {
+        let week = weekKey(for: date, calendar: calendar)
+        if state.weekly.weekKey != week {
+            state.weekly = WeeklyState(weekKey: week)
         }
     }
 
@@ -188,6 +201,7 @@ nonisolated extension GameRules {
         log: GameEventLog? = nil
     ) {
         refreshDailyIfNeeded(&state, at: now, calendar: calendar)
+        refreshWeeklyIfNeeded(&state, at: now, calendar: calendar)
         backfillOnboardingIfNeeded(&state)
         if state.stats.health > sickThreshold {
             state.sicknessAidUsed = false
@@ -379,6 +393,7 @@ nonisolated extension GameRules {
         state.activityEndAt = nil
         state.counters = GameCounters()
         state.completedCourses = []
+        state.jobCounts = [:]
         state.sicknessAidUsed = false
         recordMemoir(&state, id: "gen_born_\(state.generation)", at: now)
         evaluateProgress(&state, at: now, calendar: calendar, log: log)
