@@ -45,16 +45,17 @@
 ### 2.1 呈现位置
 
 - `CareInteractionOverlay` 由整屏遮罩改为挂在宠物舞台方形区域（`PetHomeView.stage(_:)`）内的轻交互层；去掉全屏黑罩与顶层 `.overlay` 挂载
-- 轻交互期间：舞台与乌龟完整可见（不压暗）；顶部 HUD / 四维条保持可见；动作栏仍由 `isLocked`（`interaction != nil`）禁用
-- 取消按钮：舞台右上角，沿用「取消」`GameSecondaryButtonStyle(fontSize: 13)`，热区 ≥ 44pt；取消只关闭轻交互层，不调 store、不消耗道具、不加数值（与现状一致）
-- 布局坐标系：以舞台正方形边长 `S` 为基准，宠物锚点与 `PetStageScene` 一致：宠物方格边长 `p = 0.55 × S × stageScale`，中心位于 `(0.5S, 0.68S)`（自顶向下）；交互元素位置按 `S`、`p` 的比例换算，随成长阶段缩放与 iPad / 横屏自适应
+- 层叠顺序：轻交互层挂在舞台渐隐遮罩（`sceneFadeMask` / `sceneFadeMaskHorizontal`）之后（以 `.overlay` 加在被遮罩的舞台视图上），元素不被渐隐冲淡；仍限定在舞台方形区域内
+- 轻交互期间：舞台与乌龟完整可见（不压暗）；顶部 HUD / 四维条保持可见；动作栏仍由 `isLocked`（`interaction != nil`）禁用；生病提示条与低值气泡一样在 `isLocked` 期间隐藏（结束后恢复，避免与道具名标签 / 取消按钮重叠；生病时空闲态仍可喂食 / 洗澡，故该组合可达）
+- 取消按钮：舞台右上角，沿用「取消」`GameSecondaryButtonStyle(fontSize: 13)`，热区 ≥ 44pt；取消只关闭轻交互层，不调 store、不消耗道具、不加数值（与现状一致）；手势成功判定通过、进入成功过渡后取消按钮禁用，避免「已触发成功反馈但未结算」
+- 布局坐标系：以舞台正方形边长 `S` 为基准；所有归一化坐标**原点为左上角、y 轴自顶向下**（与 SwiftUI 坐标一致）；宠物锚点与 `PetStageScene` 一致：宠物方格边长 `p = 0.55 × S × stageScale`，中心位于 `(0.5S, 0.68S)`；交互元素位置按 `S`、`p` 的比例换算，随成长阶段缩放与 iPad / 横屏自适应；下文 pt 数仅供参考，一律以比例常量为准
 - 道具名小标签：舞台左上角胶囊显示当前所选道具名称（如「海草」），样式沿用 HUD 胶囊（card 底 + cardStroke 描边、`.game(11, weight: .bold)`）
 
 ### 2.2 喂食
 
 - 元素：
   - 所选食物美术图（透明底 `item_<id>`，边长约 `0.20S`）位于舞台底部中央 `(0.5S, 0.86S)`
-  - 目标圈位于乌龟嘴边（宠物方格归一化坐标约 `(0.40, 0.37)` 处，随 `p` 换算），圆环半径 `0.13S`（约 96pt 直径 @ 374pt 舞台）：虚线圆环 + 半透明高亮 + 脉动
+  - 目标圈位于乌龟嘴边（宠物方格归一化坐标，原点左上、y 自顶向下，约 `(0.40, 0.37)`，随 `p` 换算），圆环半径 `0.13S`（约 97pt 直径 @ 374pt 舞台）：虚线圆环 + 半透明高亮 + 脉动
   - 短标签「拖到嘴边」
 - 手势：按住食物图拖动（食物跟手，热区 ≥ 44pt）；食物中心距嘴边目标点 ≤ `0.13S` 时目标圈高亮放大；松手满足命中判定即成功，否则食物弹回起点
 - 成功过渡：食物向嘴边收拢（约 0.15 秒）→ 调 `onSuccess` 结算并播放该食物专属进食动画
@@ -104,7 +105,7 @@
 
 ### 4.1 映射规则
 
-| 道具 | 动作 | 动画前缀（App imageset `turtle_<前缀>_01..04`） | 素材 |
+| 道具 | 动作 | 动画前缀（App imageset = 前缀 + `_01..04`） | 素材 |
 |------|------|-----------------------------------------------|------|
 | 海草种子 `seaweed_seed` | 进食 | `turtle_eat_seaweed_seed` | 新增 |
 | 小虾米 `small_shrimp` | 进食 | `turtle_eat_small_shrimp` | 新增 |
@@ -120,7 +121,7 @@
 | 遥控潜水艇 `rc_submarine` | 玩耍 | `turtle_play_rc_submarine` | 新增 |
 
 - `StageAction` 改为携带 itemID：`.eat(itemID:)` / `.play(itemID:)`（`.hello` / `.bath` 不变）；演出时长 4 帧 × 0.3 秒 = 1.2 秒（与现状一致）
-- 缺失兜底：若目标主题 4 帧 imageset 不全，进食回退旧 `turtle_eat`、玩耍回退旧 `turtle_play`；素材齐全时不触发
+- 映射与缺失兜底（纯函数，可单测）：`StageAction.animationPrefix(hasFrames:)` 接收可注入的 `hasFrames: (String) -> Bool` 判定（检查该前缀 4 帧 imageset 是否齐全）；主前缀齐全时返回主前缀（`.eat` → `turtle_eat_<itemID>`；`.play` → `ball` 用 `turtle_play`，其余 `turtle_play_<itemID>`），否则回退旧 `turtle_eat` / `turtle_play`；`.hello` / `.bath` 返回固定前缀不参与兜底。资源存在性检查只由 `PetHomeView` 传入（沿用现有 `hasAllFrames`），SpriteKit 层不感知资源存在性，避免两层重复实现
 - 旧素材：`turtle_eat_v1_*`（草莓）与 `turtle_play_v1_*`（皮球）保留归档；`turtle_play_v1` 仍作为皮球专属演出；`turtle_eat_v1` 仅作缺失兜底，不再用于正常喂食
 
 ### 4.2 素材生成与入库
@@ -135,8 +136,8 @@
 ## 5. 涉及文件与测试
 
 - Domain：`CareInteractionRules.swift`（按舞台比例的阈值、目标命中、泡泡进度纯函数；替换旧固定像素阈值函数）
-- Features/Pet：`CareInteractionOverlay.swift`（重做为舞台内轻交互层）、`PetHomeView.swift`（挂载与入参、演出映射与缺失兜底、触觉）、`PetStageScene.swift`（`StageAction` 携带 itemID、前缀映射与兜底）、`PetStageView.swift`
-- 测试：`CareInteractionRulesTests.swift` 更新为新阈值 / 命中 / 泡泡进度用例；新增 `StageAction` 前缀映射与兜底用例
+- Features/Pet：`CareInteractionOverlay.swift`（重做为舞台内轻交互层）、`PetHomeView.swift`（舞台内挂载与入参、传 `hasAllFrames` 做演出映射、隐藏生病提示条、触觉）、`PetStageScene.swift`（`StageAction` 携带 itemID、`animationPrefix(hasFrames:)` 映射与兜底）
+- 测试：`CareInteractionRulesTests.swift` 更新为新阈值 / 命中 / 泡泡进度用例；新增 `StageAction` 前缀映射与兜底用例（`hasFrames` 注入 false 模拟素材缺失）
 - 文档：主规格 4.6 / 10 / 12 / 13 与变更记录、`docs/architecture.md`、`docs/art-assets.md`、`.qoder/rules/40-art-assets.md`、`docs/acceptance-checklist.md`、`AGENTS.md`、`.qoder/rules/00-project-overview.md`
 - 不改：`GameRules*`、`GameState*`、`GameStore`（意图签名不变）、`ItemPickerSheet`、`ItemCatalog`（读取既有字段）、音频
 
