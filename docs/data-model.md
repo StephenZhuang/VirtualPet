@@ -35,7 +35,7 @@
 | `attributes.physique` | `Int` | `0` | 同上 |
 | `attributes.charm` | `Int` | `0` | 同上 |
 | `education` | `EducationLevel`（`String` 枚举） | `.none` | 缺失回退 `.none`；合法值 `none` / `primary` / `middle` / `university` / `graduate`；非法值判损坏 |
-| `daily.date` | `String` | 建档时刻的本地日期 `yyyy-MM-dd` | 缺失回退 `""`；与本地今天不一致时在读档 / 推进时重置（见 1.2） |
+| `daily.date` | `String` | 建档时刻的本地日期 `yyyy-MM-dd` | 缺失回退 `""`；与本地今天不一致时在读档 / 推进时重置（见 3.4） |
 | `daily.taskProgress` | `[String: Int]` | `[:]` | 缺失回退 `[:]`；解码丢弃 `value <= 0` 的条目 |
 | `daily.taskClaimed` | `[String]` | `[]` | 缺失回退 `[]` |
 | `daily.repeatableDone` | `[String]` | `[]` | 缺失回退 `[]`；今日已报名的可重复课程 ID（每门每本地自然日限 1 次，按报名时刻计入当日次数） |
@@ -330,7 +330,7 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 - 开始条件 `canStartAdventure`：`idle` 且 未生病 且 满足地点门槛 且 `energy >= 地点精力消耗`。
 - `startAdventure(id:at:log:)`：校验顺序：非空闲 → `.notIdle`；生病 → `.conditionNotMet`；地点不存在 → `.unknownItem`；门槛不满足 → `.requirementNotMet`；精力不足 → `.insufficientEnergy`。`activity = .adventuring`、`activityID = id`、`activityEndAt = now + 时长`。
 - 完成结算：
-  1. 基础贝壳 = `random.nextInt(in: shellMin...shellMax)`；今日潮汐为 `.adventureShells` 时 `floor(基础 × 1.5)`；若 `homeLevel >= 5` 再 `floor( × 1.15)`；
+  1. 基础贝壳 = `random.nextInt(in: shellMin...shellMax)`；今日潮汐为 `.adventureShells` 时 `floor(基础 × 1.5)`；若 `homeLevel >= 5` 再 `floor(前一步结果 × 1.15)`；
   2. 成长值 = `floor(growth × (homeLevel >= 4 ? 1.2 : 1))`（不受潮汐影响）；
   3. 随机抽取掉落下标 `random.nextInt(in: 0...(dropIDs.count - 1))`（等概率 1 件；**先抽贝壳再抽掉落**，顺序固定以保证同种子可复现）；
   4. 扣除完成消耗（`max(0, ...)`）；
