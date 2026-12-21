@@ -48,6 +48,11 @@
 | eat_turtle_food | `turtle_eat_turtle_food_v1_01.png` … `turtle_eat_turtle_food_v1_04.png` | `turtle_eat_turtle_food_01` … `turtle_eat_turtle_food_04` | `turtle_action_eat_turtle_food_sheet_flat_1797825654424_2c7bbb46.png`（首次生成背景有竖直渐变，编辑压平背景后抠图） | 已确认并入库（v1，待人工验收） |
 | eat_fruit_platter | `turtle_eat_fruit_platter_v1_01.png` … `turtle_eat_fruit_platter_v1_04.png` | `turtle_eat_fruit_platter_01` … `turtle_eat_fruit_platter_04` | `turtle_action_eat_fruit_platter_sheet_flat_1797825667480_b5d2c3b2.png`（首次生成背景有竖直渐变，编辑压平背景后抠图） | 已确认并入库（v1，待人工验收） |
 | eat_seafood_feast | `turtle_eat_seafood_feast_v1_01.png` … `turtle_eat_seafood_feast_v1_04.png` | `turtle_eat_seafood_feast_01` … `turtle_eat_seafood_feast_04` | `turtle_action_eat_seafood_feast_sheet_v2_flat_1797825760595_16710e89.png`（v1 带热气抠图残渣，v2 去掉热气重生成并压平背景后抠图） | 已确认并入库（v1，待人工验收） |
+| play_frisbee | `turtle_play_frisbee_v1_01.png` … `turtle_play_frisbee_v1_04.png` | `turtle_play_frisbee_01` … `turtle_play_frisbee_04` | `turtle_action_play_frisbee_sheet_flat_1797826176129_1f03d495.png`（首次生成背景有竖直渐变，编辑压平背景后抠图） | 已确认并入库（v1，待人工验收） |
+| play_blocks | `turtle_play_blocks_v1_01.png` … `turtle_play_blocks_v1_04.png` | `turtle_play_blocks_01` … `turtle_play_blocks_04` | `turtle_action_play_blocks_sheet_flat_1797826189400_a7cafba9.png`（首次生成背景有竖直渐变，编辑压平背景后抠图） | 已确认并入库（v1，待人工验收） |
+| play_puzzle | `turtle_play_puzzle_v1_01.png` … `turtle_play_puzzle_v1_04.png` | `turtle_play_puzzle_01` … `turtle_play_puzzle_04` | `turtle_action_play_puzzle_sheet_flat_1797826202242_923db880.png`（首次生成背景有竖直渐变，编辑压平背景后抠图） | 已确认并入库（v1，待人工验收） |
+| play_rc_sailboat | `turtle_play_rc_sailboat_v1_01.png` … `turtle_play_rc_sailboat_v1_04.png` | `turtle_play_rc_sailboat_01` … `turtle_play_rc_sailboat_04` | `turtle_action_play_rc_sailboat_sheet_flat_1797826216365_06f0210c.png`（首次生成背景有竖直渐变，编辑压平背景后抠图；白帆亮边以容差 12 抠图避免残渣） | 已确认并入库（v1，待人工验收） |
+| play_rc_submarine | `turtle_play_rc_submarine_v1_01.png` … `turtle_play_rc_submarine_v1_04.png` | `turtle_play_rc_submarine_01` … `turtle_play_rc_submarine_04` | `turtle_action_play_rc_submarine_sheet_flat_1797826228457_6e4bf323.png`（首次生成背景有竖直渐变，编辑压平背景后抠图） | 已确认并入库（v1，待人工验收） |
 
 ## 家园场景图
 
