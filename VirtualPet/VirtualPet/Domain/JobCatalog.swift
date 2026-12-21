@@ -113,7 +113,7 @@ nonisolated enum JobCatalog {
         ),
         .init(
             id: "deep_sea_captain", name: "深海考察队长", category: .specialty,
-            requiredEducation: .graduate, requiredIntelligence: 56, requiredPhysique: 0, requiredCharm: 0,
+            requiredEducation: .graduate, requiredIntelligence: 84, requiredPhysique: 0, requiredCharm: 0,
             duration: 14400, costEnergy: 80, costSatiety: 35, costCleanliness: 20, costMood: 25,
             rewardShells: 1000, rewardGrowth: 90, symbolName: "sailboat.fill"
         )

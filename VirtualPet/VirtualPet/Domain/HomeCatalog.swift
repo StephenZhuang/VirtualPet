@@ -24,15 +24,15 @@ nonisolated enum HomeCatalog {
             effectText: "睡眠精力恢复 +10%（22 / 小时；生病 11 / 小时）", symbolName: "leaf.fill"
         ),
         .init(
-            level: 3, name: "贝壳小筑", upgradeCost: 800, imageName: "home_lv3_shells",
+            level: 3, name: "贝壳小筑", upgradeCost: 1000, imageName: "home_lv3_shells",
             effectText: "四维时间衰减 −10%（含睡眠衰减与心情附加衰减）", symbolName: "house.fill"
         ),
         .init(
-            level: 4, name: "珊瑚别墅", upgradeCost: 2000, imageName: "home_lv4_coral",
+            level: 4, name: "珊瑚别墅", upgradeCost: 3000, imageName: "home_lv4_coral",
             effectText: "打工、学习、冒险所得成长值 +20%（向下取整）", symbolName: "house.fill"
         ),
         .init(
-            level: 5, name: "海洋宫殿", upgradeCost: 5000, imageName: "home_lv5_palace",
+            level: 5, name: "海洋宫殿", upgradeCost: 15000, imageName: "home_lv5_palace",
             effectText: "打工与冒险贝壳收益 +15%（向下取整）", symbolName: "crown.fill"
         )
     ]

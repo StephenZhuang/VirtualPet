@@ -41,8 +41,10 @@ final class GameRulesActivitiesTests: XCTestCase {
         XCTAssertTrue(GameRules.canStartJob(state, id: "diving_coach"))
         XCTAssertTrue(GameRules.canStartJob(state, id: "aquarium_star"))
         XCTAssertFalse(GameRules.canStartJob(state, id: "deep_sea_captain"))
-        state.attributes.intelligence = 56
         state.education = .graduate
+        state.attributes.intelligence = 83
+        XCTAssertFalse(GameRules.canStartJob(state, id: "deep_sea_captain"))
+        state.attributes.intelligence = 84
         XCTAssertTrue(GameRules.canStartJob(state, id: "deep_sea_captain"))
     }
 
@@ -58,13 +60,13 @@ final class GameRulesActivitiesTests: XCTestCase {
         state.stats.health = 100
         XCTAssertEqual(GameRules.startCourse(&state, id: "nope", at: start), .unknownItem)
         XCTAssertEqual(GameRules.startCourse(&state, id: "middle_school", at: start), .requirementNotMet)
-        state.currency = 29
+        state.currency = 99
         XCTAssertFalse(GameRules.canStartCourse(state, id: "primary_school"))
         XCTAssertEqual(GameRules.startCourse(&state, id: "primary_school", at: start), .insufficientShells)
         state.currency = 100
         XCTAssertTrue(GameRules.canStartCourse(state, id: "primary_school"))
         XCTAssertNil(GameRules.startCourse(&state, id: "primary_school", at: start))
-        XCTAssertEqual(state.currency, 70)
+        XCTAssertEqual(state.currency, 0)
         XCTAssertEqual(state.activity, .studying)
         XCTAssertEqual(state.activityID, "primary_school")
         XCTAssertEqual(state.activityEndAt, start.addingTimeInterval(1800))
@@ -117,20 +119,20 @@ final class GameRulesActivitiesTests: XCTestCase {
 
     func testAdvancedCourseGatingAndGraduateAward() {
         var adv = makeState()
-        adv.currency = 1000
+        adv.currency = 2400
         adv.education = .university
-        adv.attributes.intelligence = 36
+        adv.attributes.intelligence = 56
         XCTAssertTrue(GameRules.canStartCourse(adv, id: "marine_studies"))
-        adv.attributes.intelligence = 35
+        adv.attributes.intelligence = 55
         XCTAssertFalse(GameRules.canStartCourse(adv, id: "marine_studies"))
-        adv.attributes.intelligence = 36
+        adv.attributes.intelligence = 56
         XCTAssertFalse(GameRules.canStartCourse(adv, id: "art_cultivation"))
         XCTAssertNil(GameRules.startCourse(&adv, id: "marine_studies", at: start))
-        XCTAssertEqual(adv.currency, 500)
+        XCTAssertEqual(adv.currency, 0)
         XCTAssertEqual(adv.activityEndAt, start.addingTimeInterval(14400))
         GameRules.advance(&adv, by: 14400, floor: 0, startingAt: start)
         XCTAssertEqual(adv.education, .graduate)
-        XCTAssertEqual(adv.attributes.intelligence, 56)
+        XCTAssertEqual(adv.attributes.intelligence, 76)
         XCTAssertEqual(adv.growthXp, 80)
         XCTAssertTrue(adv.achievements.contains("graduate_grad"))
         XCTAssertTrue(adv.unlockedTitles.contains("path_of_learning"))
@@ -301,7 +303,7 @@ final class GameRulesActivitiesTests: XCTestCase {
         XCTAssertTrue(state.memoir.contains { $0.id == "home_lv2" })
         XCTAssertTrue(state.achievements.contains("housewarming"))
 
-        state.currency = 800 + 2000 + 5000
+        state.currency = 1000 + 3000 + 15000
         XCTAssertNil(GameRules.upgradeHome(&state, at: start))
         XCTAssertNil(GameRules.upgradeHome(&state, at: start))
         XCTAssertNil(GameRules.upgradeHome(&state, at: start))

@@ -15,6 +15,7 @@ final class ActivityCatalogTests: XCTestCase {
         XCTAssertEqual(JobCatalog.jobs.map(\.costEnergy), [25, 40, 30, 60, 60, 70, 70, 80])
         XCTAssertEqual(JobCatalog.basicJobs.count, 5)
         XCTAssertEqual(JobCatalog.specialtyJobs.map(\.id), ["diving_coach", "aquarium_star", "deep_sea_captain"])
+        XCTAssertEqual(JobCatalog.job(id: "deep_sea_captain")?.requiredIntelligence, 84)
         XCTAssertNil(JobCatalog.job(id: "nope"))
         XCTAssertEqual(CatalogFormat.duration(1800), "30 分钟")
         XCTAssertEqual(CatalogFormat.duration(3600), "1 小时")
@@ -26,7 +27,7 @@ final class ActivityCatalogTests: XCTestCase {
             "primary_school", "middle_school", "university", "reading", "swimming", "music",
             "marine_studies", "art_cultivation", "sports_science"
         ])
-        XCTAssertEqual(CourseCatalog.courses.map(\.tuition), [30, 100, 300, 20, 20, 25, 500, 500, 500])
+        XCTAssertEqual(CourseCatalog.courses.map(\.tuition), [100, 280, 1200, 20, 20, 25, 2400, 800, 800])
         XCTAssertEqual(CourseCatalog.courses.map(\.duration), [
             1800, 3600, 7200, 1800, 1800, 1800, 14400, 14400, 14400
         ])
@@ -39,6 +40,11 @@ final class ActivityCatalogTests: XCTestCase {
         XCTAssertEqual(CourseCatalog.course(id: "reading")?.capAttribute, .intelligence)
         XCTAssertEqual(CourseCatalog.course(id: "swimming")?.capAttribute, .physique)
         XCTAssertEqual(CourseCatalog.course(id: "music")?.capAttribute, .charm)
+        XCTAssertEqual(CourseCatalog.course(id: "middle_school")?.requiredIntelligence, 16)
+        XCTAssertEqual(CourseCatalog.course(id: "university")?.requiredIntelligence, 32)
+        XCTAssertEqual(CourseCatalog.course(id: "university")?.requiredPhysique, 12)
+        XCTAssertEqual(CourseCatalog.course(id: "university")?.requiredCharm, 12)
+        XCTAssertEqual(CourseCatalog.course(id: "marine_studies")?.requiredIntelligence, 56)
         XCTAssertNil(CourseCatalog.course(id: "primary_school")?.capAttribute)
         XCTAssertEqual(CourseCatalog.course(id: "marine_studies")?.educationAward, .graduate)
         XCTAssertNil(CourseCatalog.course(id: "art_cultivation")?.educationAward)
@@ -105,7 +111,7 @@ final class ActivityCatalogTests: XCTestCase {
         XCTAssertEqual(HomeCatalog.homes.map(\.name), [
             "纸箱小窝", "落叶小屋", "贝壳小筑", "珊瑚别墅", "海洋宫殿"
         ])
-        XCTAssertEqual(HomeCatalog.homes.map(\.upgradeCost), [0, 300, 800, 2000, 5000])
+        XCTAssertEqual(HomeCatalog.homes.map(\.upgradeCost), [0, 300, 1000, 3000, 15000])
         XCTAssertEqual(HomeCatalog.homes.map(\.imageName), [
             "home_lv1_cardboard", "home_lv2_leaves", "home_lv3_shells",
             "home_lv4_coral", "home_lv5_palace"

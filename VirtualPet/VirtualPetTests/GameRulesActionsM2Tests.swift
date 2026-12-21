@@ -85,14 +85,14 @@ final class GameRulesActionsM2Tests: XCTestCase {
         XCTAssertNil(GameRules.startCourse(&state, id: "primary_school", at: courseStart))
         GameRules.advance(&state, by: 1800, floor: 0, startingAt: courseStart)
         XCTAssertEqual(state.onboarding.step, 5)
-        XCTAssertEqual(state.currency, 1091)
+        XCTAssertEqual(state.currency, 1021)
 
         let jobStart = courseStart.addingTimeInterval(1800)
         state.stats.energy = 80
         XCTAssertNil(GameRules.startJob(&state, id: "waiter", at: jobStart))
         GameRules.advance(&state, by: 3600, floor: 0, startingAt: jobStart)
         XCTAssertEqual(state.onboarding.step, 6)
-        XCTAssertEqual(state.currency, 1211)
+        XCTAssertEqual(state.currency, 1141)
         XCTAssertTrue(state.achievements.contains("first_meet"))
         XCTAssertFalse(state.memoir.contains { $0.id.hasPrefix("stage_") && $0.id != "stage_juvenile" })
     }
