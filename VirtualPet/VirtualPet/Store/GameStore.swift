@@ -52,6 +52,9 @@ final class GameStore {
     var canRequestAid: Bool { state.map { GameRules.canRequestAid($0) } ?? false }
     var canUpgradeHome: Bool { state.map { GameRules.canUpgradeHome($0) } ?? false }
     var canBreed: Bool { state.map { GameRules.canBreed($0) } ?? false }
+    var hasClaimableTaskReward: Bool {
+        state.map { GameRules.hasClaimableDailyTask($0) } ?? false
+    }
 
     func canStartJob(_ id: String) -> Bool {
         state.map { GameRules.canStartJob($0, id: id) } ?? false

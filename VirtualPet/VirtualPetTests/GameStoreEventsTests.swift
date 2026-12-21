@@ -178,4 +178,25 @@ final class GameStoreEventsTests: XCTestCase {
         XCTAssertFalse(store.completeOnboarding(name: "小龟"))
         XCTAssertNil(store.state)
     }
+
+    func testHasClaimableTaskRewardTracksCompletionClaimAndReset() {
+        let clock = TestClock(base)
+        let store = GameStore(
+            clock: clock, repository: InMemorySaveRepository(.empty), random: StubRandomSource([20, 0])
+        )
+        XCTAssertFalse(store.hasClaimableTaskReward)
+        XCTAssertTrue(store.completeOnboarding(name: "小龟"))
+        XCTAssertFalse(store.hasClaimableTaskReward)
+
+        XCTAssertTrue(store.startJob(id: "flyer"))
+        clock.now = base.addingTimeInterval(1800)
+        store.tick()
+        XCTAssertTrue(store.hasClaimableTaskReward)
+
+        XCTAssertTrue(store.claimDailyTask(id: "work_once"))
+        XCTAssertFalse(store.hasClaimableTaskReward)
+
+        XCTAssertTrue(store.resetSave())
+        XCTAssertFalse(store.hasClaimableTaskReward)
+    }
 }

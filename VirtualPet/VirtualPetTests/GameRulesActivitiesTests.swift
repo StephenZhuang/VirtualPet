@@ -323,4 +323,38 @@ final class GameRulesActivitiesTests: XCTestCase {
         XCTAssertNil(GameRules.upgradeHome(&busy, at: start))
         XCTAssertEqual(busy.homeLevel, 2)
     }
+
+    // MARK: - 日常任务
+
+    func testHasClaimableDailyTaskReflectsCompletionClaimsAndDailyRefresh() {
+        var state = GameState(createdAt: start, petName: "小龟", calendar: TestCalendar.utc)
+        XCTAssertFalse(GameRules.hasClaimableDailyTask(state))
+
+        state.daily.taskProgress["feed_twice"] = 1
+        XCTAssertFalse(GameRules.hasClaimableDailyTask(state))
+
+        state.daily.taskProgress["feed_twice"] = 2
+        XCTAssertTrue(GameRules.hasClaimableDailyTask(state))
+
+        state.daily.taskClaimed = ["feed_twice"]
+        XCTAssertFalse(GameRules.hasClaimableDailyTask(state))
+
+        state.daily.taskProgress["work_once"] = 1
+        state.daily.taskProgress["study_once"] = 1
+        XCTAssertTrue(GameRules.hasClaimableDailyTask(state))
+
+        state.daily.taskClaimed.append("study_once")
+        XCTAssertTrue(GameRules.hasClaimableDailyTask(state))
+
+        state.daily.taskClaimed.append("work_once")
+        XCTAssertFalse(GameRules.hasClaimableDailyTask(state))
+
+        state.daily.taskProgress["feed_twice"] = 2
+        state.daily.taskClaimed = []
+        XCTAssertTrue(GameRules.hasClaimableDailyTask(state))
+        GameRules.refreshDailyIfNeeded(
+            &state, at: start.addingTimeInterval(24 * 3600), calendar: TestCalendar.utc
+        )
+        XCTAssertFalse(GameRules.hasClaimableDailyTask(state))
+    }
 }

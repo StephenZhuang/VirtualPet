@@ -25,7 +25,7 @@ UI 测试默认不运行，仅在明确要求时编写与运行（见 `.qoder/ru
 | 路径 | 内容 |
 |------|------|
 | `VirtualPet/VirtualPet/` | App 源码（`App/`、`Domain/`、`Services/`、`Store/`、`Features/`、`Support/`、`Audio/`、`Fonts/`、`Assets.xcassets/`） |
-| `VirtualPet/VirtualPetTests/` | 单元测试（142 项） |
+| `VirtualPet/VirtualPetTests/` | 单元测试（144 项） |
 | `VirtualPet/VirtualPetUITests/` | UI 测试占位（按约定不运行） |
 | `art/` | 正式美术素材（角色形象 / 动作序列帧 / 场景 / 商品）；`vibe_images/` 为 AI 源图存档（不直接进 App） |
 | `tools/` | 素材处理脚本（音频合成、抠图、套图切片） |

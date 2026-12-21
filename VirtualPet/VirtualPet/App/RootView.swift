@@ -114,7 +114,7 @@ struct RootView: View {
             .toolbar(.hidden, for: .tabBar)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            GameTabBar(selection: $selectedTab)
+            GameTabBar(selection: $selectedTab, badgeTabs: tabBadgeTabs)
                 .padding(.horizontal, 20)
                 .padding(.top, 6)
                 .padding(.bottom, 2)
@@ -127,6 +127,10 @@ struct RootView: View {
         .overlay(alignment: .top) {
             ToastOverlay(store: store)
         }
+    }
+
+    private var tabBadgeTabs: Set<AppTab> {
+        store.hasClaimableTaskReward ? [.tasks] : []
     }
 }
 

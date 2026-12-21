@@ -157,6 +157,10 @@ nonisolated extension GameRules {
         return progress >= task.target && !state.daily.taskClaimed.contains(id)
     }
 
+    static func hasClaimableDailyTask(_ state: GameState) -> Bool {
+        TaskCatalog.dailyTasks.contains { canClaimDailyTask(state, id: $0.id) }
+    }
+
     static func claimDailyTask(
         _ state: inout GameState,
         id: String,

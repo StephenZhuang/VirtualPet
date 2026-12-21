@@ -1,8 +1,8 @@
-# 丸子龟（VirtualPet）架构（M1–M4 + 开局领养分幕式开场 + 游戏化视觉改版）
+# 丸子龟（VirtualPet）架构（M1–M4 + 开局领养分幕式开场 + 游戏化视觉改版 + 任务可领取红点）
 
-- 状态：M1–M4 + 开局领养分幕式开场 + 游戏化视觉改版实现事实源（以实际代码为准，2026-12-17 回写）
+- 状态：M1–M4 + 开局领养分幕式开场 + 游戏化视觉改版 + 任务可领取红点实现事实源（以实际代码为准，2026-12-21 回写）
 - 关系：需求见 `docs/superpowers/specs/2026-12-16-virtualpet-game-design.md`（唯一需求事实源）；字段、数值与存档细节见 `docs/data-model.md`；架构基线与边界原则见 `.qoder/rules/20-architecture.md`；素材与音频清单见 `docs/art-assets.md`
-- 范围：记录已实现的 M1（照料经济）、M2（成长经营）、M3（长线系统与家园）、M4（设置 / 音频 / 打磨）、开局领养分幕式开场（四幕 + 破壳演出）与游戏化视觉改版（暖色浅色主题、内置中文圆体、场景即主界面、卡片化二级页、自绘 Tab 栏、游戏风弹窗）的模块、数据流、文件职责、渲染与已知偏差
+- 范围：记录已实现的 M1（照料经济）、M2（成长经营）、M3（长线系统与家园）、M4（设置 / 音频 / 打磨）、开局领养分幕式开场（四幕 + 破壳演出）、游戏化视觉改版（暖色浅色主题、内置中文圆体、场景即主界面、卡片化二级页、自绘 Tab 栏、游戏风弹窗）与日常任务可领取红点提醒的模块、数据流、文件职责、渲染与已知偏差
 
 ---
 
@@ -22,7 +22,7 @@
 `GameStore` 关键接口：
 
 - 状态：`state: GameState?`（`private(set)`）、`isBlocked: Bool`（`private(set)`）、`notice: String?`（可写，`clearNotice()` 清除）、`toasts: [GameToast]`（`private(set)`，`dismissToast(_:)` 移除）、`onSound: ((SoundEffect) -> Void)?`。
-- 可用性计算属性（委托 `GameRules`，`state == nil` 时为 `false`）：`canGreet` / `canFeed` / `canBath` / `canPlay` / `canSleep` / `canWake` / `isSick` / `canTakeMedicine` / `canHospital` / `canRequestAid` / `canUpgradeHome` / `canBreed`；方法 `canStartJob(_:)`、`canStartCourse(_:)`、`canStartAdventure(_:)`、`canChallengeLeague(_:)`、`canClaimDailyTask(_:)`。
+- 可用性计算属性（委托 `GameRules`，`state == nil` 时为 `false`）：`canGreet` / `canFeed` / `canBath` / `canPlay` / `canSleep` / `canWake` / `isSick` / `canTakeMedicine` / `canHospital` / `canRequestAid` / `canUpgradeHome` / `canBreed` / `hasClaimableTaskReward`；方法 `canStartJob(_:)`、`canStartCourse(_:)`、`canStartAdventure(_:)`、`canChallengeLeague(_:)`、`canClaimDailyTask(_:)`。
 - 意图入口（返回 `Bool`，表示规则错误是否为空；内部统一走 `mutate`）：`greet()`、`feed(itemID:)`、`bath(itemID:)`、`play(itemID:)`、`sleep()`、`wake()`、`buyConsumable(itemID:)`、`buyDecoration(itemID:)`、`takeMedicine()`、`goHospital()`、`requestAid()`、`startJob(id:)`、`startCourse(id:)`、`startAdventure(id:)`、`challengeLeague(event:)`、`upgradeHome()`、`claimDailyTask(id:)`、`equipTitle(id:)`、`breedNextGeneration(name:)`；另有 `completeOnboarding(name:)`（建档并落盘）与 `resetSave()`（清档，不动设置）。
 - 时间与生命周期：`tick()`、`handleForeground()`、`handleBackground()`。
 - 界面反馈：`playUISound(_:)`（转发到 `onSound`，用于 Tab 切换、设置入口、设置开关预览等）。
@@ -116,6 +116,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 - 游戏风弹窗（`.gameDialog`，替代系统 alert，状态 Bool + 计算属性 `Binding<GameDialogConfig?>`）：`RootView.noticeDialog`（`store.notice`）、`ArchiveView.breedDialog`（`showBreedConfirm`，确认后捕获 `breedPreviousName` 并打开 `showBreedNaming`）、`HomeUpgradeSheet.confirmDialog`（`showConfirm`）、`SettingsView.resetDialog`（`showResetConfirm`）、`OnboardingView.failureDialog`（`createFailed`）、`ShopView.purchaseDialog`（`pendingPurchase`，卡片价格按钮二次确认）、`ShopDetailSheet.confirmDialog`（`showConfirm`，详情购买 / 就医二次确认）。
 - `GrowthView` / `ShopView` / `ArchiveView` 的 `segment`、`TasksView` 无分段；`ShopView` 另有 `detailSelection: ShopDetailSelection?`（详情弹层 `.sheet`）、`pendingPurchase: ShopDetailTarget?`；`ShopDetailSheet` 另有 `showConfirm`；`ArchiveView` 的 `showBreedConfirm` / `showBreedNaming` / `breedPreviousName`（在生蛋前捕获上一代名字，避免传承后取到新名字）；`GenerationNamingView` 的 `name` / `errorText` / `pendingName`；`SettingsView` 的 `showResetConfirm`；`OnboardingView` 的 `act` / `name` / `createFailed` / `isNameFocused`（另含子视图 `OnboardingStepDots`）。
 - `RootView.selectedTab: AppTab`（`.pet` / `.growth` / `.shop` / `.tasks` / `.archive`）仅用于 UI 展示、动画与防连点锁定（`isLocked = isBusy || interaction != nil`），**不是游戏状态**，不进入 `GameState`、不落盘。
+- 底部 Tab 红点：`RootView` 由 `store.hasClaimableTaskReward` 生成 `badgeTabs`（仅 `.tasks`）传给 `GameTabBar`；任一日常任务达成且未领取时显示红点，全部领取或跨天刷新后消失；红点由状态实时推导，不进入 `GameState`、不落盘。
 - `CareInteractionOverlay`（喂食上拖 / 洗澡滑动擦泡泡 / 玩耍上滑）仅在手势成功（`onSuccess`）时由 `PetHomeView.complete(_:)` 调用 `store.feed/bath/play`；取消（`onCancel`）只关闭覆盖层，不调用 store、不消耗道具、不加数值。
 - 道具面板 `ItemPickerSheet` 选择道具后写入 `pendingSelection`，在 sheet `onDismiss` 时打开对应轻交互；库存为空时只显示「去商店」（切到商店 Tab，不消耗任何状态）。
 - 演出时长（打招呼 1.5 秒；喂食 / 洗澡 / 玩耍 1.2 秒）只控制 `stageAction` 重置与 `isBusy` 解锁时机，不影响规则计算与落盘时机（成功即落盘）。
@@ -131,7 +132,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 |------|----|------|
 | `VirtualPet/VirtualPet/VirtualPetApp.swift` | App 入口 | `@main` App；创建 `store`、`settingsStore`、`audio` 三个 `@State` 实例；`WindowGroup` 注入 `RootView(store:settingsStore:audio:)` |
 | `VirtualPet/VirtualPet/App/AppTab.swift` | UI | 底部 5 Tab 枚举：`pet` / `growth` / `shop` / `tasks` / `archive`，含 `title` 与 `symbolName`（`GameTabBar` 展示用） |
-| `VirtualPet/VirtualPet/App/RootView.swift` | UI | 根视图：阻塞文案 / `OnboardingView` / `TabView` 隐藏系统 tab bar + 外层 `safeAreaInset` 自绘 `GameTabBar` 胶囊导航（导航栏无底色带，页面渐变延伸到底部）；`TabPage` 给每个 Tab 页内容补一块与导航栏等高的透明底部 `safeAreaInset`（高度由 `onGeometryChange` 实测，首帧默认 66），避免动作栏 / 滚动内容被悬浮导航遮挡；1 秒 `.task` 调 `store.tick()` 并连接 `onSound`、应用初始设置；`onChange` 监听设置变化（应用音频）、Tab 切换（tap 音效）、`scenePhase` 生命周期（store + audio）；`store.notice` 经 `.gameDialog(noticeDialog)` 弹出；顶部 `ToastOverlay`（`store.toasts` 卡片式浮层，点击关闭，最多保留 6 条） |
+| `VirtualPet/VirtualPet/App/RootView.swift` | UI | 根视图：阻塞文案 / `OnboardingView` / `TabView` 隐藏系统 tab bar + 外层 `safeAreaInset` 自绘 `GameTabBar` 胶囊导航（导航栏无底色带，页面渐变延伸到底部）；`GameTabBar` 传入由 `store.hasClaimableTaskReward` 推导的 `badgeTabs`（日常任务可领取时 `.tasks` 显示红点）；`TabPage` 给每个 Tab 页内容补一块与导航栏等高的透明底部 `safeAreaInset`（高度由 `onGeometryChange` 实测，首帧默认 66），避免动作栏 / 滚动内容被悬浮导航遮挡；1 秒 `.task` 调 `store.tick()` 并连接 `onSound`、应用初始设置；`onChange` 监听设置变化（应用音频）、Tab 切换（tap 音效）、`scenePhase` 生命周期（store + audio）；`store.notice` 经 `.gameDialog(noticeDialog)` 弹出；顶部 `ToastOverlay`（`store.toasts` 卡片式浮层，点击关闭，最多保留 6 条） |
 
 ### Domain
 
@@ -152,7 +153,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 | `Domain/RandomSource.swift` | `RandomSource` 协议、`SystemRandomSource`、`SeededRandomSource`（冒险掉落可复现） |
 | `Domain/GameRules+Time.swift` | `advance` / `settleOffline` / `offlineInterval`：事件驱动分段（活动结束点、睡眠回满点、健康阈值、离线空闲满 1 小时自动入睡）、离线自动入睡期间睡满不醒与回前台满精力自动醒、健康生病与自然恢复、家园加成、7 天上限、时钟回退、活动完成结算入口 |
 | `Domain/GameRules+Actions.swift` | `GameRuleError`、`validateName`、`makeInitialState`、照料动作 `canX` / 执行、`purchaseConsumable` / `purchaseDecoration`、`takeMedicine` / `goHospital` / `requestAid`（含求助兜底） |
-| `Domain/GameRules+Activities.swift` | `startJob` / `startCourse` / `startAdventure` / `challengeLeague` / `upgradeHome` / `claimDailyTask` / 各 `canX`、活动完成结算（打工 / 学习 / 冒险） |
+| `Domain/GameRules+Activities.swift` | `startJob` / `startCourse` / `startAdventure` / `challengeLeague` / `upgradeHome` / `claimDailyTask` / `hasClaimableDailyTask` / 各 `canX`、活动完成结算（打工 / 学习 / 冒险） |
 | `Domain/GameRules+Progress.swift` | `evaluateProgress`（进度归一化 / 阶段 / 称号 / 记忆录 / 成就 / 图鉴完成奖励）、`refreshDailyIfNeeded`、`recordProgressEvents`、图鉴 / 成就 / 称号查询、回忆录文案、`validateGenerationName` / `canBreed` / `breedNextGeneration` |
 
 ### Services 与 Store
@@ -193,7 +194,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 | `Support/GameComponents.swift` | 共享组件：`GameCard`（立体阴影加在背景形状 `fill` 上）、`GamePageHeader`、`GameSectionTitle`、`GameProgressBar`、`GameSegment` / `GameSegmentedBar`、`GameIconBadge`、`GamePressStyle`、`GameItemArt`（商品美术缩略图：透明底 PNG + 浅色圆角底） |
 | `Support/GameButtonStyles.swift` | `GamePrimaryButtonStyle`、`GameSecondaryButtonStyle`（44pt 最小高度、禁用态、按压立体下沉；阴影加在背景胶囊 `fill` 上） |
 | `Support/GameDialog.swift` | 游戏风弹窗：`GameDialogConfig` 与 `.gameDialog(_:)` 视图修饰符（overlay 弹窗，替代系统 alert；卡片阴影加在背景形状 `fill` 上） |
-| `Support/GameTabBar.swift` | 自绘底部导航胶囊栏 `GameTabBar`（配合 `RootView` 隐藏系统 tab bar；胶囊阴影 / 描边加在背景形状上） |
+| `Support/GameTabBar.swift` | 自绘底部导航胶囊栏 `GameTabBar`（配合 `RootView` 隐藏系统 tab bar；胶囊阴影 / 描边加在背景形状上）；`badgeTabs: Set<AppTab>` 指定在对应 Tab 图标右上角叠加红点（`GameTheme.danger` + 卡片色描边）并补充无障碍标签「有可领取奖励」 |
 | `Support/ItemPresentation.swift` | `ConsumableItem` / `DecorationItem` 的配色映射（`tint`），商店卡片 / 商品详情 / 背包 / 道具选择面板共用 |
 | `Support/ActivityPresentation.swift` | `ActiveOccupation`（符号、名称、动画主题 = 活动 id、地点场景名、结束时刻、时长）与 `GameState.activeOccupation`：把 `working` / `studying` / `adventuring` 映射为展示信息；`ActivityStageScenes` 为 21 个活动主题 → 15 张地点场景 imageset 的纯函数映射表 |
 | `Support/CountdownViews.swift` | `CountdownFormat`（mm:ss / h:mm:ss）、`ActivityProgressView`（`TimelineView` 每秒刷新 + 游戏字体 + `GameProgressBar`） |
@@ -220,10 +221,10 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 | `VirtualPet/VirtualPetTests/GameRulesActionsTests.swift` | 取名校验与建档、打招呼、喂食、洗澡 / 玩耍、睡眠 / 唤醒、购买消耗品 / 装饰品 | 6 |
 | `VirtualPet/VirtualPetTests/GameRulesActionsM2Tests.swift` | 吃药 / 医院 / 求助兜底、生病自然恢复、动作追加计数 / 图鉴 / 新手链 / 回忆录、新手链提前完成级联补记 | 10 |
 | `VirtualPet/VirtualPetTests/GameRulesHealthTimeTests.swift` | 健康衰减 / 生病阈值、分段离线（活动结束点、睡眠回满点、健康跨阈值）、家园加成 | 14 |
-| `VirtualPet/VirtualPetTests/GameRulesActivitiesTests.swift` | 打工 / 学习门槛与完成结算、活动期间锁定、联赛晋级、冒险固定种子掉落、家园升级、日常任务与领取 | 14 |
+| `VirtualPet/VirtualPetTests/GameRulesActivitiesTests.swift` | 打工 / 学习门槛与完成结算、活动期间锁定、联赛晋级、冒险固定种子掉落、家园升级、日常任务与领取、可领取判定与跨天刷新 | 15 |
 | `VirtualPet/VirtualPetTests/GameRulesProgressTests.swift` | 阶段 / 等级推导、成就、称号、图鉴点亮与完成奖励、回忆录、生蛋传承（继承 / 保留 / 重置 / 校验 / 世代记录 / 需活动空闲）、新手链补记归一化与旧档修复 | 11 |
 | `VirtualPet/VirtualPetTests/ActivityCatalogTests.swift` | 岗位 / 课程 / 联赛 / 冒险 / 家园 / 任务 / 成就 / 称号目录与规格一致、查询 | 6 |
-| `VirtualPet/VirtualPetTests/GameStoreEventsTests.swift` | 事件 → toast / 音效映射、生病与治愈、日常领取、失败意图仍产生进度事件、清档失败保留状态并提示 | 8 |
+| `VirtualPet/VirtualPetTests/GameStoreEventsTests.swift` | 事件 → toast / 音效映射、生病与治愈、日常领取、失败意图仍产生进度事件、清档失败保留状态并提示、任务可领取状态推导（完成 / 领取 / 重置） | 9 |
 | `VirtualPet/VirtualPetTests/SaveRepositoryTests.swift` | 缺失文件、保存的 JSON 含 schemaVersion、目录创建与往返、损坏备份、非法 schemaVersion、高版本优先于非法正文、只读不覆盖、缺字段补默认、`clear()` | 8 |
 | `VirtualPet/VirtualPetTests/GameStoreTests.swift` | 空仓库与领养、读档离线结算并落盘、tick 在线推进与落盘、时钟回退、前后台规则差异、后台忽略 tick、意图流、损坏 / 高版本处理、失败意图补齐时间、领养后 tick、mutate 时钟回退、存档失败提示一次直到写入恢复、tick 无事件落盘节流、进度事件即时落盘 | 14 |
 | `VirtualPet/VirtualPetTests/CareInteractionRulesTests.swift` | 喂食上拖阈值与水平偏移、玩耍上滑阈值、洗澡累计距离与完成阈值 | 4 |
@@ -233,7 +234,7 @@ RootView.onChange(of: selectedTab) → store.playUISound(.tap)
 | `VirtualPet/VirtualPetTests/TestSupport.swift` | 测试替身：`TestClock`、`InMemorySaveRepository`（可设 `failsSave` / `failsClear` 模拟写入 / 清档失败）、`SaveStubError`、`TestCalendar`、`StubRandomSource` | — |
 | `VirtualPet/VirtualPetUITests/VirtualPetUITests.swift` | 空占位类（模板用例已移除）；不运行，仅在用户明确要求时补充 | — |
 
-单元测试合计 **142** 个（2026-12-21 实测：0 失败，0 跳过）。
+单元测试合计 **144** 个（2026-12-21 实测：0 失败，0 跳过）。
 
 验证命令（仓库根目录执行）：
 
@@ -242,7 +243,7 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test -only-testing:VirtualPetTests
 ```
 
-预期：`** BUILD SUCCEEDED **`（0 警告）且 `** TEST SUCCEEDED **`（142 个单元测试，0 失败）。UI 测试仅在用户明确要求时运行；模拟器人工验收由用户完成。
+预期：`** BUILD SUCCEEDED **`（0 警告）且 `** TEST SUCCEEDED **`（144 个单元测试，0 失败）。UI 测试仅在用户明确要求时运行；模拟器人工验收由用户完成。
 
 ---
 
@@ -300,7 +301,7 @@ xcodebuild -project VirtualPet/VirtualPet.xcodeproj -scheme VirtualPet -destinat
 | 验收 | 模拟器 / 真机人工验收 | 用户 2026-12-18 反馈验收基本完毕（AI 不宣称已验证；不得以编译 / 单测通过等同于 UI / 音频 / 真机验收）；遗留事项已逐项处理，详见 `docs/acceptance-checklist.md` I 节。TestFlight 本机发布配置已补齐（2026-12-17）：隐私清单 `PrivacyInfo.xcprivacy`（UserDefaults CA92.1，不追踪、不收集数据）、`ITSAppUsesNonExemptEncryption = NO`、最低版本 iOS 27.0；`PreviewSupport` 去 `#if DEBUG` 以通过 Release 编译；已实测 Release archive + `app-store-connect` 导出 IPA（Apple Distribution 签名 + Store 描述文件）通过；App Store Connect 记录已建（App ID 6848489327，2026-12-17）；构建 1.0 (1) 已上传并提交 TestFlight Beta 版审核（2026-12-17）；2026-12-18 验收后遗留事项修复并重建上传 1.0 (2)；TestFlight 测试信息已填（隐私政策 `docs/privacy-policy.md`、反馈邮箱 379128008@qq.com、联系人沿用账号信息）；已建内部群组 `开发自测`（已邀请 postmaster@onsoft.cn）与外部群组 `玩家测试`（公开链接 https://testflight.apple.com/join/tUMvXqAy，审核通过后可加入）；仅 TestFlight 分发、不上架 App Store（用户 2026-12-18 确认），App 隐私 / 类别 / 年龄分级不处理 |
 | 发布配置 | TestFlight / App Store 分发 | `TARGETED_DEVICE_FAMILY = 1,2`（iPhone + iPad，iPad 端要求 iPadOS 27.0+，共用同一部署目标）；`CFBundleShortVersionString = 1.0` / `CFBundleVersion = 2`；`ITSAppUsesNonExemptEncryption = NO`；隐私清单声明仅使用 `UserDefaults`（CA92.1）；上传用 `xcodebuild -exportArchive`（`destination = upload`，Xcode 账号 `postmaster@onsoft.cn` 会话）；1.0 (1) 已于 2026-12-17 上传成功并提交 TestFlight Beta 版审核；1.0 (2) 已于 2026-12-18 上传成功（仅 TestFlight 分发，不上架 App Store） |
 | 落盘 | 每次状态变更与结算后持久化 | 2026-12-18 评审修复后：`tick()` 无进度事件时最多每 10 秒落盘一次（事件 / 意图 / 前后台切换 / 时钟回退仍立即落盘，写入失败下个 tick 重试）；写入失败时 toast「存档保存失败」提示一次，写入成功后恢复可再次提示（`GameStoreTests.testSaveFailureShowsToastOnceUntilSaveSucceedsAgain`、`testTickThrottlesPersistWithoutEvents`、`testTickPersistsImmediatelyWhenProgressEventsOccur`） |
-| 测试数量 | M1 预估 34 个 | 现共 142 个单元测试（M1 49 个 + M2 / M3 / M4 新增 63 个 + 忙碌动画映射 7 个 + 商店详情与二次确认 5 个 + 离线自动入睡 6 个 + 轻交互阈值 4 个 + 存档失败提示 1 个 + 评审修复 6 个 + 新手链提前完成补记 3 个 − 已删除模板占位 2 个），全部通过 |
+| 测试数量 | M1 预估 34 个 | 现共 144 个单元测试（M1 49 个 + M2 / M3 / M4 新增 63 个 + 忙碌动画映射 7 个 + 商店详情与二次确认 5 个 + 离线自动入睡 6 个 + 轻交互阈值 4 个 + 存档失败提示 1 个 + 评审修复 6 个 + 新手链提前完成补记 3 个 + 任务可领取红点 2 个 − 已删除模板占位 2 个），全部通过 |
 | 健康恢复阈值边界 | 规格 4.3 原写「饱食 ≥ 20 且 清洁 ≥ 20」 | 2026-12-18 规格措辞校准为严格大于 20（4.3 / 4.7 / 8.3 / 13 节），与实现（`> 20 + eps`）及 `docs/data-model.md` 3.2 一致：数值连续衰减，恰好等于 20 的瞬间之后即低于阈值，边界按不恢复（衰减侧）处理 |
 | 商店分区顺序 | 规格 8.2 列序：食品 → 清洁 → 玩具 → 装饰 → 药品 → 医院服务 | 2026-12-18 已按规格列序调整 `ShopView.shopCards`（零食 / 食物 / 大餐 → 清洁用品 → 玩具三类 → 装饰品三类 → 药品 → 医院服务） |
 | 低值气泡与生病 | 规格 4.9 任一数值 < 50 弹气泡 | 生病时顶栏生病横幅优先，低值气泡仅在未生病时显示（`PetHomeView.lowStatBubble` 条件含 `!state.isSick`）；2026-12-18 已回写规格 4.9 |
