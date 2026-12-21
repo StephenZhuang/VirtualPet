@@ -53,7 +53,7 @@ final class GameStore {
     var canUpgradeHome: Bool { state.map { GameRules.canUpgradeHome($0) } ?? false }
     var canBreed: Bool { state.map { GameRules.canBreed($0) } ?? false }
     var hasClaimableTaskReward: Bool {
-        state.map { GameRules.hasClaimableDailyTask($0) } ?? false
+        state.map { GameRules.hasClaimableTask($0) } ?? false
     }
 
     var todayTide: TodayTide {
@@ -87,6 +87,14 @@ final class GameStore {
 
     func canClaimDailyTask(_ id: String) -> Bool {
         state.map { GameRules.canClaimDailyTask($0, id: id) } ?? false
+    }
+
+    func canClaimCommission(_ id: String) -> Bool {
+        state.map { GameRules.canClaimCommission($0, id: id) } ?? false
+    }
+
+    func canClaimWeeklyGoal(_ id: String) -> Bool {
+        state.map { GameRules.canClaimWeeklyGoal($0, id: id) } ?? false
     }
 
     // MARK: - Onboarding
@@ -269,6 +277,16 @@ final class GameStore {
     @discardableResult
     func claimDailyTask(id: String) -> Bool {
         mutate { state, now, log in GameRules.claimDailyTask(&state, id: id, at: now, log: log) }
+    }
+
+    @discardableResult
+    func claimCommission(id: String) -> Bool {
+        mutate { state, now, log in GameRules.claimCommission(&state, id: id, at: now, log: log) }
+    }
+
+    @discardableResult
+    func claimWeeklyGoal(id: String) -> Bool {
+        mutate { state, now, log in GameRules.claimWeeklyGoal(&state, id: id, at: now, log: log) }
     }
 
     @discardableResult

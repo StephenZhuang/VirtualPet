@@ -199,4 +199,41 @@ final class GameStoreEventsTests: XCTestCase {
         XCTAssertTrue(store.resetSave())
         XCTAssertFalse(store.hasClaimableTaskReward)
     }
+
+    func testClaimCommissionAndWeeklyGoalEmitToastAndSound() {
+        var saved = GameState(createdAt: base, petName: "小龟")
+        saved.lastUpdatedAt = base
+        saved.daily = DailyState(
+            date: GameRules.dayKey(for: base),
+            commissionIDs: ["part_time"],
+            commissionProgress: ["part_time": 2]
+        )
+        saved.weekly = WeeklyState(
+            weekKey: GameRules.weekKey(for: base),
+            progress: ["weekly_work": 5]
+        )
+        let store = GameStore(clock: TestClock(base), repository: InMemorySaveRepository(.loaded(saved)))
+        store.toasts.forEach { store.dismissToast($0.id) }
+        var sounds: [SoundEffect] = []
+        store.onSound = { sounds.append($0) }
+
+        XCTAssertTrue(store.hasClaimableTaskReward)
+        XCTAssertTrue(store.canClaimCommission("part_time"))
+        XCTAssertTrue(store.claimCommission(id: "part_time"))
+        XCTAssertEqual(store.state?.currency, 130)
+        XCTAssertEqual(store.state?.growthXp, 8)
+        XCTAssertEqual(store.toasts.map(\.text), ["领取「兼职日」奖励"])
+        XCTAssertEqual(sounds, [.claim])
+        XCTAssertFalse(store.canClaimCommission("part_time"))
+        XCTAssertTrue(store.hasClaimableTaskReward)
+
+        store.toasts.forEach { store.dismissToast($0.id) }
+        XCTAssertTrue(store.canClaimWeeklyGoal("weekly_work"))
+        XCTAssertTrue(store.claimWeeklyGoal(id: "weekly_work"))
+        XCTAssertEqual(store.state?.currency, 190)
+        XCTAssertEqual(store.state?.growthXp, 23)
+        XCTAssertEqual(store.toasts.map(\.text), ["领取「完成 5 次打工」奖励"])
+        XCTAssertEqual(sounds, [.claim, .claim])
+        XCTAssertFalse(store.hasClaimableTaskReward)
+    }
 }

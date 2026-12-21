@@ -21,6 +21,16 @@ struct TasksView: View {
                     ForEach(TaskCatalog.dailyTasks) { task in
                         dailyCard(task, state: state)
                     }
+                    GameSectionTitle(title: "今日委托")
+                        .padding(.top, 6)
+                    ForEach(state.daily.commissionIDs.compactMap { DailyCommissionCatalog.commission(id: $0) }) { commission in
+                        commissionCard(commission, state: state)
+                    }
+                    GameSectionTitle(title: "本周目标")
+                        .padding(.top, 6)
+                    ForEach(WeeklyGoalCatalog.goals) { goal in
+                        weeklyGoalCard(goal, state: state)
+                    }
                     GameSectionTitle(
                         title: "新手任务链",
                         trailing: "\(state.onboarding.step)/\(TaskCatalog.onboardingStepCount)"
@@ -40,35 +50,96 @@ struct TasksView: View {
         }
     }
 
-    // MARK: - 日常任务
+    // MARK: - 日常任务 / 每日委托 / 周常目标
 
     private func dailyCard(_ task: DailyTaskDefinition, state: GameState) -> some View {
         let progress = min(task.target, state.daily.taskProgress[task.id] ?? 0)
         let claimed = state.daily.taskClaimed.contains(task.id)
         let claimable = store.canClaimDailyTask(task.id)
-        return GameCard(padding: 12) {
+        return questCard(
+            symbol: task.symbolName,
+            tint: claimed ? GameTheme.leaf : GameTheme.goldDeep,
+            title: task.name,
+            subtitle: "\(task.detail) · \(task.rewardText)",
+            progress: progress,
+            target: task.target,
+            claimed: claimed,
+            claimable: claimable
+        ) {
+            _ = store.claimDailyTask(id: task.id)
+        }
+    }
+
+    private func commissionCard(_ commission: DailyCommissionDefinition, state: GameState) -> some View {
+        let progress = min(commission.target, state.daily.commissionProgress[commission.id] ?? 0)
+        let claimed = state.daily.commissionClaimed.contains(commission.id)
+        let claimable = store.canClaimCommission(commission.id)
+        return questCard(
+            symbol: commission.symbolName,
+            tint: claimed ? GameTheme.leaf : GameTheme.primary,
+            title: commission.name,
+            subtitle: "\(commission.detail) · \(commission.rewardText)",
+            progress: progress,
+            target: commission.target,
+            claimed: claimed,
+            claimable: claimable
+        ) {
+            _ = store.claimCommission(id: commission.id)
+        }
+    }
+
+    private func weeklyGoalCard(_ goal: WeeklyGoalDefinition, state: GameState) -> some View {
+        let progress = min(goal.target, state.weekly.progress[goal.id] ?? 0)
+        let claimed = state.weekly.claimed.contains(goal.id)
+        let claimable = store.canClaimWeeklyGoal(goal.id)
+        return questCard(
+            symbol: goal.symbolName,
+            tint: claimed ? GameTheme.leaf : GameTheme.lilac,
+            title: goal.name,
+            subtitle: goal.rewardText,
+            progress: progress,
+            target: goal.target,
+            claimed: claimed,
+            claimable: claimable
+        ) {
+            _ = store.claimWeeklyGoal(id: goal.id)
+        }
+    }
+
+    private func questCard(
+        symbol: String,
+        tint: Color,
+        title: String,
+        subtitle: String,
+        progress: Int,
+        target: Int,
+        claimed: Bool,
+        claimable: Bool,
+        onClaim: @escaping () -> Void
+    ) -> some View {
+        GameCard(padding: 12) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
-                    GameIconBadge(symbol: task.symbolName, tint: claimed ? GameTheme.leaf : GameTheme.goldDeep)
+                    GameIconBadge(symbol: symbol, tint: tint)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(task.name)
+                        Text(title)
                             .font(.game(15, weight: .bold))
                             .foregroundStyle(GameTheme.textPrimary)
-                        Text("\(task.detail) · \(task.rewardText)")
+                        Text(subtitle)
                             .font(.gameCaption)
                             .foregroundStyle(GameTheme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 4)
-                    Text("\(progress)/\(task.target)")
+                    Text("\(progress)/\(target)")
                         .font(.game(13, weight: .bold))
                         .foregroundStyle(GameTheme.textSecondary)
                         .monospacedDigit()
                 }
                 HStack(spacing: 10) {
                     GameProgressBar(
-                        progress: Double(progress) / Double(max(1, task.target)),
-                        tint: progress >= task.target ? GameTheme.leaf : GameTheme.primary,
+                        progress: Double(progress) / Double(max(1, target)),
+                        tint: progress >= target ? GameTheme.leaf : GameTheme.primary,
                         height: 8
                     )
                     if claimed {
@@ -76,11 +147,9 @@ struct TasksView: View {
                             .font(.game(12, weight: .bold))
                             .foregroundStyle(GameTheme.leafDeep)
                     } else {
-                        Button("领取") {
-                            _ = store.claimDailyTask(id: task.id)
-                        }
-                        .buttonStyle(GamePrimaryButtonStyle(fontSize: 13))
-                        .disabled(!claimable)
+                        Button("领取", action: onClaim)
+                            .buttonStyle(GamePrimaryButtonStyle(fontSize: 13))
+                            .disabled(!claimable)
                     }
                 }
             }
