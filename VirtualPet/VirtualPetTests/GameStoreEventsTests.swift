@@ -203,6 +203,7 @@ final class GameStoreEventsTests: XCTestCase {
     func testClaimCommissionAndWeeklyGoalEmitToastAndSound() {
         var saved = GameState(createdAt: base, petName: "小龟")
         saved.lastUpdatedAt = base
+        // GameStore 按系统当前日历取日 / 周键：这里同样用默认日历推导，避免硬编码日期跨时区失效
         saved.daily = DailyState(
             date: GameRules.dayKey(for: base),
             commissionIDs: ["part_time"],

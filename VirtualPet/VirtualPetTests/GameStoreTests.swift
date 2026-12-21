@@ -58,6 +58,23 @@ final class GameStoreTests: XCTestCase {
         XCTAssertEqual(store.state?.lastUpdatedAt, base.addingTimeInterval(-10))
     }
 
+    func testClockRollbackOnTickRefreshesDailyState() {
+        var saved = GameState(createdAt: base, petName: "小龟")
+        saved.lastUpdatedAt = base
+        saved.daily.taskProgress["feed_twice"] = 1
+        let repo = InMemorySaveRepository(.loaded(saved))
+        let clock = TestClock(base)
+        let store = GameStore(clock: clock, repository: repo)
+        let earlier = base.addingTimeInterval(-86400)
+        clock.now = earlier
+        store.tick()
+        XCTAssertEqual(store.state?.lastUpdatedAt, earlier)
+        XCTAssertEqual(store.state?.stats, PetStats())
+        XCTAssertEqual(store.state?.daily.date, GameRules.dayKey(for: earlier))
+        XCTAssertEqual(store.state?.daily.commissionIDs, DailyCommissionCatalog.commissionIDs(for: earlier))
+        XCTAssertTrue(store.state?.daily.taskProgress.isEmpty ?? false)
+    }
+
     func testForegroundUsesOfflineFloorWhileTickUsesOnlineRules() {
         var saved = GameState(createdAt: base, petName: "小龟")
         saved.lastUpdatedAt = base

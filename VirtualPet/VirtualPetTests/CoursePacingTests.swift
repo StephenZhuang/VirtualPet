@@ -139,6 +139,15 @@ final class CoursePacingTests: XCTestCase {
         GameRules.advance(&workTide, by: 1800, floor: 0, startingAt: workDate, calendar: TestCalendar.utc)
         XCTAssertEqual(workTide.attributes.intelligence, 14)
         XCTAssertEqual(workTide.growthXp, 5)
+
+        let musicDate = TideDates.date(for: .music)
+        var music = GameState(createdAt: musicDate, petName: "小龟", calendar: TestCalendar.utc)
+        music.currency = 100
+        music.attributes.charm = 10
+        XCTAssertNil(GameRules.startCourse(&music, id: "music", at: musicDate, calendar: TestCalendar.utc))
+        GameRules.advance(&music, by: 1800, floor: 0, startingAt: musicDate, calendar: TestCalendar.utc)
+        XCTAssertEqual(music.attributes.charm, 18)
+        XCTAssertEqual(music.growthXp, 5)
     }
 
     func testRepeatableTideJudgedAtCompletionLocalDate() {
@@ -182,5 +191,44 @@ final class CoursePacingTests: XCTestCase {
             .attributeMaxed
         )
         XCTAssertTrue(GameRules.canStartCourse(state, id: "swimming", at: finish, calendar: TestCalendar.utc))
+    }
+
+    func testAlreadyStudiedTodayTakesPrecedenceOverInsufficientShells() {
+        let base = TideDates.base
+        var state = GameState(createdAt: base, petName: "小龟", calendar: TestCalendar.utc)
+        state.daily.repeatableDone = ["reading"]
+        state.currency = 0
+        XCTAssertFalse(GameRules.canStartCourse(state, id: "reading", at: base, calendar: TestCalendar.utc))
+        XCTAssertEqual(
+            GameRules.startCourse(&state, id: "reading", at: base, calendar: TestCalendar.utc),
+            .alreadyStudiedToday
+        )
+        XCTAssertEqual(state.currency, 0)
+    }
+
+    func testStoreDerivesTodayTideDiscountedTuitionAndStudiedToday() throws {
+        let base = TideDates.base
+        let clock = TestClock(base)
+        let saved = GameState(createdAt: base, petName: "小龟")
+        let store = GameStore(clock: clock, repository: InMemorySaveRepository(.loaded(saved)))
+        XCTAssertEqual(store.todayTide, TodayTide.tide(for: base))
+        let primary = try XCTUnwrap(CourseCatalog.course(id: "primary_school"))
+        XCTAssertEqual(store.payableTuition(for: primary), GameRules.tuition(for: primary, at: base))
+        XCTAssertFalse(store.hasStudiedToday(courseID: "reading"))
+        XCTAssertTrue(store.startCourse(id: "reading"))
+        XCTAssertTrue(store.hasStudiedToday(courseID: "reading"))
+
+        var discountDate: Date?
+        for offset in 0..<8 {
+            let candidate = base.addingTimeInterval(Double(offset) * 86400)
+            if TodayTide.tide(for: candidate) == .tuition {
+                discountDate = candidate
+                break
+            }
+        }
+        clock.now = try XCTUnwrap(discountDate)
+        XCTAssertEqual(store.todayTide, .tuition)
+        XCTAssertEqual(store.payableTuition(for: primary), 75)
+        XCTAssertFalse(store.hasStudiedToday(courseID: "reading"))
     }
 }

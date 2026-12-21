@@ -75,6 +75,7 @@ final class GameStateTests: XCTestCase {
         state.growthXp = 12
         state.daily.repeatableDone = ["reading"]
         state.daily.commissionProgress["part_time"] = 1
+        state.daily.commissionClaimed = ["part_time"]
         state.weekly = WeeklyState(
             weekKey: "2027-01-11", progress: ["weekly_work": 2], claimed: ["weekly_study"]
         )
@@ -82,5 +83,54 @@ final class GameStateTests: XCTestCase {
         let data = try JSONEncoder().encode(state)
         let decoded = try JSONDecoder().decode(GameState.self, from: data)
         XCTAssertEqual(decoded, state)
+    }
+
+    func testDecodeLegacyDailyAndJobCountsFiltersInvalidEntries() throws {
+        let json = """
+        {
+          "schemaVersion": 1,
+          "createdAt": 0,
+          "lastUpdatedAt": 0,
+          "petName": "阿龟",
+          "daily": {
+            "date": "2027-01-15",
+            "taskProgress": { "feed_twice": 1 },
+            "taskClaimed": ["work_once"],
+            "repeatableDone": ["reading"]
+          },
+          "jobCounts": { "flyer": 3, "waiter": 0, "librarian": -2 }
+        }
+        """.data(using: .utf8)!
+        let state = try JSONDecoder().decode(GameState.self, from: json)
+        XCTAssertEqual(state.daily.date, "2027-01-15")
+        XCTAssertEqual(state.daily.taskProgress, ["feed_twice": 1])
+        XCTAssertEqual(state.daily.taskClaimed, ["work_once"])
+        XCTAssertEqual(state.daily.repeatableDone, ["reading"])
+        XCTAssertTrue(state.daily.commissionIDs.isEmpty)
+        XCTAssertTrue(state.daily.commissionProgress.isEmpty)
+        XCTAssertTrue(state.daily.commissionClaimed.isEmpty)
+        XCTAssertEqual(state.jobCounts, ["flyer": 3])
+    }
+
+    func testDecodePreservesUniversityEducationAndAllowsAttributeBackfill() throws {
+        let json = """
+        {
+          "schemaVersion": 1,
+          "createdAt": 0,
+          "lastUpdatedAt": 0,
+          "petName": "阿龟",
+          "education": "university",
+          "completedCourses": ["primary_school", "middle_school", "university"],
+          "attributes": { "intelligence": 10, "physique": 10, "charm": 10 },
+          "currency": 5000
+        }
+        """.data(using: .utf8)!
+        var state = try JSONDecoder().decode(GameState.self, from: json)
+        XCTAssertEqual(state.education, .university)
+        XCTAssertEqual(state.completedCourses, ["primary_school", "middle_school", "university"])
+        let at = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertFalse(GameRules.canStartCourse(state, id: "marine_studies", at: at))
+        state.attributes.intelligence = 56
+        XCTAssertTrue(GameRules.canStartCourse(state, id: "marine_studies", at: at))
     }
 }

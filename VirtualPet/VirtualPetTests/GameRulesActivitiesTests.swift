@@ -303,9 +303,20 @@ final class GameRulesActivitiesTests: XCTestCase {
         XCTAssertTrue(state.memoir.contains { $0.id == "home_lv2" })
         XCTAssertTrue(state.achievements.contains("housewarming"))
 
-        state.currency = 1000 + 3000 + 15000
+        state.currency = 1000
         XCTAssertNil(GameRules.upgradeHome(&state, at: start))
+        XCTAssertEqual(state.homeLevel, 3)
+        XCTAssertEqual(state.currency, 0)
+        state.currency = 3000
         XCTAssertNil(GameRules.upgradeHome(&state, at: start))
+        XCTAssertEqual(state.homeLevel, 4)
+        XCTAssertEqual(state.currency, 0)
+        state.currency = 14999
+        XCTAssertFalse(GameRules.canUpgradeHome(state))
+        XCTAssertEqual(GameRules.upgradeHome(&state, at: start), .insufficientShells)
+        XCTAssertEqual(state.homeLevel, 4)
+        state.currency = 15000
+        XCTAssertTrue(GameRules.canUpgradeHome(state))
         XCTAssertNil(GameRules.upgradeHome(&state, at: start))
         XCTAssertEqual(state.homeLevel, 5)
         XCTAssertEqual(state.currency, 0)

@@ -18,6 +18,7 @@ final class JobProficiencyTests: XCTestCase {
         XCTAssertEqual(GameRules.jobStarText(count: 24), "★★★★☆ 24/25")
         XCTAssertEqual(GameRules.jobStarText(count: 25), "★★★★★ 25/25")
         XCTAssertEqual(GameRules.jobStarText(count: 30), "★★★★★ 25/25")
+        XCTAssertEqual(GameRules.jobStarText(count: -3), "☆☆☆☆☆ 0/5")
     }
 
     func testJobCompletionUsesStarsFromBeforeCompletion() {
@@ -139,6 +140,22 @@ final class JobProficiencyTests: XCTestCase {
         let log4 = GameEventLog()
         GameRules.recordProgressEvents(before: before3, after: after3, at: base, log: log4)
         XCTAssertTrue(log4.events.isEmpty)
+
+        var before4 = state
+        before4.jobCounts["flyer"] = 24
+        var after4 = before4
+        after4.jobCounts["flyer"] = 25
+        let log5 = GameEventLog()
+        GameRules.recordProgressEvents(before: before4, after: after4, at: base, log: log5)
+        XCTAssertEqual(log5.events, [.jobStarUp(jobID: "flyer", stars: 5)])
+
+        var before5 = state
+        before5.jobCounts["flyer"] = 25
+        var after5 = before5
+        after5.jobCounts["flyer"] = 30
+        let log6 = GameEventLog()
+        GameRules.recordProgressEvents(before: before5, after: after5, at: base, log: log6)
+        XCTAssertTrue(log6.events.isEmpty)
 
         XCTAssertEqual(GameEvent.jobStarUp(jobID: "flyer", stars: 2).toastText, "「发传单」升到 2 星")
         XCTAssertNil(GameEvent.jobStarUp(jobID: "flyer", stars: 1).soundEffect)

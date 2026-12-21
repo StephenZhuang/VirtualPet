@@ -114,14 +114,50 @@ final class TodayTideTests: XCTestCase {
         palace.activityID = "shoal_walk"
         palace.activityEndAt = advDate.addingTimeInterval(3600)
         let palaceLog = GameEventLog()
+        // 21 可区分叠乘顺序：先潮汐后家园得 35，反序得 36
         GameRules.advance(
             &palace, by: 3600, floor: 0, startingAt: advDate,
-            calendar: TestCalendar.utc, random: StubRandomSource([20, 0]), log: palaceLog
+            calendar: TestCalendar.utc, random: StubRandomSource([21, 0]), log: palaceLog
         )
-        XCTAssertEqual(palace.currency, 134)
+        XCTAssertEqual(palace.currency, 135)
         XCTAssertEqual(palace.growthXp, 12)
         XCTAssertEqual(palaceLog.events, [
-            .adventureCompleted(locationID: "shoal_walk", shells: 34, growth: 12, dropID: "seaweed_seed")
+            .adventureCompleted(locationID: "shoal_walk", shells: 35, growth: 12, dropID: "seaweed_seed")
+        ])
+    }
+
+    func testTideFlipsAtLocalMidnight() {
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = TimeZone(secondsFromGMT: 8 * 3600)!
+        // 基准 UTC 08:00 在东八区为 16:00，再推进 8 小时恰为当地次日 00:00
+        let localMidnight = TideDates.base.addingTimeInterval(8 * 3600)
+        XCTAssertEqual(TodayTide.tide(for: localMidnight.addingTimeInterval(-1), calendar: local), .reading)
+        XCTAssertEqual(TodayTide.tide(for: localMidnight, calendar: local), .swimming)
+        // 同一时刻按 UTC 仍在同一日，潮汐不翻面
+        XCTAssertEqual(TodayTide.tide(for: localMidnight.addingTimeInterval(-1), calendar: TestCalendar.utc), .reading)
+        XCTAssertEqual(TodayTide.tide(for: localMidnight, calendar: TestCalendar.utc), .reading)
+    }
+
+    func testAdventureTideJudgedAtCompletionAcrossMidnight() {
+        let midnight = TideDates.date(for: .adventureShells).addingTimeInterval(-8 * 3600)
+        let startAt = midnight.addingTimeInterval(-1800)
+        let finishAt = midnight.addingTimeInterval(1800)
+        XCTAssertEqual(TodayTide.tide(for: startAt, calendar: TestCalendar.utc), .workShells)
+        XCTAssertEqual(TodayTide.tide(for: finishAt, calendar: TestCalendar.utc), .adventureShells)
+        var state = GameState(createdAt: startAt, petName: "小龟", calendar: TestCalendar.utc)
+        state.activity = .adventuring
+        state.activityID = "shoal_walk"
+        state.activityEndAt = finishAt
+        let log = GameEventLog()
+        GameRules.advance(
+            &state, by: 3600, floor: 0, startingAt: startAt,
+            calendar: TestCalendar.utc, random: StubRandomSource([20, 0]), log: log
+        )
+        XCTAssertEqual(state.currency, 130)
+        XCTAssertEqual(state.growthXp, 10)
+        XCTAssertEqual(state.daily.date, "2027-01-18")
+        XCTAssertEqual(log.events, [
+            .adventureCompleted(locationID: "shoal_walk", shells: 30, growth: 10, dropID: "seaweed_seed")
         ])
     }
 

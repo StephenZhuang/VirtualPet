@@ -95,6 +95,23 @@ final class QuestTests: XCTestCase {
         let backfilled = legacy.daily
         GameRules.refreshDailyIfNeeded(&legacy, at: base, calendar: TestCalendar.utc)
         XCTAssertEqual(legacy.daily, backfilled)
+
+        var unknown = GameState(createdAt: base, petName: "小龟", calendar: TestCalendar.utc)
+        unknown.daily = DailyState(
+            date: "2027-01-15",
+            taskProgress: ["feed_twice": 1],
+            commissionIDs: ["study_day", "ghost_day"],
+            commissionProgress: ["study_day": 1]
+        )
+        GameRules.refreshDailyIfNeeded(&unknown, at: base, calendar: TestCalendar.utc)
+        XCTAssertEqual(unknown.daily.commissionIDs, ["study_day", "clean_day"])
+        XCTAssertEqual(unknown.daily.taskProgress, ["feed_twice": 1])
+        XCTAssertEqual(unknown.daily.commissionProgress, ["study_day": 1])
+
+        var duplicated = GameState(createdAt: base, petName: "小龟", calendar: TestCalendar.utc)
+        duplicated.daily = DailyState(date: "2027-01-15", commissionIDs: ["study_day", "study_day"])
+        GameRules.refreshDailyIfNeeded(&duplicated, at: base, calendar: TestCalendar.utc)
+        XCTAssertEqual(duplicated.daily.commissionIDs, ["study_day", "clean_day"])
     }
 
     func testWeeklyRefreshResetsOnMondayAndKeepsWithinWeek() {
@@ -359,5 +376,71 @@ final class QuestTests: XCTestCase {
         XCTAssertTrue(GameRules.hasClaimableTask(state))
         state.weekly.claimed = ["weekly_adventure"]
         XCTAssertFalse(GameRules.hasClaimableTask(state))
+    }
+
+    func testWeeklyGoalClaimRecordProgressEvents() {
+        let base = TideDates.base
+        var state = GameState(createdAt: base, petName: "小龟", calendar: TestCalendar.utc)
+        state.weekly.progress["weekly_work"] = 5
+        let snapshot = state
+        let log = GameEventLog()
+        XCTAssertNil(
+            GameRules.claimWeeklyGoal(&state, id: "weekly_work", at: base, calendar: TestCalendar.utc, log: log)
+        )
+        GameRules.recordProgressEvents(before: snapshot, after: state, at: base, log: log)
+        XCTAssertEqual(log.events, [.weeklyGoalClaimed(goalID: "weekly_work")])
+        XCTAssertEqual(GameEvent.weeklyGoalClaimed(goalID: "weekly_work").toastText, "领取「完成 5 次打工」奖励")
+        XCTAssertEqual(GameEvent.weeklyGoalClaimed(goalID: "weekly_work").soundEffect, .claim)
+    }
+
+    func testFailedCareActionsDoNotAdvanceCommissionProgress() {
+        let base = TideDates.base
+        var state = GameState(createdAt: base, petName: "小龟", calendar: TestCalendar.utc)
+        state.daily.commissionIDs = ["feast_day", "clean_day", "play_day"]
+        state.stats.satiety = 95
+        state.inventory = ["seaweed_seed": 1]
+        XCTAssertEqual(
+            GameRules.feed(&state, itemID: "seaweed_seed", at: base, calendar: TestCalendar.utc),
+            .conditionNotMet
+        )
+        state.stats.satiety = 10
+        XCTAssertNil(GameRules.feed(&state, itemID: "seaweed_seed", at: base, calendar: TestCalendar.utc))
+        XCTAssertEqual(state.daily.commissionProgress["feast_day"], 1)
+
+        state.stats.cleanliness = 10
+        XCTAssertEqual(
+            GameRules.bath(&state, itemID: "seaweed_seed", at: base, calendar: TestCalendar.utc),
+            .unknownItem
+        )
+        XCTAssertEqual(
+            GameRules.bath(&state, itemID: "soap", at: base, calendar: TestCalendar.utc),
+            .itemMissing
+        )
+        XCTAssertNil(state.daily.commissionProgress["clean_day"])
+
+        state.stats.energy = 5
+        XCTAssertEqual(
+            GameRules.play(&state, itemID: "ball", at: base, calendar: TestCalendar.utc),
+            .conditionNotMet
+        )
+        XCTAssertNil(state.daily.commissionProgress["play_day"])
+        XCTAssertEqual(state.daily.commissionProgress, ["feast_day": 1])
+    }
+
+    func testClaimCommissionRefreshesAcrossDay() {
+        let base = TideDates.base
+        let jan14 = base.addingTimeInterval(-86400)
+        var state = GameState(createdAt: jan14, petName: "小龟", calendar: TestCalendar.utc)
+        state.daily.commissionProgress["part_time"] = 2
+        XCTAssertTrue(GameRules.canClaimCommission(state, id: "part_time"))
+        XCTAssertEqual(
+            GameRules.claimCommission(&state, id: "part_time", at: base, calendar: TestCalendar.utc),
+            .unknownItem
+        )
+        XCTAssertEqual(state.daily.date, "2027-01-15")
+        XCTAssertEqual(state.daily.commissionIDs, ["study_day", "clean_day"])
+        XCTAssertTrue(state.daily.commissionProgress.isEmpty)
+        XCTAssertTrue(state.daily.commissionClaimed.isEmpty)
+        XCTAssertEqual(state.currency, 100)
     }
 }

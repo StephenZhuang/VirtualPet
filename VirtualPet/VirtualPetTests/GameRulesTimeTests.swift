@@ -81,11 +81,16 @@ final class GameRulesTimeTests: XCTestCase {
     }
 
     func testSettleOfflineOnClockRollbackDoesNotDecay() {
-        var state = GameState(createdAt: start, petName: "小龟")
+        var state = GameState(createdAt: start, petName: "小龟", calendar: TestCalendar.utc)
         state.lastUpdatedAt = start.addingTimeInterval(3600)
-        GameRules.settleOffline(&state, at: start)
+        state.daily.taskProgress["feed_twice"] = 1
+        let rollback = start.addingTimeInterval(-86400)
+        GameRules.settleOffline(&state, at: rollback, calendar: TestCalendar.utc)
         XCTAssertEqual(state.stats, PetStats())
-        XCTAssertEqual(state.lastUpdatedAt, start)
+        XCTAssertEqual(state.lastUpdatedAt, rollback)
+        XCTAssertEqual(state.daily.date, "2027-01-14")
+        XCTAssertEqual(state.daily.commissionIDs, ["part_time", "feast_day"])
+        XCTAssertTrue(state.daily.taskProgress.isEmpty)
     }
 
     func testOfflineAfterBriefOnlineReachesAllOfflineFloors() {
