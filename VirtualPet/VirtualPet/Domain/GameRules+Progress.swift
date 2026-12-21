@@ -263,6 +263,15 @@ nonisolated extension GameRules {
         for taskID in after.daily.taskClaimed where !before.daily.taskClaimed.contains(taskID) {
             log.record(.dailyTaskClaimed(taskID: taskID))
         }
+        for jobID in after.jobCounts.keys.sorted() {
+            let beforeStars = jobStars(count: before.jobCounts[jobID] ?? 0)
+            let afterStars = jobStars(count: after.jobCounts[jobID] ?? 0)
+            if afterStars > beforeStars {
+                for star in (beforeStars + 1)...afterStars {
+                    log.record(.jobStarUp(jobID: jobID, stars: star))
+                }
+            }
+        }
         if after.onboarding.step > before.onboarding.step {
             for step in (before.onboarding.step + 1)...after.onboarding.step {
                 let shells = TaskCatalog.onboardingStep(step: step)?.rewardShells ?? 0

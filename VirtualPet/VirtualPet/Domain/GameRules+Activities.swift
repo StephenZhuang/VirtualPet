@@ -28,6 +28,21 @@ nonisolated extension GameRules {
         return nil
     }
 
+    static let jobStarsPerLevel = 5
+    static let jobMaxStars = 5
+
+    static func jobStars(count: Int) -> Int {
+        min(jobMaxStars, max(0, count) / jobStarsPerLevel)
+    }
+
+    static func jobStarText(count: Int) -> String {
+        let stars = jobStars(count: count)
+        let filled = String(repeating: "★", count: stars)
+        let empty = String(repeating: "☆", count: jobMaxStars - stars)
+        let nextThreshold = stars >= jobMaxStars ? jobStarsPerLevel * jobMaxStars : (stars + 1) * jobStarsPerLevel
+        return "\(filled)\(empty) \(min(max(0, count), nextThreshold))/\(nextThreshold)"
+    }
+
     // MARK: 学习
 
     static func courseAlreadyCompleted(_ course: CourseDefinition, state: GameState) -> Bool {

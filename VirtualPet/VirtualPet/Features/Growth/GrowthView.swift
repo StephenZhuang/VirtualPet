@@ -112,7 +112,8 @@ struct GrowthView: View {
             details: [
                 "门槛：\(job.requirementText)",
                 "时长：\(job.durationText)　消耗：\(job.costText)",
-                "收益：\(job.rewardText)"
+                "收益：\(job.rewardText)",
+                "熟练度：\(GameRules.jobStarText(count: state.jobCounts[job.id] ?? 0))"
             ],
             status: jobStatus(job, state: state)
         ) { _ = store.startJob(id: job.id) }

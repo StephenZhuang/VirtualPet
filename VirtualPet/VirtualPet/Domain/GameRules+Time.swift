@@ -367,8 +367,15 @@ nonisolated extension GameRules {
         log: GameEventLog?
     ) {
         refreshDailyIfNeeded(&state, at: now, calendar: calendar)
-        let shells = state.homeLevel >= 5 ? scaled(job.rewardShells, by: 1.15) : job.rewardShells
-        let growth = state.homeLevel >= 4 ? scaled(job.rewardGrowth, by: 1.2) : job.rewardGrowth
+        let tide = TodayTide.tide(for: now, calendar: calendar)
+        let previousCount = state.jobCounts[job.id] ?? 0
+        let stars = jobStars(count: previousCount)
+        var shells = stars > 0 ? scaled(job.rewardShells, by: 1 + 0.05 * Double(stars)) : job.rewardShells
+        if tide == .workShells { shells = scaled(shells, by: 1.3) }
+        if state.homeLevel >= 5 { shells = scaled(shells, by: 1.15) }
+        var growth = job.rewardGrowth
+        if tide == .workGrowth { growth = scaled(growth, by: 1.5) }
+        if state.homeLevel >= 4 { growth = scaled(growth, by: 1.2) }
         applyCosts(
             &state.stats,
             energy: job.costEnergy, satiety: job.costSatiety,
@@ -377,6 +384,7 @@ nonisolated extension GameRules {
         state.currency += shells
         state.growthXp += growth
         state.counters.work += 1
+        state.jobCounts[job.id] = previousCount + 1
         addCodexEntry(&state.codex.jobs, id: job.id)
         incrementDailyProgress(&state, taskID: "work_once", by: 1, at: now, calendar: calendar)
         completeOnboardingStepIfNeeded(&state, from: 3, condition: job.id == "flyer", to: 4)

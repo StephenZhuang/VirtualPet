@@ -36,6 +36,7 @@ nonisolated enum GameEvent: Equatable {
     case codexEntryLit(section: CodexSection, entryID: String)
     case codexCompleted(CodexSection, shells: Int)
     case dailyTaskClaimed(taskID: String)
+    case jobStarUp(jobID: String, stars: Int)
     case onboardingStepCompleted(step: Int, shells: Int)
     case homeUpgraded(Int)
     case leaguePromoted(event: LeagueEvent, tier: LeagueTier)
@@ -75,6 +76,8 @@ nonisolated enum GameEvent: Equatable {
         case .dailyTaskClaimed(let taskID):
             let name = TaskCatalog.dailyTask(id: taskID)?.name ?? taskID
             return "领取「\(name)」奖励"
+        case .jobStarUp(let jobID, let stars):
+            return "「\(JobCatalog.job(id: jobID)?.name ?? jobID)」升到 \(stars) 星"
         case .onboardingStepCompleted(let step, let shells):
             let name = TaskCatalog.onboardingStep(step: step)?.title ?? ""
             return "新手任务「\(name)」完成：贝壳 +\(shells)"
@@ -103,7 +106,7 @@ nonisolated enum GameEvent: Equatable {
              .onboardingStepCompleted, .homeUpgraded, .leaguePromoted, .generationBorn,
              .jobCompleted, .courseCompleted, .adventureCompleted:
             return .claim
-        case .codexEntryLit:
+        case .codexEntryLit, .jobStarUp:
             return nil
         }
     }
