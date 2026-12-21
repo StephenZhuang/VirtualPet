@@ -13,6 +13,14 @@ nonisolated extension GameRules {
     private static let wakeGrowthXp = 3
     private static let boundaryEpsilon = 1e-9
 
+    static let jobStarBonusPerStar = 0.05
+    static let workShellsTideMultiplier = 1.3
+    static let workGrowthTideMultiplier = 1.5
+    static let adventureShellsTideMultiplier = 1.5
+    static let tuitionTideMultiplier = 0.75
+    static let homeLv4GrowthMultiplier = 1.2
+    static let homeLv5ShellsMultiplier = 1.15
+
     static func offlineInterval(from start: Date, to end: Date) -> TimeInterval {
         min(max(0, end.timeIntervalSince(start)), maxOfflineInterval)
     }
@@ -120,6 +128,7 @@ nonisolated extension GameRules {
     ) {
         guard now >= state.lastUpdatedAt else {
             state.lastUpdatedAt = now
+            evaluateProgress(&state, at: now, calendar: calendar, log: log)
             return
         }
         let elapsed = offlineInterval(from: state.lastUpdatedAt, to: now)
@@ -370,12 +379,14 @@ nonisolated extension GameRules {
         let tide = TodayTide.tide(for: now, calendar: calendar)
         let previousCount = state.jobCounts[job.id] ?? 0
         let stars = jobStars(count: previousCount)
-        var shells = stars > 0 ? scaled(job.rewardShells, by: 1 + 0.05 * Double(stars)) : job.rewardShells
-        if tide == .workShells { shells = scaled(shells, by: 1.3) }
-        if state.homeLevel >= 5 { shells = scaled(shells, by: 1.15) }
+        var shells = stars > 0
+            ? scaled(job.rewardShells, by: 1 + jobStarBonusPerStar * Double(stars))
+            : job.rewardShells
+        if tide == .workShells { shells = scaled(shells, by: workShellsTideMultiplier) }
+        if state.homeLevel >= 5 { shells = scaled(shells, by: homeLv5ShellsMultiplier) }
         var growth = job.rewardGrowth
-        if tide == .workGrowth { growth = scaled(growth, by: 1.5) }
-        if state.homeLevel >= 4 { growth = scaled(growth, by: 1.2) }
+        if tide == .workGrowth { growth = scaled(growth, by: workGrowthTideMultiplier) }
+        if state.homeLevel >= 4 { growth = scaled(growth, by: homeLv4GrowthMultiplier) }
         applyCosts(
             &state.stats,
             energy: job.costEnergy, satiety: job.costSatiety,
@@ -406,7 +417,7 @@ nonisolated extension GameRules {
     ) {
         let tide = TodayTide.tide(for: now, calendar: calendar)
         let attributeFactor = course.repeatable && tide.repeatableAttribute == course.capAttribute ? 2 : 1
-        let growth = state.homeLevel >= 4 ? scaled(course.growth, by: 1.2) : course.growth
+        let growth = state.homeLevel >= 4 ? scaled(course.growth, by: homeLv4GrowthMultiplier) : course.growth
         state.attributes.intelligence = min(100, state.attributes.intelligence + course.intelligenceGain * attributeFactor)
         state.attributes.physique = min(100, state.attributes.physique + course.physiqueGain * attributeFactor)
         state.attributes.charm = min(100, state.attributes.charm + course.charmGain * attributeFactor)
@@ -439,9 +450,11 @@ nonisolated extension GameRules {
         let baseShells = random.nextInt(in: location.shellRange)
         let tide = TodayTide.tide(for: now, calendar: calendar)
         var shells = baseShells
-        if tide == .adventureShells { shells = scaled(shells, by: 1.5) }
-        if state.homeLevel >= 5 { shells = scaled(shells, by: 1.15) }
-        let growth = state.homeLevel >= 4 ? scaled(location.rewardGrowth, by: 1.2) : location.rewardGrowth
+        if tide == .adventureShells { shells = scaled(shells, by: adventureShellsTideMultiplier) }
+        if state.homeLevel >= 5 { shells = scaled(shells, by: homeLv5ShellsMultiplier) }
+        let growth = state.homeLevel >= 4
+            ? scaled(location.rewardGrowth, by: homeLv4GrowthMultiplier)
+            : location.rewardGrowth
         var dropID = ""
         if !location.dropIDs.isEmpty {
             let index = random.nextInt(in: 0...(location.dropIDs.count - 1))

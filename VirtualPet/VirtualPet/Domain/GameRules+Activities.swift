@@ -39,7 +39,7 @@ nonisolated extension GameRules {
         let stars = jobStars(count: count)
         let filled = String(repeating: "★", count: stars)
         let empty = String(repeating: "☆", count: jobMaxStars - stars)
-        let nextThreshold = stars >= jobMaxStars ? jobStarsPerLevel * jobMaxStars : (stars + 1) * jobStarsPerLevel
+        let nextThreshold = min(stars + 1, jobMaxStars) * jobStarsPerLevel
         return "\(filled)\(empty) \(min(max(0, count), nextThreshold))/\(nextThreshold)"
     }
 
@@ -67,7 +67,9 @@ nonisolated extension GameRules {
         guard course.requirementMet(by: state) else { return false }
         guard !courseAlreadyCompleted(course, state: state) else { return false }
         guard !courseAttributeMaxed(course, state: state) else { return false }
-        guard !hasStudiedRepeatableToday(state, courseID: id, at: now, calendar: calendar) else { return false }
+        if course.repeatable, hasStudiedRepeatableToday(state, courseID: id, at: now, calendar: calendar) {
+            return false
+        }
         return state.currency >= tuition(for: course, at: now, calendar: calendar)
     }
 
@@ -101,7 +103,9 @@ nonisolated extension GameRules {
     }
 
     static func tuition(for course: CourseDefinition, at now: Date, calendar: Calendar = .current) -> Int {
-        TodayTide.tide(for: now, calendar: calendar) == .tuition ? scaled(course.tuition, by: 0.75) : course.tuition
+        TodayTide.tide(for: now, calendar: calendar) == .tuition
+            ? scaled(course.tuition, by: tuitionTideMultiplier)
+            : course.tuition
     }
 
     static func hasStudiedRepeatableToday(

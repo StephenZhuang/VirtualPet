@@ -56,19 +56,6 @@ final class GameStore {
         state.map { GameRules.hasClaimableTask($0) } ?? false
     }
 
-    var todayTide: TodayTide {
-        TodayTide.tide(for: clock.now)
-    }
-
-    func payableTuition(for course: CourseDefinition) -> Int {
-        GameRules.tuition(for: course, at: clock.now)
-    }
-
-    func hasStudiedToday(courseID: String) -> Bool {
-        guard let state else { return false }
-        return GameRules.hasStudiedRepeatableToday(state, courseID: courseID, at: clock.now)
-    }
-
     func canStartJob(_ id: String) -> Bool {
         state.map { GameRules.canStartJob($0, id: id) } ?? false
     }
@@ -97,6 +84,21 @@ final class GameStore {
         state.map { GameRules.canClaimWeeklyGoal($0, id: id) } ?? false
     }
 
+    // MARK: - 今日潮汐 / 学费 / 复读课当日状态
+
+    var todayTide: TodayTide {
+        TodayTide.tide(for: clock.now)
+    }
+
+    func payableTuition(for course: CourseDefinition) -> Int {
+        GameRules.tuition(for: course, at: clock.now)
+    }
+
+    func hasStudiedToday(courseID: String) -> Bool {
+        guard let state else { return false }
+        return GameRules.hasStudiedRepeatableToday(state, courseID: courseID, at: clock.now)
+    }
+
     // MARK: - Onboarding
 
     @discardableResult
@@ -114,15 +116,18 @@ final class GameStore {
         guard isForeground, var current = state, !isBlocked else { return }
         let now = clock.now
         let delta = now.timeIntervalSince(current.lastUpdatedAt)
+        let log = GameEventLog()
+        let before = current
         if delta < 0 {
             current.lastUpdatedAt = now
+            GameRules.evaluateProgress(&current, at: now, log: log)
+            GameRules.recordProgressEvents(before: before, after: current, at: now, log: log)
             state = current
             persist()
+            emit(log)
             return
         }
         guard delta > 0 else { return }
-        let log = GameEventLog()
-        let before = current
         GameRules.advance(
             &current, by: delta, floor: 0, startingAt: current.lastUpdatedAt, random: random, log: log
         )

@@ -20,7 +20,7 @@ nonisolated extension GameRules {
         let dayStart = calendar.startOfDay(for: date)
         let epoch = calendar.date(from: DateComponents(year: 1970, month: 1, day: 1))
             ?? Date(timeIntervalSince1970: 0)
-        return calendar.dateComponents([.day], from: calendar.startOfDay(for: epoch), to: dayStart).day ?? 0
+        return calendar.dateComponents([.day], from: epoch, to: dayStart).day ?? 0
     }
 
     static func weekKey(for date: Date, calendar: Calendar = .current) -> String {
@@ -38,10 +38,15 @@ nonisolated extension GameRules {
                 date: today,
                 commissionIDs: DailyCommissionCatalog.commissionIDs(for: date, calendar: calendar)
             )
-        } else if state.daily.commissionIDs.isEmpty {
-            // 旧档同日缺少委托字段：仅补齐当日委托，不动已有进度
+        } else if !hasValidCommissionIDs(state.daily.commissionIDs) {
+            // 旧档同日缺少委托字段或数据异常（为空 / 重复 / 未知 ID）：仅补齐当日委托，不动已有进度
             state.daily.commissionIDs = DailyCommissionCatalog.commissionIDs(for: date, calendar: calendar)
         }
+    }
+
+    private static func hasValidCommissionIDs(_ ids: [String]) -> Bool {
+        guard !ids.isEmpty, Set(ids).count == ids.count else { return false }
+        return ids.allSatisfy { DailyCommissionCatalog.commission(id: $0) != nil }
     }
 
     static func refreshWeeklyIfNeeded(_ state: inout GameState, at date: Date, calendar: Calendar = .current) {
@@ -107,7 +112,7 @@ nonisolated extension GameRules {
         }
     }
 
-    /// 家园加成缩放（向下取整，容忍浮点误差）
+    /// 数值缩放（向下取整，容忍浮点误差）：用于星级 / 潮汐 / 学费 / 家园系数
     static func scaled(_ value: Int, by factor: Double) -> Int {
         Int((Double(value) * factor + 1e-9).rounded(.down))
     }

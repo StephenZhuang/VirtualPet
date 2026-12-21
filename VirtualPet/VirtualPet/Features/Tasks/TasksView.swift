@@ -13,7 +13,8 @@ struct TasksView: View {
     }
 
     private func content(_ state: GameState) -> some View {
-        VStack(spacing: 0) {
+        let commissions = state.daily.commissionIDs.compactMap { DailyCommissionCatalog.commission(id: $0) }
+        return VStack(spacing: 0) {
             GamePageHeader(title: "任务")
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
@@ -21,10 +22,12 @@ struct TasksView: View {
                     ForEach(TaskCatalog.dailyTasks) { task in
                         dailyCard(task, state: state)
                     }
-                    GameSectionTitle(title: "今日委托")
-                        .padding(.top, 6)
-                    ForEach(state.daily.commissionIDs.compactMap { DailyCommissionCatalog.commission(id: $0) }) { commission in
-                        commissionCard(commission, state: state)
+                    if !commissions.isEmpty {
+                        GameSectionTitle(title: "今日委托")
+                            .padding(.top, 6)
+                        ForEach(commissions) { commission in
+                            commissionCard(commission, state: state)
+                        }
                     }
                     GameSectionTitle(title: "本周目标")
                         .padding(.top, 6)
