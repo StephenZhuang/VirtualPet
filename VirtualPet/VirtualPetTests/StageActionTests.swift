@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 @testable import VirtualPet
 
 final class StageActionTests: XCTestCase {
@@ -85,5 +86,25 @@ final class StageActionTests: XCTestCase {
         XCTAssertEqual(StageAction.eat(itemID: "seaweed").timePerFrame, 0.30, accuracy: 0.0001)
         XCTAssertEqual(StageAction.bath.timePerFrame, 0.30, accuracy: 0.0001)
         XCTAssertEqual(StageAction.play(itemID: "ball").timePerFrame, 0.30, accuracy: 0.0001)
+    }
+
+    /// 专属前缀名打错在运行时只会静默回退通用序列，这里直接核对 11 套 × 4 帧是否真入库
+    func testAllItemSpecificAnimationFramesAreBundled() {
+        for item in ItemCatalog.foods {
+            for index in 1...4 {
+                let frame = String(format: "turtle_eat_%@_%02d", item.id, index)
+                XCTAssertNotNil(UIImage(named: frame), "进食专属动画帧未入库：\(frame)")
+            }
+        }
+        for item in ItemCatalog.toys where item.id != "ball" {
+            for index in 1...4 {
+                let frame = String(format: "turtle_play_%@_%02d", item.id, index)
+                XCTAssertNotNil(UIImage(named: frame), "玩耍专属动画帧未入库：\(frame)")
+            }
+        }
+        for index in 1...4 {
+            XCTAssertNotNil(UIImage(named: String(format: "turtle_eat_%02d", index)), "进食兜底帧未入库")
+            XCTAssertNotNil(UIImage(named: String(format: "turtle_play_%02d", index)), "玩耍兜底 / 皮球帧未入库")
+        }
     }
 }

@@ -176,7 +176,7 @@
 
 ## 接入 App
 
-已导入 `Assets.xcassets`，共 156 个 imageset：24 个基础动作序列帧 imageset（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）、84 个忙碌活动专属序列帧 imageset（21 个活动主题 `turtle_<主题>_{01..04}`）、5 个家园场景 imageset（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）、15 个活动地点场景 imageset（`scene_street` 等，见上表）、1 个领养场景 imageset（`adopt_nest`）、3 个宠物蛋三态 imageset（`turtle_egg_01` … `turtle_egg_03`）、23 个商品美术 imageset（`item_<商品id>`，16 消耗品 + 6 装饰品 + `item_hospital`）与 1 个启动屏居中图 imageset（`launch_mascot`）；另有 `AppIcon.appiconset`（应用图标 `turtle_appicon_v1.png`，深色 / 着色外观槽位暂留空由系统自动处理）与 `launch_background` colorset（启动屏背景色）。App 采用版本：序列帧 v1（含 21 套忙碌活动动画）、Lv1 场景图 v1、领养场景 v1、宠物蛋三态 v2（待人工验收）；Lv2–Lv5 场景图 v1（待人工验收）；15 张活动地点场景 v1（待人工验收）；应用图标 v1（待人工验收）；启动屏素材 v1（待人工验收）；商品美术 23 张 v1（待人工验收）。
+已导入 `Assets.xcassets`，共 200 个 imageset：24 个基础动作序列帧 imageset（`turtle_{idle,hello,eat,bath,play,sleep}_{01..04}`）、84 个忙碌活动专属序列帧 imageset（21 个活动主题 `turtle_<主题>_{01..04}`）、44 个道具专属演出序列帧 imageset（11 个道具主题 `turtle_{eat,play}_<主题>_{01..04}`，见「道具专属演出序列」表）、5 个家园场景 imageset（`home_lv1_cardboard`、`home_lv2_leaves`、`home_lv3_shells`、`home_lv4_coral`、`home_lv5_palace`）、15 个活动地点场景 imageset（`scene_street` 等，见上表）、1 个领养场景 imageset（`adopt_nest`）、3 个宠物蛋三态 imageset（`turtle_egg_01` … `turtle_egg_03`）、23 个商品美术 imageset（`item_<商品id>`，16 消耗品 + 6 装饰品 + `item_hospital`）与 1 个启动屏居中图 imageset（`launch_mascot`）；另有 `AppIcon.appiconset`（应用图标 `turtle_appicon_v1.png`，深色 / 着色外观槽位暂留空由系统自动处理）与 `launch_background` colorset（启动屏背景色）。App 采用版本：序列帧 v1（含 21 套忙碌活动动画、11 套道具专属演出动画（待人工验收））、Lv1 场景图 v1、领养场景 v1、宠物蛋三态 v2（待人工验收）；Lv2–Lv5 场景图 v1（待人工验收）；15 张活动地点场景 v1（待人工验收）；应用图标 v1（待人工验收）；启动屏素材 v1（待人工验收）；商品美术 23 张 v1（待人工验收）。
 
 ## 界面字体（VirtualPet/VirtualPet/Fonts/）
 
