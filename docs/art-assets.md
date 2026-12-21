@@ -43,6 +43,11 @@
 | 主题 | 归档文件（art/actions/） | App imageset | 生成源图（vibe_images/） | 状态 |
 |------|---------------------------|--------------|--------------------------|------|
 | eat_seaweed | `turtle_eat_seaweed_v1_01.png` … `turtle_eat_seaweed_v1_04.png` | `turtle_eat_seaweed_01` … `turtle_eat_seaweed_04` | `turtle_eat_seaweed_sheet_flat_1797825365073_0c61e870.png`（首次生成背景有竖直渐变，编辑压平背景后抠图） | 已确认并入库（v1，待人工验收） |
+| eat_seaweed_seed | `turtle_eat_seaweed_seed_v1_01.png` … `turtle_eat_seaweed_seed_v1_04.png` | `turtle_eat_seaweed_seed_01` … `turtle_eat_seaweed_seed_04` | `turtle_action_eat_seaweed_seed_sheet_flat_1797825630311_1595e390.png`（首次生成背景有竖直渐变，编辑压平背景后抠图） | 已确认并入库（v1，待人工验收） |
+| eat_small_shrimp | `turtle_eat_small_shrimp_v1_01.png` … `turtle_eat_small_shrimp_v1_04.png` | `turtle_eat_small_shrimp_01` … `turtle_eat_small_shrimp_04` | `turtle_action_eat_small_shrimp_sheet_flat_1797825642801_8cc91175.png`（首次生成背景有竖直渐变，编辑压平背景后抠图） | 已确认并入库（v1，待人工验收） |
+| eat_turtle_food | `turtle_eat_turtle_food_v1_01.png` … `turtle_eat_turtle_food_v1_04.png` | `turtle_eat_turtle_food_01` … `turtle_eat_turtle_food_04` | `turtle_action_eat_turtle_food_sheet_flat_1797825654424_2c7bbb46.png`（首次生成背景有竖直渐变，编辑压平背景后抠图） | 已确认并入库（v1，待人工验收） |
+| eat_fruit_platter | `turtle_eat_fruit_platter_v1_01.png` … `turtle_eat_fruit_platter_v1_04.png` | `turtle_eat_fruit_platter_01` … `turtle_eat_fruit_platter_04` | `turtle_action_eat_fruit_platter_sheet_flat_1797825667480_b5d2c3b2.png`（首次生成背景有竖直渐变，编辑压平背景后抠图） | 已确认并入库（v1，待人工验收） |
+| eat_seafood_feast | `turtle_eat_seafood_feast_v1_01.png` … `turtle_eat_seafood_feast_v1_04.png` | `turtle_eat_seafood_feast_01` … `turtle_eat_seafood_feast_04` | `turtle_action_eat_seafood_feast_sheet_v2_flat_1797825760595_16710e89.png`（v1 带热气抠图残渣，v2 去掉热气重生成并压平背景后抠图） | 已确认并入库（v1，待人工验收） |
 
 ## 家园场景图
 

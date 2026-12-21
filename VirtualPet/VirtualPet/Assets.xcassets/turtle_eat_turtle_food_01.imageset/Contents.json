@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "turtle_eat_turtle_food_01.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}
