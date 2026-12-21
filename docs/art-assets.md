@@ -36,6 +36,14 @@
 | play | `turtle_play_v1_01.png` … `turtle_play_v1_04.png` | `turtle_play_01` … `turtle_play_04` | `turtle_action_play_sheet_1797419625011_38c41126.png` | 已确认并入库（v1） |
 | sleep | `turtle_sleep_v1_01.png` … `turtle_sleep_v1_04.png` | `turtle_sleep_01` … `turtle_sleep_04` | `turtle_action_sleep_sheet_1797419646572_d3280c83.png` | 已确认并入库（v1） |
 
+## 道具专属演出序列（4 帧/套，2026-12-21 新增）
+
+每套 4 帧均为 1024×1024 RGBA 透明 PNG，以现有 `turtle_eat` / `turtle_play` 2×2 套图为基准用 ImageGen 编辑替换道具（保持角色造型、画风、机位与四格布局），经 `tools/cutout_background.py` 抠透明底 + `tools/slice_action_sheet.py` 切片放大生成，已去除「AI 生成」水印；帧命名 `turtle_<主题>_v1_<帧号>.png`，App imageset 名为 `turtle_<主题>_<帧号>`。喂食 / 玩耍完成播放所选道具专属序列（皮球沿用 `turtle_play`；`turtle_eat` 仅作缺失兜底）。
+
+| 主题 | 归档文件（art/actions/） | App imageset | 生成源图（vibe_images/） | 状态 |
+|------|---------------------------|--------------|--------------------------|------|
+| eat_seaweed | `turtle_eat_seaweed_v1_01.png` … `turtle_eat_seaweed_v1_04.png` | `turtle_eat_seaweed_01` … `turtle_eat_seaweed_04` | `turtle_eat_seaweed_sheet_flat_1797825365073_0c61e870.png`（首次生成背景有竖直渐变，编辑压平背景后抠图） | 已确认并入库（v1，待人工验收） |
+
 ## 家园场景图
 
 | 文件（art/scenes/） | 内容 | App imageset | 源图（vibe_images/） | 状态 |
