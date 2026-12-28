@@ -117,7 +117,8 @@ final class GameRulesActivitiesTests: XCTestCase {
         XCTAssertTrue(GameRules.canStartCourse(study, id: "swimming", at: start))
     }
 
-    func testAdvancedCourseGatingAndGraduateAward() {
+    func testAdvancedCourseGatingAndGraduateAward() throws {
+        let marine = try XCTUnwrap(CourseCatalog.course(id: "marine_studies"))
         var adv = makeState()
         adv.currency = 2400
         adv.education = .university
@@ -127,15 +128,37 @@ final class GameRulesActivitiesTests: XCTestCase {
         XCTAssertFalse(GameRules.canStartCourse(adv, id: "marine_studies", at: start))
         adv.attributes.intelligence = 56
         XCTAssertFalse(GameRules.canStartCourse(adv, id: "art_cultivation", at: start))
+        XCTAssertEqual(GameRules.tuitionDue(for: marine, state: adv, at: start), 2400)
         XCTAssertNil(GameRules.startCourse(&adv, id: "marine_studies", at: start))
         XCTAssertEqual(adv.currency, 0)
-        XCTAssertEqual(adv.activityEndAt, start.addingTimeInterval(14400))
-        GameRules.advance(&adv, by: 14400, floor: 0, startingAt: start)
-        XCTAssertEqual(adv.education, .graduate)
-        XCTAssertEqual(adv.attributes.intelligence, 76)
-        XCTAssertEqual(adv.growthXp, 80)
-        XCTAssertTrue(adv.achievements.contains("graduate_grad"))
-        XCTAssertTrue(adv.unlockedTitles.contains("path_of_learning"))
+        XCTAssertEqual(adv.activityEndAt, start.addingTimeInterval(1800))
+
+        for lesson in 1...4 {
+            let lessonStart = start.addingTimeInterval(Double(lesson - 1) * 1800)
+            let lessonEnd = lessonStart.addingTimeInterval(1800)
+            GameRules.advance(&adv, by: 1800, floor: 0, startingAt: lessonStart)
+            XCTAssertEqual(adv.growthXp, lesson * 20)
+            XCTAssertEqual(adv.counters.study, lesson)
+            if lesson < 4 {
+                XCTAssertEqual(adv.courseLessonProgress["marine_studies"], lesson)
+                XCTAssertEqual(adv.education, .university)
+                XCTAssertEqual(adv.attributes.intelligence, 56)
+                XCTAssertTrue(adv.completedCourses.isEmpty)
+                XCTAssertFalse(adv.memoir.contains { $0.id == "course_marine_studies" })
+                XCTAssertEqual(GameRules.tuitionDue(for: marine, state: adv, at: lessonEnd), 0)
+                XCTAssertTrue(GameRules.canStartCourse(adv, id: "marine_studies", at: lessonEnd))
+                XCTAssertNil(GameRules.startCourse(&adv, id: "marine_studies", at: lessonEnd))
+                XCTAssertEqual(adv.currency, 0)
+            } else {
+                XCTAssertNil(adv.courseLessonProgress["marine_studies"])
+                XCTAssertEqual(adv.education, .graduate)
+                XCTAssertEqual(adv.attributes.intelligence, 76)
+                XCTAssertEqual(adv.completedCourses, ["marine_studies"])
+                XCTAssertTrue(adv.memoir.contains { $0.id == "course_marine_studies" })
+                XCTAssertTrue(adv.achievements.contains("graduate_grad"))
+                XCTAssertTrue(adv.unlockedTitles.contains("path_of_learning"))
+            }
+        }
     }
 
     // MARK: - 联赛
@@ -216,15 +239,15 @@ final class GameRulesActivitiesTests: XCTestCase {
         XCTAssertEqual(GameRules.startAdventure(&state, id: "coral_reef", at: start), .requirementNotMet)
         XCTAssertEqual(GameRules.startAdventure(&state, id: "mangrove_hike", at: start), .requirementNotMet)
         XCTAssertEqual(GameRules.startAdventure(&state, id: "deep_sea_treasure", at: start), .requirementNotMet)
-        state.stats.energy = 19
+        state.stats.energy = 9
         XCTAssertFalse(GameRules.canStartAdventure(state, id: "shoal_walk"))
         XCTAssertEqual(GameRules.startAdventure(&state, id: "shoal_walk", at: start), .insufficientEnergy)
-        state.stats.energy = 20
+        state.stats.energy = 10
         XCTAssertTrue(GameRules.canStartAdventure(state, id: "shoal_walk"))
         XCTAssertNil(GameRules.startAdventure(&state, id: "shoal_walk", at: start))
         XCTAssertEqual(state.activity, .adventuring)
         XCTAssertEqual(state.activityID, "shoal_walk")
-        XCTAssertEqual(state.activityEndAt, start.addingTimeInterval(3600))
+        XCTAssertEqual(state.activityEndAt, start.addingTimeInterval(1800))
     }
 
     func testAdventureGatingByRequirements() {
@@ -243,25 +266,43 @@ final class GameRulesActivitiesTests: XCTestCase {
         var state = makeState()
         state.activity = .adventuring
         state.activityID = "shoal_walk"
-        state.activityEndAt = start.addingTimeInterval(3600)
-        let random = StubRandomSource([20, 0])
+        state.activityEndAt = start.addingTimeInterval(1800)
+        let random = StubRandomSource([10])
         let log = GameEventLog()
-        GameRules.advance(&state, by: 3600, floor: 0, startingAt: start, random: random, log: log)
+        GameRules.advance(&state, by: 1800, floor: 0, startingAt: start, random: random, log: log)
         XCTAssertEqual(state.activity, .idle)
-        XCTAssertEqual(state.currency, 120)
-        XCTAssertEqual(state.growthXp, 10)
-        XCTAssertEqual(state.stats.energy, 56, accuracy: 0.0001)
-        XCTAssertEqual(state.stats.satiety, 66, accuracy: 0.0001)
-        XCTAssertEqual(state.stats.cleanliness, 77, accuracy: 0.0001)
-        XCTAssertEqual(state.stats.mood, 77, accuracy: 0.0001)
-        XCTAssertEqual(state.inventory, ["seaweed_seed": 1])
+        XCTAssertEqual(state.currency, 110)
+        XCTAssertEqual(state.growthXp, 5)
+        XCTAssertEqual(state.stats.energy, 68, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.satiety, 73, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.cleanliness, 78.5, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.mood, 78.5, accuracy: 0.0001)
+        XCTAssertTrue(state.inventory.isEmpty)
+        XCTAssertEqual(state.adventureDropProgress, ["shoal_walk": 1])
         XCTAssertEqual(state.codex.locations, ["shoal_walk"])
         XCTAssertEqual(state.counters.adventure, 1)
         XCTAssertNil(state.daily.taskProgress["work_once"])
         XCTAssertTrue(state.memoir.contains { $0.id == "first_adventure" })
         XCTAssertTrue(state.achievements.contains("first_adventure"))
         XCTAssertEqual(log.events, [
-            .adventureCompleted(locationID: "shoal_walk", shells: 20, growth: 10, dropID: "seaweed_seed")
+            .adventureCompleted(locationID: "shoal_walk", shells: 10, growth: 5, dropID: "")
+        ])
+    }
+
+    func testAdventureDropEveryIntervalAndClearsCounter() {
+        var state = makeState()
+        state.adventureDropProgress["shoal_walk"] = 1
+        state.activity = .adventuring
+        state.activityID = "shoal_walk"
+        state.activityEndAt = start.addingTimeInterval(1800)
+        let random = StubRandomSource([10, 0])
+        let log = GameEventLog()
+        GameRules.advance(&state, by: 1800, floor: 0, startingAt: start, random: random, log: log)
+        XCTAssertEqual(state.currency, 110)
+        XCTAssertEqual(state.inventory, ["seaweed_seed": 1])
+        XCTAssertNil(state.adventureDropProgress["shoal_walk"])
+        XCTAssertEqual(log.events, [
+            .adventureCompleted(locationID: "shoal_walk", shells: 10, growth: 5, dropID: "seaweed_seed")
         ])
     }
 
@@ -269,22 +310,25 @@ final class GameRulesActivitiesTests: XCTestCase {
         var state = makeState()
         state.homeLevel = 5
         state.growthXp = 200
+        state.adventureDropProgress["coral_reef"] = 3
         state.activity = .adventuring
         state.activityID = "coral_reef"
-        state.activityEndAt = start.addingTimeInterval(7200)
+        state.activityEndAt = start.addingTimeInterval(1800)
         let random = StubRandomSource([50, 3])
         let log = GameEventLog()
-        GameRules.advance(&state, by: 7200, floor: 0, startingAt: start, random: random, log: log)
-        XCTAssertEqual(state.currency, 157)
-        XCTAssertEqual(state.growthXp, 224)
-        XCTAssertEqual(state.stats.energy, 37.8, accuracy: 0.0001)
-        XCTAssertEqual(state.stats.satiety, 57.8, accuracy: 0.0001)
-        XCTAssertEqual(state.stats.cleanliness, 64.6, accuracy: 0.0001)
+        GameRules.advance(&state, by: 1800, floor: 0, startingAt: start, random: random, log: log)
+        XCTAssertEqual(state.currency, 120)
+        XCTAssertEqual(state.growthXp, 206)
+        XCTAssertEqual(state.stats.energy, 69.2, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.satiety, 74.2, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.cleanliness, 75.65, accuracy: 0.0001)
+        XCTAssertEqual(state.stats.mood, 78.65, accuracy: 0.0001)
+        XCTAssertNil(state.adventureDropProgress["coral_reef"])
         XCTAssertEqual(state.codex.locations, ["coral_reef"])
         XCTAssertEqual(state.codex.souvenirs, ["coral_fragment"])
         XCTAssertTrue(state.inventory.isEmpty)
         XCTAssertEqual(log.events, [
-            .adventureCompleted(locationID: "coral_reef", shells: 57, growth: 24, dropID: "coral_fragment")
+            .adventureCompleted(locationID: "coral_reef", shells: 20, growth: 6, dropID: "coral_fragment")
         ])
     }
 

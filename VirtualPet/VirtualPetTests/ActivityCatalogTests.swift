@@ -8,11 +8,14 @@ final class ActivityCatalogTests: XCTestCase {
             "marine_researcher", "diving_coach", "aquarium_star", "deep_sea_captain"
         ])
         XCTAssertEqual(JobCatalog.jobs.map(\.duration), [
-            1800, 3600, 3600, 7200, 7200, 10800, 10800, 14400
+            1800, 1800, 1800, 1800, 1800, 1800, 1800, 1800
         ])
-        XCTAssertEqual(JobCatalog.jobs.map(\.rewardShells), [25, 70, 90, 220, 360, 570, 600, 1000])
-        XCTAssertEqual(JobCatalog.jobs.map(\.rewardGrowth), [8, 15, 18, 30, 45, 70, 70, 90])
-        XCTAssertEqual(JobCatalog.jobs.map(\.costEnergy), [25, 40, 30, 60, 60, 70, 70, 80])
+        XCTAssertEqual(JobCatalog.jobs.map(\.rewardShells), [25, 35, 45, 55, 90, 95, 100, 125])
+        XCTAssertEqual(JobCatalog.jobs.map(\.rewardGrowth), [8, 8, 9, 8, 11, 12, 12, 11])
+        XCTAssertEqual(JobCatalog.jobs.map(\.costEnergy), [25, 20, 15, 15, 15, 12, 12, 10])
+        XCTAssertEqual(JobCatalog.jobs.map(\.costSatiety), [10, 10, 8, 8, 6, 5, 4, 4])
+        XCTAssertEqual(JobCatalog.jobs.map(\.costCleanliness), [10, 8, 5, 6, 4, 4, 3, 3])
+        XCTAssertEqual(JobCatalog.jobs.map(\.costMood), [0, 5, 0, 4, 5, 0, 3, 3])
         XCTAssertEqual(JobCatalog.basicJobs.count, 5)
         XCTAssertEqual(JobCatalog.specialtyJobs.map(\.id), ["diving_coach", "aquarium_star", "deep_sea_captain"])
         XCTAssertEqual(JobCatalog.job(id: "deep_sea_captain")?.requiredIntelligence, 84)
@@ -29,8 +32,10 @@ final class ActivityCatalogTests: XCTestCase {
         ])
         XCTAssertEqual(CourseCatalog.courses.map(\.tuition), [100, 280, 1200, 20, 20, 25, 2400, 800, 800])
         XCTAssertEqual(CourseCatalog.courses.map(\.duration), [
-            1800, 3600, 7200, 1800, 1800, 1800, 14400, 14400, 14400
+            1800, 1800, 1800, 1800, 1800, 1800, 1800, 1800, 1800
         ])
+        XCTAssertEqual(CourseCatalog.courses.map(\.lessonCount), [1, 2, 4, 1, 1, 1, 4, 4, 4])
+        XCTAssertEqual(CourseCatalog.courses.map(\.growth), [10, 10, 10, 5, 5, 5, 20, 20, 20])
         XCTAssertEqual(CourseCatalog.basicCourses.count, 6)
         XCTAssertEqual(CourseCatalog.advancedCourses.count, 3)
         XCTAssertEqual(
@@ -85,10 +90,14 @@ final class ActivityCatalogTests: XCTestCase {
         XCTAssertEqual(AdventureCatalog.locations.map(\.id), [
             "shoal_walk", "coral_reef", "mangrove_hike", "deep_sea_treasure"
         ])
-        XCTAssertEqual(AdventureCatalog.locations.map(\.duration), [3600, 7200, 10800, 14400])
-        XCTAssertEqual(AdventureCatalog.locations.map(\.shellRange), [15...30, 40...70, 80...140, 200...300])
-        XCTAssertEqual(AdventureCatalog.locations.map(\.rewardGrowth), [10, 20, 35, 50])
-        XCTAssertEqual(AdventureCatalog.locations.map(\.costEnergy), [20, 35, 50, 70])
+        XCTAssertEqual(AdventureCatalog.locations.map(\.duration), [1800, 1800, 1800, 1800])
+        XCTAssertEqual(AdventureCatalog.locations.map(\.shellRange), [8...15, 10...18, 13...23, 25...38])
+        XCTAssertEqual(AdventureCatalog.locations.map(\.rewardGrowth), [5, 5, 6, 6])
+        XCTAssertEqual(AdventureCatalog.locations.map(\.costEnergy), [10, 9, 8, 9])
+        XCTAssertEqual(AdventureCatalog.locations.map(\.costSatiety), [5, 4, 4, 4])
+        XCTAssertEqual(AdventureCatalog.locations.map(\.costCleanliness), [0, 3, 3, 3])
+        XCTAssertEqual(AdventureCatalog.locations.map(\.costMood), [0, 0, 2, 2])
+        XCTAssertEqual(AdventureCatalog.locations.map(\.dropInterval), [2, 4, 6, 8])
         XCTAssertEqual(AdventureCatalog.locations.map(\.dropIDs), [
             ["seaweed_seed", "soap", "ball"],
             ["small_shrimp", "bubble_bath", "blocks", "coral_fragment"],
@@ -133,6 +142,7 @@ final class ActivityCatalogTests: XCTestCase {
 
     func testAchievementTitleAndCodexCatalog() {
         XCTAssertEqual(AchievementCatalog.achievements.count, 20)
+        XCTAssertEqual(AchievementCatalog.achievement(id: "work_master")?.detail, "累计完成 40 次打工")
         XCTAssertEqual(Set(AchievementCatalog.achievements.map(\.id)).count, 20)
         XCTAssertEqual(TitleCatalog.titles.count, 9)
         XCTAssertEqual(Set(TitleCatalog.titles.map(\.id)).count, 9)

@@ -19,8 +19,8 @@ final class QuestTests: XCTestCase {
         XCTAssertNil(DailyCommissionCatalog.commission(id: "nope"))
 
         XCTAssertEqual(WeeklyGoalCatalog.goals.map(\.id), ["weekly_work", "weekly_study", "weekly_adventure"])
-        XCTAssertEqual(WeeklyGoalCatalog.goals.map(\.name), ["完成 5 次打工", "完成 3 次学习", "完成 1 次冒险"])
-        XCTAssertEqual(WeeklyGoalCatalog.goals.map(\.target), [5, 3, 1])
+        XCTAssertEqual(WeeklyGoalCatalog.goals.map(\.name), ["完成 15 次打工", "完成 10 次学习", "完成 3 次冒险"])
+        XCTAssertEqual(WeeklyGoalCatalog.goals.map(\.target), [15, 10, 3])
         XCTAssertEqual(WeeklyGoalCatalog.goals.map(\.rewardShells), [60, 40, 40])
         XCTAssertEqual(WeeklyGoalCatalog.goals.map(\.rewardGrowth), [15, 15, 10])
         XCTAssertEqual(WeeklyGoalCatalog.goals.map(\.action), [.work, .study, .adventure])
@@ -181,8 +181,8 @@ final class QuestTests: XCTestCase {
         state.stats.energy = 80
         XCTAssertNil(GameRules.startAdventure(&state, id: "shoal_walk", at: base, calendar: TestCalendar.utc))
         GameRules.advance(
-            &state, by: 3600, floor: 0, startingAt: base, calendar: TestCalendar.utc,
-            random: StubRandomSource([20, 0])
+            &state, by: 1800, floor: 0, startingAt: base, calendar: TestCalendar.utc,
+            random: StubRandomSource([10])
         )
         XCTAssertEqual(state.daily.commissionProgress["travel_day"], 1)
         XCTAssertEqual(state.daily.commissionProgress, [
@@ -197,61 +197,70 @@ final class QuestTests: XCTestCase {
     func testWeeklyProgressAccumulatesAndClaims() {
         let base = TideDates.base
         var state = GameState(createdAt: base, petName: "小龟", calendar: TestCalendar.utc)
-        state.currency = 1000
+        state.currency = 5000
+        state.attributes = PetAttributes(intelligence: 24, physique: 12, charm: 12)
 
-        for offset in 0..<5 {
-            let startAt = base.addingTimeInterval(Double(offset) * 1800)
-            state.stats.energy = 100
-            XCTAssertNil(GameRules.startJob(&state, id: "flyer", at: startAt, calendar: TestCalendar.utc))
-            GameRules.advance(&state, by: 1800, floor: 0, startingAt: startAt, calendar: TestCalendar.utc)
+        var cursor = base
+        for _ in 0..<15 {
+            state.stats = PetStats()
+            XCTAssertNil(GameRules.startJob(&state, id: "flyer", at: cursor, calendar: TestCalendar.utc))
+            GameRules.advance(&state, by: 1800, floor: 0, startingAt: cursor, calendar: TestCalendar.utc)
+            cursor = cursor.addingTimeInterval(1800)
         }
-        let courseOffsets: [Double] = [9000, 10800, 12600]
-        let courseIDs = ["primary_school", "reading", "swimming"]
-        for (offset, id) in zip(courseOffsets, courseIDs) {
-            let startAt = base.addingTimeInterval(offset)
-            XCTAssertNil(GameRules.startCourse(&state, id: id, at: startAt, calendar: TestCalendar.utc))
-            GameRules.advance(&state, by: 1800, floor: 0, startingAt: startAt, calendar: TestCalendar.utc)
+        let courseIDs = [
+            "primary_school",
+            "middle_school", "middle_school",
+            "university", "university", "university", "university",
+            "reading", "swimming", "music"
+        ]
+        for id in courseIDs {
+            state.stats = PetStats()
+            XCTAssertNil(GameRules.startCourse(&state, id: id, at: cursor, calendar: TestCalendar.utc))
+            GameRules.advance(&state, by: 1800, floor: 0, startingAt: cursor, calendar: TestCalendar.utc)
+            cursor = cursor.addingTimeInterval(1800)
         }
-        let adventureStart = base.addingTimeInterval(14400)
-        state.stats.energy = 80
-        XCTAssertNil(GameRules.startAdventure(&state, id: "shoal_walk", at: adventureStart, calendar: TestCalendar.utc))
-        GameRules.advance(
-            &state, by: 3600, floor: 0, startingAt: adventureStart, calendar: TestCalendar.utc,
-            random: StubRandomSource([20, 0])
-        )
+        for _ in 0..<3 {
+            state.stats = PetStats()
+            XCTAssertNil(GameRules.startAdventure(&state, id: "shoal_walk", at: cursor, calendar: TestCalendar.utc))
+            GameRules.advance(
+                &state, by: 1800, floor: 0, startingAt: cursor, calendar: TestCalendar.utc,
+                random: StubRandomSource([10])
+            )
+            cursor = cursor.addingTimeInterval(1800)
+        }
 
         XCTAssertEqual(state.weekly.weekKey, "2027-01-11")
         XCTAssertEqual(state.weekly.progress, [
-            "weekly_work": 5, "weekly_study": 3, "weekly_adventure": 1
+            "weekly_work": 15, "weekly_study": 10, "weekly_adventure": 3
         ])
-        XCTAssertEqual(state.currency, 1005)
-        XCTAssertEqual(state.growthXp, 70)
+        XCTAssertEqual(state.daily.date, "2027-01-15")
 
-        let claimTime = base.addingTimeInterval(18000)
-        XCTAssertNil(GameRules.claimWeeklyGoal(&state, id: "weekly_work", at: claimTime, calendar: TestCalendar.utc))
-        XCTAssertEqual(state.currency, 1065)
-        XCTAssertEqual(state.growthXp, 85)
+        let beforeCurrency = state.currency
+        let beforeGrowth = state.growthXp
+        XCTAssertNil(GameRules.claimWeeklyGoal(&state, id: "weekly_work", at: cursor, calendar: TestCalendar.utc))
+        XCTAssertEqual(state.currency, beforeCurrency + 60)
+        XCTAssertEqual(state.growthXp, beforeGrowth + 15)
         XCTAssertEqual(state.weekly.claimed, ["weekly_work"])
         XCTAssertFalse(GameRules.canClaimWeeklyGoal(state, id: "weekly_work"))
         XCTAssertEqual(
-            GameRules.claimWeeklyGoal(&state, id: "weekly_work", at: claimTime, calendar: TestCalendar.utc),
+            GameRules.claimWeeklyGoal(&state, id: "weekly_work", at: cursor, calendar: TestCalendar.utc),
             .alreadyClaimed
         )
         XCTAssertEqual(
-            GameRules.claimWeeklyGoal(&state, id: "nope", at: claimTime, calendar: TestCalendar.utc),
+            GameRules.claimWeeklyGoal(&state, id: "nope", at: cursor, calendar: TestCalendar.utc),
             .unknownItem
         )
-        XCTAssertNil(GameRules.claimWeeklyGoal(&state, id: "weekly_study", at: claimTime, calendar: TestCalendar.utc))
-        XCTAssertEqual(state.currency, 1105)
-        XCTAssertEqual(state.growthXp, 100)
+        XCTAssertNil(GameRules.claimWeeklyGoal(&state, id: "weekly_study", at: cursor, calendar: TestCalendar.utc))
+        XCTAssertEqual(state.currency, beforeCurrency + 100)
+        XCTAssertEqual(state.growthXp, beforeGrowth + 30)
         XCTAssertNil(
-            GameRules.claimWeeklyGoal(&state, id: "weekly_adventure", at: claimTime, calendar: TestCalendar.utc)
+            GameRules.claimWeeklyGoal(&state, id: "weekly_adventure", at: cursor, calendar: TestCalendar.utc)
         )
-        XCTAssertEqual(state.currency, 1145)
-        XCTAssertEqual(state.growthXp, 110)
+        XCTAssertEqual(state.currency, beforeCurrency + 140)
+        XCTAssertEqual(state.growthXp, beforeGrowth + 40)
 
         var partial = GameState(createdAt: base, petName: "小龟", calendar: TestCalendar.utc)
-        partial.weekly.progress["weekly_work"] = 4
+        partial.weekly.progress["weekly_work"] = 14
         XCTAssertFalse(GameRules.canClaimWeeklyGoal(partial, id: "weekly_work"))
         XCTAssertEqual(
             GameRules.claimWeeklyGoal(&partial, id: "weekly_work", at: base, calendar: TestCalendar.utc),
@@ -343,7 +352,7 @@ final class QuestTests: XCTestCase {
         )
         state.weekly = WeeklyState(
             weekKey: GameRules.weekKey(for: tideDate, calendar: TestCalendar.utc),
-            progress: ["weekly_work": 5]
+            progress: ["weekly_work": 15]
         )
         XCTAssertNil(GameRules.claimCommission(&state, id: "part_time", at: tideDate, calendar: TestCalendar.utc))
         XCTAssertEqual(state.currency, 130)
@@ -371,7 +380,7 @@ final class QuestTests: XCTestCase {
         state.daily.commissionClaimed = ["part_time"]
         XCTAssertFalse(GameRules.hasClaimableTask(state))
 
-        state.weekly.progress["weekly_adventure"] = 1
+        state.weekly.progress["weekly_adventure"] = 3
         XCTAssertTrue(GameRules.hasClaimableWeeklyGoal(state))
         XCTAssertTrue(GameRules.hasClaimableTask(state))
         state.weekly.claimed = ["weekly_adventure"]
@@ -381,7 +390,7 @@ final class QuestTests: XCTestCase {
     func testWeeklyGoalClaimRecordProgressEvents() {
         let base = TideDates.base
         var state = GameState(createdAt: base, petName: "小龟", calendar: TestCalendar.utc)
-        state.weekly.progress["weekly_work"] = 5
+        state.weekly.progress["weekly_work"] = 15
         let snapshot = state
         let log = GameEventLog()
         XCTAssertNil(
@@ -389,7 +398,7 @@ final class QuestTests: XCTestCase {
         )
         GameRules.recordProgressEvents(before: snapshot, after: state, at: base, log: log)
         XCTAssertEqual(log.events, [.weeklyGoalClaimed(goalID: "weekly_work")])
-        XCTAssertEqual(GameEvent.weeklyGoalClaimed(goalID: "weekly_work").toastText, "领取「完成 5 次打工」奖励")
+        XCTAssertEqual(GameEvent.weeklyGoalClaimed(goalID: "weekly_work").toastText, "领取「完成 15 次打工」奖励")
         XCTAssertEqual(GameEvent.weeklyGoalClaimed(goalID: "weekly_work").soundEffect, .claim)
     }
 

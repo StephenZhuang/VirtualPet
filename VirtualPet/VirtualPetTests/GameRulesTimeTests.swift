@@ -240,4 +240,51 @@ final class GameRulesTimeTests: XCTestCase {
         XCTAssertEqual(state.stats.mood, 77, accuracy: 0.0001)
         XCTAssertEqual(state.stats.energy, 100, accuracy: 0.0001)
     }
+
+    func testSettleOfflineClampsLegacyLongActivityToThirtyMinutesFromNow() {
+        var state = makeState()
+        state.activity = .working
+        state.activityID = "flyer"
+        state.activityEndAt = start.addingTimeInterval(14400)
+        state.lastUpdatedAt = start
+        GameRules.settleOffline(&state, at: start.addingTimeInterval(600))
+        XCTAssertEqual(state.activity, .working)
+        XCTAssertEqual(state.activityEndAt, start.addingTimeInterval(2400))
+        XCTAssertEqual(state.currency, 100)
+        XCTAssertEqual(state.counters.work, 0)
+
+        GameRules.settleOffline(&state, at: start.addingTimeInterval(2400))
+        XCTAssertEqual(state.activity, .idle)
+        XCTAssertNil(state.activityID)
+        XCTAssertNil(state.activityEndAt)
+        XCTAssertEqual(state.currency, 125)
+        XCTAssertEqual(state.counters.work, 1)
+        XCTAssertEqual(state.growthXp, 8)
+    }
+
+    func testSettleOfflineClampsLegacyActivityBeforeClockRollback() {
+        var state = makeState()
+        state.activity = .working
+        state.activityID = "flyer"
+        state.activityEndAt = start.addingTimeInterval(14400)
+        state.lastUpdatedAt = start.addingTimeInterval(3600)
+        let rollback = start.addingTimeInterval(600)
+        GameRules.settleOffline(&state, at: rollback)
+        XCTAssertEqual(state.activity, .working)
+        XCTAssertEqual(state.activityEndAt, rollback.addingTimeInterval(1800))
+        XCTAssertEqual(state.lastUpdatedAt, rollback)
+        XCTAssertEqual(state.currency, 100)
+        XCTAssertEqual(state.counters.work, 0)
+    }
+
+    func testSettleOfflineLeavesValidThirtyMinuteActivityUnclamped() {
+        var state = makeState()
+        state.activity = .working
+        state.activityID = "flyer"
+        state.activityEndAt = start.addingTimeInterval(1800)
+        state.lastUpdatedAt = start
+        GameRules.settleOffline(&state, at: start.addingTimeInterval(600))
+        XCTAssertEqual(state.activity, .working)
+        XCTAssertEqual(state.activityEndAt, start.addingTimeInterval(1800))
+    }
 }

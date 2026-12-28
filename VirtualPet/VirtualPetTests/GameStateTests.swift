@@ -32,6 +32,8 @@ final class GameStateTests: XCTestCase {
         XCTAssertEqual(state.daily.commissionClaimed, [])
         XCTAssertEqual(state.weekly, WeeklyState(weekKey: GameRules.weekKey(for: now)))
         XCTAssertTrue(state.jobCounts.isEmpty)
+        XCTAssertTrue(state.courseLessonProgress.isEmpty)
+        XCTAssertTrue(state.adventureDropProgress.isEmpty)
     }
 
     func testDecodeFillsMissingFieldsAndClampsOutOfRangeValues() throws {
@@ -65,6 +67,8 @@ final class GameStateTests: XCTestCase {
         XCTAssertTrue(state.daily.commissionClaimed.isEmpty)
         XCTAssertEqual(state.weekly, WeeklyState())
         XCTAssertTrue(state.jobCounts.isEmpty)
+        XCTAssertTrue(state.courseLessonProgress.isEmpty)
+        XCTAssertTrue(state.adventureDropProgress.isEmpty)
     }
 
     func testCodableRoundTrip() throws {
@@ -80,6 +84,8 @@ final class GameStateTests: XCTestCase {
             weekKey: "2027-01-11", progress: ["weekly_work": 2], claimed: ["weekly_study"]
         )
         state.jobCounts = ["flyer": 7]
+        state.courseLessonProgress = ["middle_school": 1]
+        state.adventureDropProgress = ["shoal_walk": 1]
         let data = try JSONEncoder().encode(state)
         let decoded = try JSONDecoder().decode(GameState.self, from: data)
         XCTAssertEqual(decoded, state)
@@ -98,7 +104,9 @@ final class GameStateTests: XCTestCase {
             "taskClaimed": ["work_once"],
             "repeatableDone": ["reading"]
           },
-          "jobCounts": { "flyer": 3, "waiter": 0, "librarian": -2 }
+          "jobCounts": { "flyer": 3, "waiter": 0, "librarian": -2 },
+          "courseLessonProgress": { "middle_school": 1, "university": 0, "marine_studies": -2 },
+          "adventureDropProgress": { "shoal_walk": 1, "coral_reef": 0, "mangrove_hike": -3 }
         }
         """.data(using: .utf8)!
         let state = try JSONDecoder().decode(GameState.self, from: json)
@@ -110,6 +118,8 @@ final class GameStateTests: XCTestCase {
         XCTAssertTrue(state.daily.commissionProgress.isEmpty)
         XCTAssertTrue(state.daily.commissionClaimed.isEmpty)
         XCTAssertEqual(state.jobCounts, ["flyer": 3])
+        XCTAssertEqual(state.courseLessonProgress, ["middle_school": 1])
+        XCTAssertEqual(state.adventureDropProgress, ["shoal_walk": 1])
     }
 
     func testDecodePreservesUniversityEducationAndAllowsAttributeBackfill() throws {

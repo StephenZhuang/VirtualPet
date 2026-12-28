@@ -90,9 +90,9 @@ final class GameRulesActionsM2Tests: XCTestCase {
         let jobStart = courseStart.addingTimeInterval(1800)
         state.stats.energy = 80
         XCTAssertNil(GameRules.startJob(&state, id: "waiter", at: jobStart))
-        GameRules.advance(&state, by: 3600, floor: 0, startingAt: jobStart)
+        GameRules.advance(&state, by: 1800, floor: 0, startingAt: jobStart)
         XCTAssertEqual(state.onboarding.step, 6)
-        XCTAssertEqual(state.currency, 1141)
+        XCTAssertEqual(state.currency, 1106)
         XCTAssertTrue(state.achievements.contains("first_meet"))
         XCTAssertFalse(state.memoir.contains { $0.id.hasPrefix("stage_") && $0.id != "stage_juvenile" })
     }
@@ -128,7 +128,7 @@ final class GameRulesActionsM2Tests: XCTestCase {
         state.stats.energy = 80
         let waiterStart = flyerStart.addingTimeInterval(1800)
         XCTAssertNil(GameRules.startJob(&state, id: "waiter", at: waiterStart))
-        GameRules.advance(&state, by: 3600, floor: 0, startingAt: waiterStart)
+        GameRules.advance(&state, by: 1800, floor: 0, startingAt: waiterStart)
         XCTAssertEqual(state.onboarding.step, 6)
         XCTAssertTrue(state.achievements.contains("first_meet"))
     }
@@ -151,14 +151,14 @@ final class GameRulesActionsM2Tests: XCTestCase {
         state.stats.energy = 80
         let waiterStart = start.addingTimeInterval(1800)
         XCTAssertNil(GameRules.startJob(&state, id: "waiter", at: waiterStart))
-        GameRules.advance(&state, by: 3600, floor: 0, startingAt: waiterStart)
+        GameRules.advance(&state, by: 1800, floor: 0, startingAt: waiterStart)
         XCTAssertEqual(state.onboarding.step, 3)
         XCTAssertEqual(state.codex.jobs, ["waiter"])
 
         // 最后补做发传单：一次级联补记步骤 4、5、6
         state.stats.energy = 80
         let before = state
-        let flyerStart = waiterStart.addingTimeInterval(3600)
+        let flyerStart = waiterStart.addingTimeInterval(1800)
         let log = GameEventLog()
         XCTAssertNil(GameRules.startJob(&state, id: "flyer", at: flyerStart))
         GameRules.advance(&state, by: 1800, floor: 0, startingAt: flyerStart, log: log)

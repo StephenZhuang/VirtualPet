@@ -255,6 +255,8 @@ final class GameRulesProgressTests: XCTestCase {
         )
         state.weekly = WeeklyState(weekKey: "2027-01-11", progress: ["weekly_work": 2])
         state.jobCounts = ["flyer": 3]
+        state.courseLessonProgress = ["middle_school": 1]
+        state.adventureDropProgress = ["shoal_walk": 1]
 
         XCTAssertNil(
             GameRules.breedNextGeneration(&state, name: " 小豆 ", at: later, calendar: TestCalendar.utc)
@@ -277,6 +279,8 @@ final class GameRulesProgressTests: XCTestCase {
         XCTAssertEqual(state.counters, GameCounters())
         XCTAssertTrue(state.completedCourses.isEmpty)
         XCTAssertTrue(state.jobCounts.isEmpty)
+        XCTAssertTrue(state.courseLessonProgress.isEmpty)
+        XCTAssertTrue(state.adventureDropProgress.isEmpty)
         XCTAssertFalse(state.sicknessAidUsed)
         // codex.jobs 保留 flyer：新手链不重置，归一化按历史记录补记步骤 4（贝壳 +20）
         XCTAssertEqual(state.currency, 797)
@@ -320,5 +324,15 @@ final class GameRulesProgressTests: XCTestCase {
         XCTAssertTrue(state.memoir.contains { $0.id == "gen_born_3" })
         XCTAssertEqual(GameRules.memoirText(for: "gen_born_2", state: state), "第 2 代诞生：小豆")
         XCTAssertEqual(GameRules.memoirText(for: "gen_born_3", state: state), "第 3 代诞生：小圆")
+    }
+
+    func testWorkMasterRequiresFortyJobs() {
+        var state = makeState()
+        state.counters.work = 39
+        GameRules.evaluateProgress(&state, at: start)
+        XCTAssertFalse(state.achievements.contains("work_master"))
+        state.counters.work = 40
+        GameRules.evaluateProgress(&state, at: start)
+        XCTAssertTrue(state.achievements.contains("work_master"))
     }
 }

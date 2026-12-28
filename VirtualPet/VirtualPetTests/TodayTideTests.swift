@@ -96,33 +96,33 @@ final class TodayTideTests: XCTestCase {
         var state = GameState(createdAt: advDate, petName: "小龟", calendar: TestCalendar.utc)
         state.activity = .adventuring
         state.activityID = "shoal_walk"
-        state.activityEndAt = advDate.addingTimeInterval(3600)
+        state.activityEndAt = advDate.addingTimeInterval(1800)
         let log = GameEventLog()
         GameRules.advance(
-            &state, by: 3600, floor: 0, startingAt: advDate,
-            calendar: TestCalendar.utc, random: StubRandomSource([20, 0]), log: log
+            &state, by: 1800, floor: 0, startingAt: advDate,
+            calendar: TestCalendar.utc, random: StubRandomSource([10]), log: log
         )
-        XCTAssertEqual(state.currency, 130)
-        XCTAssertEqual(state.growthXp, 10)
+        XCTAssertEqual(state.currency, 115)
+        XCTAssertEqual(state.growthXp, 5)
         XCTAssertEqual(log.events, [
-            .adventureCompleted(locationID: "shoal_walk", shells: 30, growth: 10, dropID: "seaweed_seed")
+            .adventureCompleted(locationID: "shoal_walk", shells: 15, growth: 5, dropID: "")
         ])
 
         var palace = GameState(createdAt: advDate, petName: "小龟", calendar: TestCalendar.utc)
         palace.homeLevel = 5
         palace.activity = .adventuring
         palace.activityID = "shoal_walk"
-        palace.activityEndAt = advDate.addingTimeInterval(3600)
+        palace.activityEndAt = advDate.addingTimeInterval(1800)
         let palaceLog = GameEventLog()
-        // 21 可区分叠乘顺序：先潮汐后家园得 35，反序得 36
+        // 10 可区分叠乘顺序：先潮汐后家园得 17，反序得 16
         GameRules.advance(
-            &palace, by: 3600, floor: 0, startingAt: advDate,
-            calendar: TestCalendar.utc, random: StubRandomSource([21, 0]), log: palaceLog
+            &palace, by: 1800, floor: 0, startingAt: advDate,
+            calendar: TestCalendar.utc, random: StubRandomSource([10]), log: palaceLog
         )
-        XCTAssertEqual(palace.currency, 135)
-        XCTAssertEqual(palace.growthXp, 12)
+        XCTAssertEqual(palace.currency, 117)
+        XCTAssertEqual(palace.growthXp, 6)
         XCTAssertEqual(palaceLog.events, [
-            .adventureCompleted(locationID: "shoal_walk", shells: 35, growth: 12, dropID: "seaweed_seed")
+            .adventureCompleted(locationID: "shoal_walk", shells: 17, growth: 6, dropID: "")
         ])
     }
 
@@ -140,8 +140,8 @@ final class TodayTideTests: XCTestCase {
 
     func testAdventureTideJudgedAtCompletionAcrossMidnight() {
         let midnight = TideDates.date(for: .adventureShells).addingTimeInterval(-8 * 3600)
-        let startAt = midnight.addingTimeInterval(-1800)
-        let finishAt = midnight.addingTimeInterval(1800)
+        let startAt = midnight.addingTimeInterval(-900)
+        let finishAt = midnight.addingTimeInterval(900)
         XCTAssertEqual(TodayTide.tide(for: startAt, calendar: TestCalendar.utc), .workShells)
         XCTAssertEqual(TodayTide.tide(for: finishAt, calendar: TestCalendar.utc), .adventureShells)
         var state = GameState(createdAt: startAt, petName: "小龟", calendar: TestCalendar.utc)
@@ -150,14 +150,14 @@ final class TodayTideTests: XCTestCase {
         state.activityEndAt = finishAt
         let log = GameEventLog()
         GameRules.advance(
-            &state, by: 3600, floor: 0, startingAt: startAt,
-            calendar: TestCalendar.utc, random: StubRandomSource([20, 0]), log: log
+            &state, by: 1800, floor: 0, startingAt: startAt,
+            calendar: TestCalendar.utc, random: StubRandomSource([10]), log: log
         )
-        XCTAssertEqual(state.currency, 130)
-        XCTAssertEqual(state.growthXp, 10)
+        XCTAssertEqual(state.currency, 115)
+        XCTAssertEqual(state.growthXp, 5)
         XCTAssertEqual(state.daily.date, "2027-01-18")
         XCTAssertEqual(log.events, [
-            .adventureCompleted(locationID: "shoal_walk", shells: 30, growth: 10, dropID: "seaweed_seed")
+            .adventureCompleted(locationID: "shoal_walk", shells: 15, growth: 5, dropID: "")
         ])
     }
 

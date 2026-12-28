@@ -211,7 +211,7 @@ final class GameStoreEventsTests: XCTestCase {
         )
         saved.weekly = WeeklyState(
             weekKey: GameRules.weekKey(for: base),
-            progress: ["weekly_work": 5]
+            progress: ["weekly_work": 15]
         )
         let store = GameStore(clock: TestClock(base), repository: InMemorySaveRepository(.loaded(saved)))
         store.toasts.forEach { store.dismissToast($0.id) }
@@ -233,8 +233,21 @@ final class GameStoreEventsTests: XCTestCase {
         XCTAssertTrue(store.claimWeeklyGoal(id: "weekly_work"))
         XCTAssertEqual(store.state?.currency, 190)
         XCTAssertEqual(store.state?.growthXp, 23)
-        XCTAssertEqual(store.toasts.map(\.text), ["领取「完成 5 次打工」奖励"])
+        XCTAssertEqual(store.toasts.map(\.text), ["领取「完成 15 次打工」奖励"])
         XCTAssertEqual(sounds, [.claim, .claim])
         XCTAssertFalse(store.hasClaimableTaskReward)
+    }
+
+    func testAdventureCompletedToastIncludesDropOnlyWhenPresent() {
+        XCTAssertEqual(
+            GameEvent.adventureCompleted(locationID: "shoal_walk", shells: 10, growth: 5, dropID: "").toastText,
+            "「浅滩漫步」归来：贝壳 +10，成长值 +5"
+        )
+        XCTAssertEqual(
+            GameEvent.adventureCompleted(
+                locationID: "shoal_walk", shells: 10, growth: 5, dropID: "seaweed_seed"
+            ).toastText,
+            "「浅滩漫步」归来：贝壳 +10，成长值 +5，带回 海草种子"
+        )
     }
 }
