@@ -4,6 +4,7 @@ nonisolated enum GameRules {}
 
 nonisolated extension GameRules {
     static let maxOfflineInterval: TimeInterval = 7 * 24 * 60 * 60
+    static let maxActivityDuration: TimeInterval = 1800
     static let offlineAutoSleepIdleThreshold: TimeInterval = 3600
     static let sickThreshold = 30.0
 
@@ -126,6 +127,10 @@ nonisolated extension GameRules {
         random: RandomSource = SystemRandomSource(),
         log: GameEventLog? = nil
     ) {
+        if state.activity.isOccupied, let endAt = state.activityEndAt,
+           endAt > now.addingTimeInterval(maxActivityDuration) {
+            state.activityEndAt = now.addingTimeInterval(maxActivityDuration)
+        }
         guard now >= state.lastUpdatedAt else {
             state.lastUpdatedAt = now
             evaluateProgress(&state, at: now, calendar: calendar, log: log)
@@ -416,26 +421,42 @@ nonisolated extension GameRules {
         log: GameEventLog?
     ) {
         let tide = TodayTide.tide(for: now, calendar: calendar)
-        let attributeFactor = course.repeatable && tide.repeatableAttribute == course.capAttribute ? 2 : 1
         let growth = state.homeLevel >= 4 ? scaled(course.growth, by: homeLv4GrowthMultiplier) : course.growth
-        state.attributes.intelligence = min(100, state.attributes.intelligence + course.intelligenceGain * attributeFactor)
-        state.attributes.physique = min(100, state.attributes.physique + course.physiqueGain * attributeFactor)
-        state.attributes.charm = min(100, state.attributes.charm + course.charmGain * attributeFactor)
-        if let award = course.educationAward, award > state.education {
-            state.education = award
-        }
         state.growthXp += growth
         state.counters.study += 1
-        if !course.repeatable {
-            if !state.completedCourses.contains(course.id) {
-                state.completedCourses.append(course.id)
-            }
-            recordMemoir(&state, id: "course_\(course.id)", at: now)
-        }
         incrementDailyProgress(&state, taskID: "study_once", by: 1, at: now, calendar: calendar)
         incrementCommissionProgress(&state, action: .study, by: 1, at: now, calendar: calendar)
         incrementWeeklyProgress(&state, action: .study, by: 1, at: now, calendar: calendar)
-        completeOnboardingStepIfNeeded(&state, from: 4, condition: course.id == "primary_school", to: 5)
+        if course.repeatable {
+            let attributeFactor = tide.repeatableAttribute == course.capAttribute ? 2 : 1
+            state.attributes.intelligence = min(
+                100, state.attributes.intelligence + course.intelligenceGain * attributeFactor
+            )
+            state.attributes.physique = min(
+                100, state.attributes.physique + course.physiqueGain * attributeFactor
+            )
+            state.attributes.charm = min(
+                100, state.attributes.charm + course.charmGain * attributeFactor
+            )
+        } else {
+            let done = completedLessons(for: course, state: state)
+            if done + 1 < course.lessonCount {
+                state.courseLessonProgress[course.id] = done + 1
+            } else {
+                state.courseLessonProgress.removeValue(forKey: course.id)
+                state.attributes.intelligence = min(100, state.attributes.intelligence + course.intelligenceGain)
+                state.attributes.physique = min(100, state.attributes.physique + course.physiqueGain)
+                state.attributes.charm = min(100, state.attributes.charm + course.charmGain)
+                if let award = course.educationAward, award > state.education {
+                    state.education = award
+                }
+                if !state.completedCourses.contains(course.id) {
+                    state.completedCourses.append(course.id)
+                }
+                recordMemoir(&state, id: "course_\(course.id)", at: now)
+                completeOnboardingStepIfNeeded(&state, from: 4, condition: course.id == "primary_school", to: 5)
+            }
+        }
         log?.record(.courseCompleted(courseID: course.id, growth: growth))
     }
 
@@ -457,8 +478,14 @@ nonisolated extension GameRules {
             : location.rewardGrowth
         var dropID = ""
         if !location.dropIDs.isEmpty {
-            let index = random.nextInt(in: 0...(location.dropIDs.count - 1))
-            dropID = location.dropIDs[index]
+            let due = (state.adventureDropProgress[location.id] ?? 0) + 1
+            if due >= location.dropInterval {
+                let index = random.nextInt(in: 0...(location.dropIDs.count - 1))
+                dropID = location.dropIDs[index]
+                state.adventureDropProgress.removeValue(forKey: location.id)
+            } else {
+                state.adventureDropProgress[location.id] = due
+            }
         }
         applyCosts(
             &state.stats,

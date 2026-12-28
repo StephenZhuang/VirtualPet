@@ -76,15 +76,15 @@ nonisolated struct WeeklyGoalDefinition: Identifiable, Equatable {
 nonisolated enum WeeklyGoalCatalog {
     static let goals: [WeeklyGoalDefinition] = [
         .init(
-            id: "weekly_work", name: "完成 5 次打工", action: .work, target: 5,
+            id: "weekly_work", name: "完成 15 次打工", action: .work, target: 15,
             rewardShells: 60, rewardGrowth: 15, symbolName: "briefcase.fill"
         ),
         .init(
-            id: "weekly_study", name: "完成 3 次学习", action: .study, target: 3,
+            id: "weekly_study", name: "完成 10 次学习", action: .study, target: 10,
             rewardShells: 40, rewardGrowth: 15, symbolName: "book.fill"
         ),
         .init(
-            id: "weekly_adventure", name: "完成 1 次冒险", action: .adventure, target: 1,
+            id: "weekly_adventure", name: "完成 3 次冒险", action: .adventure, target: 3,
             rewardShells: 40, rewardGrowth: 10, symbolName: "map.fill"
         )
     ]

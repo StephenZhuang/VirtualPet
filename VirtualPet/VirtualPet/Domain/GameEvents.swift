@@ -56,10 +56,12 @@ nonisolated enum GameEvent: Equatable {
             return "完成「\(name)」：成长值 +\(growth)"
         case .adventureCompleted(let locationID, let shells, let growth, let dropID):
             let name = AdventureCatalog.location(id: locationID)?.name ?? locationID
+            let baseText = "「\(name)」归来：贝壳 +\(shells)，成长值 +\(growth)"
+            guard !dropID.isEmpty else { return baseText }
             let dropName = ItemCatalog.consumable(id: dropID)?.name
                 ?? AdventureCatalog.souvenir(id: dropID)?.name
                 ?? dropID
-            return "「\(name)」归来：贝壳 +\(shells)，成长值 +\(growth)，带回 \(dropName)"
+            return "\(baseText)，带回 \(dropName)"
         case .stageUp(let stage):
             return "成长为\(stage.displayName)！"
         case .levelUp(let level):

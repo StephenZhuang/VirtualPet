@@ -23,6 +23,7 @@ nonisolated struct AdventureLocation: Identifiable, Equatable {
     let costMood: Double
     let shellRange: ClosedRange<Int>
     let dropIDs: [String]
+    let dropInterval: Int
     let rewardGrowth: Int
 
     func requirementMet(by state: GameState) -> Bool {
@@ -74,32 +75,34 @@ nonisolated enum AdventureCatalog {
     static let locations: [AdventureLocation] = [
         .init(
             id: "shoal_walk", name: "浅滩漫步", symbolName: "water.waves",
-            duration: 3600, requiredStage: .baby, requiredEducation: .none,
+            duration: 1800, requiredStage: .baby, requiredEducation: .none,
             requiredIntelligence: 0, requiredPhysique: 0, requiredCharm: 0,
-            costEnergy: 20, costSatiety: 10, costCleanliness: 0, costMood: 0,
-            shellRange: 15...30, dropIDs: ["seaweed_seed", "soap", "ball"], rewardGrowth: 10
+            costEnergy: 10, costSatiety: 5, costCleanliness: 0, costMood: 0,
+            shellRange: 8...15, dropIDs: ["seaweed_seed", "soap", "ball"], dropInterval: 2, rewardGrowth: 5
         ),
         .init(
             id: "coral_reef", name: "珊瑚礁探索", symbolName: "sparkles",
-            duration: 7200, requiredStage: .juvenile, requiredEducation: .none,
+            duration: 1800, requiredStage: .juvenile, requiredEducation: .none,
             requiredIntelligence: 0, requiredPhysique: 0, requiredCharm: 0,
-            costEnergy: 35, costSatiety: 15, costCleanliness: 10, costMood: 0,
-            shellRange: 40...70, dropIDs: ["small_shrimp", "bubble_bath", "blocks", "coral_fragment"], rewardGrowth: 20
+            costEnergy: 9, costSatiety: 4, costCleanliness: 3, costMood: 0,
+            shellRange: 10...18, dropIDs: ["small_shrimp", "bubble_bath", "blocks", "coral_fragment"],
+            dropInterval: 4, rewardGrowth: 5
         ),
         .init(
             id: "mangrove_hike", name: "红树林远足", symbolName: "tree.fill",
-            duration: 10800, requiredStage: .baby, requiredEducation: .primary,
+            duration: 1800, requiredStage: .baby, requiredEducation: .primary,
             requiredIntelligence: 0, requiredPhysique: 8, requiredCharm: 0,
-            costEnergy: 50, costSatiety: 25, costCleanliness: 15, costMood: 10,
-            shellRange: 80...140, dropIDs: ["fruit_platter", "spa_package", "frisbee", "firefly_specimen"], rewardGrowth: 35
+            costEnergy: 8, costSatiety: 4, costCleanliness: 3, costMood: 2,
+            shellRange: 13...23, dropIDs: ["fruit_platter", "spa_package", "frisbee", "firefly_specimen"],
+            dropInterval: 6, rewardGrowth: 6
         ),
         .init(
             id: "deep_sea_treasure", name: "深海寻宝", symbolName: "diamond.fill",
-            duration: 14400, requiredStage: .baby, requiredEducation: .middle,
+            duration: 1800, requiredStage: .baby, requiredEducation: .middle,
             requiredIntelligence: 20, requiredPhysique: 0, requiredCharm: 0,
-            costEnergy: 70, costSatiety: 30, costCleanliness: 20, costMood: 15,
-            shellRange: 200...300, dropIDs: ["seafood_feast", "cold_medicine", "rc_sailboat", "pearl", "deep_sea_shell"],
-            rewardGrowth: 50
+            costEnergy: 9, costSatiety: 4, costCleanliness: 3, costMood: 2,
+            shellRange: 25...38, dropIDs: ["seafood_feast", "cold_medicine", "rc_sailboat", "pearl", "deep_sea_shell"],
+            dropInterval: 8, rewardGrowth: 6
         )
     ]
 

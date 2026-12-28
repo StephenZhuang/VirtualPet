@@ -62,7 +62,7 @@ nonisolated enum AchievementCatalog {
         .init(id: "middle_grad", name: "中学毕业", categoryName: "学识", detail: "获得中学学历", symbolName: "graduationcap.fill"),
         .init(id: "university_grad", name: "大学毕业", categoryName: "学识", detail: "获得大学学历", symbolName: "graduationcap.fill"),
         .init(id: "graduate_grad", name: "研究生毕业", categoryName: "学识", detail: "获得研究生学历", symbolName: "graduationcap.fill"),
-        .init(id: "work_master", name: "打工达人", categoryName: "职业", detail: "累计完成 20 次打工", symbolName: "briefcase.fill"),
+        .init(id: "work_master", name: "打工达人", categoryName: "职业", detail: "累计完成 40 次打工", symbolName: "briefcase.fill"),
         .init(id: "specialty_debut", name: "专精首秀", categoryName: "职业", detail: "完成任意 1 次专精岗位", symbolName: "star.fill"),
         .init(id: "rich_500", name: "小富翁", categoryName: "经济", detail: "持有贝壳达到 500", symbolName: "dollarsign.circle.fill"),
         .init(id: "rich_3000", name: "富甲一方", categoryName: "经济", detail: "持有贝壳达到 3000", symbolName: "dollarsign.circle.fill"),

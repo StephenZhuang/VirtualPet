@@ -160,7 +160,7 @@ nonisolated extension GameRules {
         case "middle_grad": return state.education >= .middle
         case "university_grad": return state.education >= .university
         case "graduate_grad": return state.education >= .graduate
-        case "work_master": return state.counters.work >= 20
+        case "work_master": return state.counters.work >= 40
         case "specialty_debut": return state.codex.jobs.contains { JobCatalog.specialtyJobIDs.contains($0) }
         case "rich_500": return state.currency >= 500
         case "rich_3000": return state.currency >= 3000
@@ -414,6 +414,8 @@ nonisolated extension GameRules {
         state.counters = GameCounters()
         state.completedCourses = []
         state.jobCounts = [:]
+        state.courseLessonProgress = [:]
+        state.adventureDropProgress = [:]
         state.sicknessAidUsed = false
         recordMemoir(&state, id: "gen_born_\(state.generation)", at: now)
         evaluateProgress(&state, at: now, calendar: calendar, log: log)

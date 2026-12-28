@@ -91,7 +91,8 @@ final class GameStore {
     }
 
     func payableTuition(for course: CourseDefinition) -> Int {
-        GameRules.tuition(for: course, at: clock.now)
+        guard let state else { return GameRules.tuition(for: course, at: clock.now) }
+        return GameRules.tuitionDue(for: course, state: state, at: clock.now)
     }
 
     func hasStudiedToday(courseID: String) -> Bool {

@@ -67,6 +67,8 @@ nonisolated struct GameState: Codable, Equatable {
     var counters: GameCounters
     var completedCourses: [String]
     var jobCounts: [String: Int]
+    var courseLessonProgress: [String: Int]
+    var adventureDropProgress: [String: Int]
     var generation: Int
     var lineage: [LineageRecord]
     var homeLevel: Int
@@ -81,6 +83,7 @@ nonisolated struct GameState: Codable, Equatable {
         case ownedDecorations, growthXp
         case attributes, education, daily, weekly, onboarding, sicknessAidUsed
         case achievements, counters, completedCourses, jobCounts
+        case courseLessonProgress, adventureDropProgress
         case generation, lineage, homeLevel, codex
         case unlockedTitles, equippedTitle, memoir
     }
@@ -111,6 +114,8 @@ nonisolated struct GameState: Codable, Equatable {
         self.counters = GameCounters()
         self.completedCourses = []
         self.jobCounts = [:]
+        self.courseLessonProgress = [:]
+        self.adventureDropProgress = [:]
         self.generation = 1
         self.lineage = []
         self.homeLevel = 1
@@ -147,6 +152,10 @@ nonisolated struct GameState: Codable, Equatable {
         completedCourses = try container.decodeIfPresent([String].self, forKey: .completedCourses) ?? []
         let rawJobCounts = try container.decodeIfPresent([String: Int].self, forKey: .jobCounts) ?? [:]
         jobCounts = rawJobCounts.filter { $0.value > 0 }
+        let rawLessonProgress = try container.decodeIfPresent([String: Int].self, forKey: .courseLessonProgress) ?? [:]
+        courseLessonProgress = rawLessonProgress.filter { $0.value > 0 }
+        let rawDropProgress = try container.decodeIfPresent([String: Int].self, forKey: .adventureDropProgress) ?? [:]
+        adventureDropProgress = rawDropProgress.filter { $0.value > 0 }
         generation = max(1, try container.decodeIfPresent(Int.self, forKey: .generation) ?? 1)
         lineage = try container.decodeIfPresent([LineageRecord].self, forKey: .lineage) ?? []
         homeLevel = min(5, max(1, try container.decodeIfPresent(Int.self, forKey: .homeLevel) ?? 1))

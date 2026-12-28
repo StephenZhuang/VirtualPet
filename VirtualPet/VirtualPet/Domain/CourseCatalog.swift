@@ -17,6 +17,7 @@ nonisolated struct CourseDefinition: Identifiable, Equatable {
     let requiredPhysique: Int
     let requiredCharm: Int
     let duration: TimeInterval
+    let lessonCount: Int
     let tuition: Int
     let repeatable: Bool
     let educationAward: EducationLevel?
@@ -59,6 +60,10 @@ nonisolated struct CourseDefinition: Identifiable, Equatable {
         if intelligenceGain > 0 { parts.append("智力 +\(intelligenceGain)") }
         if physiqueGain > 0 { parts.append("体魄 +\(physiqueGain)") }
         if charmGain > 0 { parts.append("魅力 +\(charmGain)") }
+        if lessonCount > 1 {
+            guard !parts.isEmpty else { return "每节成长值 \(growth)（共 \(lessonCount) 节）" }
+            return "每节成长值 \(growth)（共 \(lessonCount) 节）、结业：\(parts.joined(separator: "、"))"
+        }
         parts.append("成长值 \(growth)")
         return parts.joined(separator: "、")
     }
@@ -69,56 +74,56 @@ nonisolated enum CourseCatalog {
         .init(
             id: "primary_school", name: "小学课程", category: .basic,
             requiredEducation: .none, requiredIntelligence: 0, requiredPhysique: 0, requiredCharm: 0,
-            duration: 1800, tuition: 100, repeatable: false, educationAward: .primary,
+            duration: 1800, lessonCount: 1, tuition: 100, repeatable: false, educationAward: .primary,
             intelligenceGain: 8, physiqueGain: 0, charmGain: 0, growth: 10, symbolName: "book.fill"
         ),
         .init(
             id: "middle_school", name: "中学课程", category: .basic,
             requiredEducation: .primary, requiredIntelligence: 16, requiredPhysique: 0, requiredCharm: 0,
-            duration: 3600, tuition: 280, repeatable: false, educationAward: .middle,
-            intelligenceGain: 12, physiqueGain: 0, charmGain: 0, growth: 20, symbolName: "backpack.fill"
+            duration: 1800, lessonCount: 2, tuition: 280, repeatable: false, educationAward: .middle,
+            intelligenceGain: 12, physiqueGain: 0, charmGain: 0, growth: 10, symbolName: "backpack.fill"
         ),
         .init(
             id: "university", name: "大学课程", category: .basic,
             requiredEducation: .middle, requiredIntelligence: 32, requiredPhysique: 12, requiredCharm: 12,
-            duration: 7200, tuition: 1200, repeatable: false, educationAward: .university,
-            intelligenceGain: 16, physiqueGain: 0, charmGain: 5, growth: 40, symbolName: "building.columns.fill"
+            duration: 1800, lessonCount: 4, tuition: 1200, repeatable: false, educationAward: .university,
+            intelligenceGain: 16, physiqueGain: 0, charmGain: 5, growth: 10, symbolName: "building.columns.fill"
         ),
         .init(
             id: "reading", name: "阅读课", category: .basic,
             requiredEducation: .none, requiredIntelligence: 0, requiredPhysique: 0, requiredCharm: 0,
-            duration: 1800, tuition: 20, repeatable: true, educationAward: nil,
+            duration: 1800, lessonCount: 1, tuition: 20, repeatable: true, educationAward: nil,
             intelligenceGain: 4, physiqueGain: 0, charmGain: 0, growth: 5, symbolName: "text.book.closed.fill"
         ),
         .init(
             id: "swimming", name: "游泳课", category: .basic,
             requiredEducation: .none, requiredIntelligence: 0, requiredPhysique: 0, requiredCharm: 0,
-            duration: 1800, tuition: 20, repeatable: true, educationAward: nil,
+            duration: 1800, lessonCount: 1, tuition: 20, repeatable: true, educationAward: nil,
             intelligenceGain: 0, physiqueGain: 4, charmGain: 0, growth: 5, symbolName: "figure.pool.swim"
         ),
         .init(
             id: "music", name: "音乐课", category: .basic,
             requiredEducation: .none, requiredIntelligence: 0, requiredPhysique: 0, requiredCharm: 0,
-            duration: 1800, tuition: 25, repeatable: true, educationAward: nil,
+            duration: 1800, lessonCount: 1, tuition: 25, repeatable: true, educationAward: nil,
             intelligenceGain: 0, physiqueGain: 0, charmGain: 4, growth: 5, symbolName: "music.note"
         ),
         .init(
             id: "marine_studies", name: "海洋学进修", category: .advanced,
             requiredEducation: .university, requiredIntelligence: 56, requiredPhysique: 0, requiredCharm: 0,
-            duration: 14400, tuition: 2400, repeatable: false, educationAward: .graduate,
-            intelligenceGain: 20, physiqueGain: 0, charmGain: 0, growth: 80, symbolName: "fish.fill"
+            duration: 1800, lessonCount: 4, tuition: 2400, repeatable: false, educationAward: .graduate,
+            intelligenceGain: 20, physiqueGain: 0, charmGain: 0, growth: 20, symbolName: "fish.fill"
         ),
         .init(
             id: "art_cultivation", name: "艺术修养进修", category: .advanced,
             requiredEducation: .university, requiredIntelligence: 0, requiredPhysique: 0, requiredCharm: 20,
-            duration: 14400, tuition: 800, repeatable: false, educationAward: nil,
-            intelligenceGain: 0, physiqueGain: 0, charmGain: 20, growth: 80, symbolName: "paintpalette.fill"
+            duration: 1800, lessonCount: 4, tuition: 800, repeatable: false, educationAward: nil,
+            intelligenceGain: 0, physiqueGain: 0, charmGain: 20, growth: 20, symbolName: "paintpalette.fill"
         ),
         .init(
             id: "sports_science", name: "运动科学进修", category: .advanced,
             requiredEducation: .university, requiredIntelligence: 0, requiredPhysique: 20, requiredCharm: 0,
-            duration: 14400, tuition: 800, repeatable: false, educationAward: nil,
-            intelligenceGain: 0, physiqueGain: 20, charmGain: 0, growth: 80, symbolName: "dumbbell.fill"
+            duration: 1800, lessonCount: 4, tuition: 800, repeatable: false, educationAward: nil,
+            intelligenceGain: 0, physiqueGain: 20, charmGain: 0, growth: 20, symbolName: "dumbbell.fill"
         )
     ]
 

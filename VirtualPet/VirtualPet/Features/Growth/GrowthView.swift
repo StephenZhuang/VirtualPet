@@ -146,11 +146,27 @@ struct GrowthView: View {
     }
 
     private func courseCard(_ course: CourseDefinition, state: GameState) -> some View {
-        var details = [
-            "门槛：\(course.requirementText)",
-            "时长：\(course.durationText)　学费 \(store.payableTuition(for: course)) 贝壳",
-            "收益：\(course.rewardText)"
-        ]
+        let done = GameRules.completedLessons(for: course, state: state)
+        var details: [String]
+        if done > 0 {
+            details = [
+                "门槛：\(course.requirementText)",
+                "时长：\(course.durationText) × \(course.lessonCount) 节　进度：第 \(done + 1)/\(course.lessonCount) 节　学费：已缴",
+                "收益：\(course.rewardText)"
+            ]
+        } else if course.lessonCount > 1 {
+            details = [
+                "门槛：\(course.requirementText)",
+                "时长：\(course.durationText) × \(course.lessonCount) 节　进度：第 1/\(course.lessonCount) 节　学费 \(store.payableTuition(for: course)) 贝壳",
+                "收益：\(course.rewardText)"
+            ]
+        } else {
+            details = [
+                "门槛：\(course.requirementText)",
+                "时长：\(course.durationText)　学费 \(store.payableTuition(for: course)) 贝壳",
+                "收益：\(course.rewardText)"
+            ]
+        }
         if course.repeatable {
             details.append("每日 1 次上限")
         }
@@ -169,6 +185,11 @@ struct GrowthView: View {
         }
         if GameRules.courseAlreadyCompleted(course, state: state) {
             return ActionStatus(title: "已完成", enabled: false)
+        }
+        if GameRules.completedLessons(for: course, state: state) > 0 {
+            if let busy = busyTitle(state) { return ActionStatus(title: busy, enabled: false) }
+            if state.isSick { return ActionStatus(title: "生病中", enabled: false) }
+            return ActionStatus(title: "继续", enabled: true)
         }
         if GameRules.courseAttributeMaxed(course, state: state) {
             return ActionStatus(title: "已满级", enabled: false)
@@ -241,7 +262,7 @@ struct GrowthView: View {
                 "门槛：\(location.requirementText)",
                 "时长：\(location.durationText)　消耗：\(location.costText)",
                 "带回：\(location.rewardText)",
-                "掉落：\(location.dropNames.joined(separator: "、"))"
+                "掉落：\(location.dropNames.joined(separator: "、"))（每 \(location.dropInterval) 次必掉 1 件，进度 \(state.adventureDropProgress[location.id] ?? 0)/\(location.dropInterval)）"
             ],
             status: adventureStatus(location, state: state)
         ) { _ = store.startAdventure(id: location.id) }

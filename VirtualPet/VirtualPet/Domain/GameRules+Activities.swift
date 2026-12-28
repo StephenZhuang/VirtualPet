@@ -28,7 +28,7 @@ nonisolated extension GameRules {
         return nil
     }
 
-    static let jobStarsPerLevel = 5
+    static let jobStarsPerLevel = 10
     static let jobMaxStars = 5
 
     static func jobStars(count: Int) -> Int {
@@ -52,6 +52,12 @@ nonisolated extension GameRules {
         return false
     }
 
+    /// 非重复短课链已完成的节数（0 … N−1）
+    static func completedLessons(for course: CourseDefinition, state: GameState) -> Int {
+        guard !course.repeatable else { return 0 }
+        return min(max(0, state.courseLessonProgress[course.id] ?? 0), max(0, course.lessonCount - 1))
+    }
+
     static func courseAttributeMaxed(_ course: CourseDefinition, state: GameState) -> Bool {
         guard let attribute = course.capAttribute else { return false }
         return attribute.value(in: state.attributes) >= 100
@@ -64,6 +70,7 @@ nonisolated extension GameRules {
         calendar: Calendar = .current
     ) -> Bool {
         guard state.activity == .idle, !isSick(state), let course = CourseCatalog.course(id: id) else { return false }
+        if completedLessons(for: course, state: state) > 0 { return true }
         guard course.requirementMet(by: state) else { return false }
         guard !courseAlreadyCompleted(course, state: state) else { return false }
         guard !courseAttributeMaxed(course, state: state) else { return false }
@@ -83,18 +90,21 @@ nonisolated extension GameRules {
         guard state.activity == .idle else { return .notIdle }
         guard !isSick(state) else { return .conditionNotMet }
         guard let course = CourseCatalog.course(id: id) else { return .unknownItem }
-        guard course.requirementMet(by: state) else { return .requirementNotMet }
-        guard !courseAlreadyCompleted(course, state: state) else { return .alreadyCompleted }
-        guard !courseAttributeMaxed(course, state: state) else { return .attributeMaxed }
-        refreshDailyIfNeeded(&state, at: now, calendar: calendar)
-        if course.repeatable, hasStudiedRepeatableToday(state, courseID: id, at: now, calendar: calendar) {
-            return .alreadyStudiedToday
-        }
-        let cost = tuition(for: course, at: now, calendar: calendar)
-        guard state.currency >= cost else { return .insufficientShells }
-        state.currency -= cost
-        if course.repeatable {
-            state.daily.repeatableDone.append(id)
+        let continuing = completedLessons(for: course, state: state) > 0
+        if !continuing {
+            guard course.requirementMet(by: state) else { return .requirementNotMet }
+            guard !courseAlreadyCompleted(course, state: state) else { return .alreadyCompleted }
+            guard !courseAttributeMaxed(course, state: state) else { return .attributeMaxed }
+            refreshDailyIfNeeded(&state, at: now, calendar: calendar)
+            if course.repeatable, hasStudiedRepeatableToday(state, courseID: id, at: now, calendar: calendar) {
+                return .alreadyStudiedToday
+            }
+            let cost = tuition(for: course, at: now, calendar: calendar)
+            guard state.currency >= cost else { return .insufficientShells }
+            state.currency -= cost
+            if course.repeatable {
+                state.daily.repeatableDone.append(id)
+            }
         }
         state.activity = .studying
         state.activityID = id
@@ -106,6 +116,15 @@ nonisolated extension GameRules {
         TodayTide.tide(for: now, calendar: calendar) == .tuition
             ? scaled(course.tuition, by: tuitionTideMultiplier)
             : course.tuition
+    }
+
+    static func tuitionDue(
+        for course: CourseDefinition,
+        state: GameState,
+        at now: Date,
+        calendar: Calendar = .current
+    ) -> Int {
+        completedLessons(for: course, state: state) > 0 ? 0 : tuition(for: course, at: now, calendar: calendar)
     }
 
     static func hasStudiedRepeatableToday(
