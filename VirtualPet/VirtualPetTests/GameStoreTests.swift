@@ -251,4 +251,188 @@ final class GameStoreTests: XCTestCase {
         XCTAssertEqual(repo.savedStates.count, savedCountBefore + 1)
         XCTAssertEqual(repo.savedStates.last?.counters.work, 1)
     }
+
+    func testStoreExposesBatchMaxCountsAndStartsWithChosenCount() {
+        let saved = GameState(createdAt: base, petName: "小龟")
+        let store = GameStore(clock: TestClock(base), repository: InMemorySaveRepository(.loaded(saved)))
+        XCTAssertEqual(store.maxJobCount(id: "flyer"), 3)
+        XCTAssertEqual(store.maxJobCount(id: "nope"), 0)
+        XCTAssertEqual(store.maxAdventureCount(id: "shoal_walk"), 6)
+        XCTAssertEqual(store.maxCourseCount(id: "primary_school"), 1)
+        XCTAssertEqual(store.maxCourseCount(id: "middle_school"), 0)
+        XCTAssertFalse(store.canCancelRemainingActivity)
+
+        XCTAssertFalse(store.startJob(id: "flyer", count: 0))
+        XCTAssertEqual(store.state?.activity, .idle)
+        XCTAssertEqual(store.state?.activityTotalCount, 0)
+        XCTAssertEqual(store.state?.activityRemainingCount, 0)
+        XCTAssertFalse(store.startJob(id: "flyer", count: 4))
+        XCTAssertEqual(store.state?.activity, .idle)
+        XCTAssertEqual(store.state?.activityTotalCount, 0)
+        XCTAssertEqual(store.state?.activityRemainingCount, 0)
+
+        XCTAssertTrue(store.startJob(id: "flyer", count: 3))
+        XCTAssertEqual(store.state?.activity, .working)
+        XCTAssertEqual(store.state?.activityID, "flyer")
+        XCTAssertEqual(store.state?.activityEndAt, base.addingTimeInterval(1800))
+        XCTAssertEqual(store.state?.activityTotalCount, 3)
+        XCTAssertEqual(store.state?.activityRemainingCount, 2)
+        XCTAssertTrue(store.canCancelRemainingActivity)
+        XCTAssertFalse(store.startJob(id: "flyer"))
+        XCTAssertEqual(store.state?.activityTotalCount, 3)
+        XCTAssertEqual(store.state?.activityRemainingCount, 2)
+    }
+
+    func testStoreBatchCourseAndAdventureCounts() {
+        let store = GameStore(clock: TestClock(base), repository: InMemorySaveRepository(.empty))
+        XCTAssertTrue(store.completeOnboarding(name: "小龟"))
+        XCTAssertEqual(store.maxAdventureCount(id: "shoal_walk"), 6)
+        XCTAssertTrue(store.startAdventure(id: "shoal_walk", count: 2))
+        XCTAssertEqual(store.state?.activity, .adventuring)
+        XCTAssertEqual(store.state?.activityID, "shoal_walk")
+        XCTAssertEqual(store.state?.activityEndAt, base.addingTimeInterval(1800))
+        XCTAssertEqual(store.state?.activityTotalCount, 2)
+        XCTAssertEqual(store.state?.activityRemainingCount, 1)
+        XCTAssertTrue(store.canCancelRemainingActivity)
+
+        var saved = GameState(createdAt: base, petName: "小龟")
+        saved.education = .primary
+        saved.attributes.intelligence = 16
+        saved.currency = 280
+        let courseStore = GameStore(
+            clock: TestClock(base), repository: InMemorySaveRepository(.loaded(saved))
+        )
+        XCTAssertEqual(courseStore.maxCourseCount(id: "middle_school"), 2)
+        XCTAssertTrue(courseStore.startCourse(id: "middle_school", count: 2))
+        XCTAssertEqual(courseStore.state?.activity, .studying)
+        XCTAssertEqual(courseStore.state?.activityID, "middle_school")
+        XCTAssertEqual(courseStore.state?.activityEndAt, base.addingTimeInterval(1800))
+        XCTAssertEqual(courseStore.state?.activityTotalCount, 2)
+        XCTAssertEqual(courseStore.state?.activityRemainingCount, 1)
+        XCTAssertEqual(courseStore.maxCourseCount(id: "middle_school"), 0)
+    }
+
+    func testStoreCancelRemainingActivityEmitsToastAndPersists() {
+        var saved = GameState(createdAt: base, petName: "小龟")
+        saved.activity = .working
+        saved.activityID = "flyer"
+        saved.activityEndAt = base.addingTimeInterval(1800)
+        saved.activityTotalCount = 3
+        saved.activityRemainingCount = 2
+        saved.lastUpdatedAt = base
+        let repo = InMemorySaveRepository(.loaded(saved))
+        let store = GameStore(clock: TestClock(base), repository: repo)
+        var sounds: [SoundEffect] = []
+        store.onSound = { sounds.append($0) }
+        XCTAssertTrue(store.canCancelRemainingActivity)
+        let savedCountBefore = repo.savedStates.count
+
+        XCTAssertTrue(store.cancelRemainingActivity())
+        XCTAssertEqual(store.state?.activity, .working)
+        XCTAssertEqual(store.state?.activityID, "flyer")
+        XCTAssertEqual(store.state?.activityEndAt, base.addingTimeInterval(1800))
+        XCTAssertEqual(store.state?.activityTotalCount, 1)
+        XCTAssertEqual(store.state?.activityRemainingCount, 0)
+        XCTAssertEqual(store.toasts.map(\.text), ["已取消剩余 2 次「发传单」"])
+        XCTAssertTrue(sounds.isEmpty)
+        XCTAssertEqual(repo.savedStates.count, savedCountBefore + 1)
+        XCTAssertEqual(repo.savedStates.last?.activityTotalCount, 1)
+        XCTAssertEqual(repo.savedStates.last?.activityRemainingCount, 0)
+
+        XCTAssertFalse(store.canCancelRemainingActivity)
+        XCTAssertFalse(store.cancelRemainingActivity())
+        XCTAssertEqual(store.toasts.count, 1)
+    }
+
+    func testStoreTickAdvancesBatchAndPersists() {
+        let repo = InMemorySaveRepository(.empty)
+        let clock = TestClock(base)
+        let store = GameStore(clock: clock, repository: repo)
+        XCTAssertTrue(store.completeOnboarding(name: "小龟"))
+        XCTAssertEqual(store.maxJobCount(id: "flyer"), 3)
+        XCTAssertTrue(store.startJob(id: "flyer", count: 3))
+        XCTAssertEqual(store.state?.activityTotalCount, 3)
+        XCTAssertEqual(store.state?.activityRemainingCount, 2)
+
+        clock.now = base.addingTimeInterval(1800)
+        let savedCountBefore = repo.savedStates.count
+        store.tick()
+        XCTAssertEqual(store.state?.activity, .working)
+        XCTAssertEqual(store.state?.activityID, "flyer")
+        XCTAssertEqual(store.state?.activityEndAt, base.addingTimeInterval(3600))
+        XCTAssertEqual(store.state?.activityTotalCount, 3)
+        XCTAssertEqual(store.state?.activityRemainingCount, 1)
+        XCTAssertEqual(store.state?.currency, 125)
+        XCTAssertEqual(store.state?.growthXp, 8)
+        XCTAssertEqual(store.state?.counters.work, 1)
+        XCTAssertEqual(repo.savedStates.count, savedCountBefore + 1)
+        XCTAssertTrue(store.toasts.contains { $0.text.hasPrefix("完成「发传单」") })
+
+        clock.now = base.addingTimeInterval(3600)
+        store.tick()
+        XCTAssertEqual(store.state?.activity, .working)
+        XCTAssertEqual(store.state?.activityEndAt, base.addingTimeInterval(5400))
+        XCTAssertEqual(store.state?.activityRemainingCount, 0)
+        XCTAssertEqual(store.state?.counters.work, 2)
+
+        clock.now = base.addingTimeInterval(5400)
+        store.tick()
+        XCTAssertEqual(store.state?.activity, .idle)
+        XCTAssertNil(store.state?.activityID)
+        XCTAssertNil(store.state?.activityEndAt)
+        XCTAssertEqual(store.state?.activityTotalCount, 0)
+        XCTAssertEqual(store.state?.activityRemainingCount, 0)
+        XCTAssertEqual(store.state?.counters.work, 3)
+        XCTAssertEqual(store.state?.jobCounts["flyer"], 3)
+        XCTAssertEqual(store.state?.stats.energy ?? 1, 0, accuracy: 0.0001)
+        XCTAssertEqual(store.toasts.filter { $0.text.hasPrefix("完成「发传单」") }.count, 3)
+        XCTAssertEqual(repo.savedStates.last?.counters.work, 3)
+        XCTAssertEqual(repo.savedStates.last?.activityTotalCount, 0)
+        XCTAssertEqual(repo.savedStates.last?.activityRemainingCount, 0)
+    }
+
+    func testStoreCancelAfterUnitCompletionTargetsQueuedRemaining() {
+        let repo = InMemorySaveRepository(.empty)
+        let clock = TestClock(base)
+        let store = GameStore(clock: clock, repository: repo)
+        XCTAssertTrue(store.completeOnboarding(name: "小龟"))
+        XCTAssertTrue(store.startJob(id: "flyer", count: 3))
+        clock.now = base.addingTimeInterval(1800)
+        store.tick()
+        XCTAssertEqual(store.state?.activityRemainingCount, 1)
+        XCTAssertTrue(store.canCancelRemainingActivity)
+
+        XCTAssertTrue(store.cancelRemainingActivity())
+        XCTAssertEqual(store.state?.activityEndAt, base.addingTimeInterval(3600))
+        XCTAssertEqual(store.state?.activityTotalCount, 2)
+        XCTAssertEqual(store.state?.activityRemainingCount, 0)
+        XCTAssertEqual(store.toasts.last?.text, "已取消剩余 1 次「发传单」")
+
+        clock.now = base.addingTimeInterval(3600)
+        store.tick()
+        XCTAssertEqual(store.state?.activity, .idle)
+        XCTAssertEqual(store.state?.activityTotalCount, 0)
+        XCTAssertEqual(store.state?.activityRemainingCount, 0)
+        XCTAssertEqual(store.state?.counters.work, 2)
+        XCTAssertEqual(store.state?.currency, 150)
+    }
+
+    func testStoreCancelRemainingFailsWhenBatchAlreadyFinishedByTime() {
+        let repo = InMemorySaveRepository(.empty)
+        let clock = TestClock(base)
+        let store = GameStore(clock: clock, repository: repo)
+        XCTAssertTrue(store.completeOnboarding(name: "小龟"))
+        XCTAssertTrue(store.startJob(id: "flyer", count: 2))
+        clock.now = base.addingTimeInterval(5400)
+        XCTAssertFalse(store.cancelRemainingActivity())
+        XCTAssertEqual(store.state?.activity, .idle)
+        XCTAssertNil(store.state?.activityID)
+        XCTAssertEqual(store.state?.activityTotalCount, 0)
+        XCTAssertEqual(store.state?.activityRemainingCount, 0)
+        XCTAssertEqual(store.state?.counters.work, 2)
+        XCTAssertEqual(store.state?.currency, 150)
+        XCTAssertEqual(store.state?.growthXp, 16)
+        XCTAssertFalse(store.toasts.contains { $0.text.hasPrefix("已取消剩余") })
+        XCTAssertEqual(store.toasts.filter { $0.text.hasPrefix("完成「发传单」") }.count, 2)
+    }
 }

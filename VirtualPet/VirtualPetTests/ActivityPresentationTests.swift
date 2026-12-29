@@ -107,4 +107,44 @@ final class ActivityPresentationTests: XCTestCase {
         XCTAssertNil(occupation(activity: .studying, id: "nope"))
         XCTAssertNil(occupation(activity: .adventuring, id: "nope"))
     }
+
+    func testOccupationTracksBatchIndexTotalAndRemaining() {
+        var state = GameState(createdAt: Date(timeIntervalSince1970: 0), petName: "测试")
+        state.activity = .working
+        state.activityID = "flyer"
+        state.activityEndAt = Date(timeIntervalSince1970: 3600)
+
+        let single = state.activeOccupation
+        XCTAssertEqual(single?.index, 1)
+        XCTAssertEqual(single?.totalCount, 1)
+        XCTAssertEqual(single?.remainingCount, 0)
+
+        state.activityTotalCount = 4
+        state.activityRemainingCount = 2
+        let mid = state.activeOccupation
+        XCTAssertEqual(mid?.index, 2)
+        XCTAssertEqual(mid?.totalCount, 4)
+        XCTAssertEqual(mid?.remainingCount, 2)
+
+        state.activityTotalCount = 2
+        state.activityRemainingCount = 0
+        let last = state.activeOccupation
+        XCTAssertEqual(last?.index, 2)
+        XCTAssertEqual(last?.totalCount, 2)
+        XCTAssertEqual(last?.remainingCount, 0)
+
+        state.activityTotalCount = 3
+        state.activityRemainingCount = 9
+        let clamped = state.activeOccupation
+        XCTAssertEqual(clamped?.index, 1)
+        XCTAssertEqual(clamped?.totalCount, 3)
+        XCTAssertEqual(clamped?.remainingCount, 2)
+
+        state.activityTotalCount = 0
+        state.activityRemainingCount = 2
+        let normalized = state.activeOccupation
+        XCTAssertEqual(normalized?.index, 1)
+        XCTAssertEqual(normalized?.totalCount, 1)
+        XCTAssertEqual(normalized?.remainingCount, 0)
+    }
 }
