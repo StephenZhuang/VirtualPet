@@ -68,6 +68,22 @@ final class GameStore {
         state.map { GameRules.canStartAdventure($0, id: id) } ?? false
     }
 
+    func maxJobCount(id: String) -> Int {
+        state.map { GameRules.maxJobCount($0, id: id) } ?? 0
+    }
+
+    func maxCourseCount(id: String) -> Int {
+        state.map { GameRules.maxCourseCount($0, id: id, at: clock.now) } ?? 0
+    }
+
+    func maxAdventureCount(id: String) -> Int {
+        state.map { GameRules.maxAdventureCount($0, id: id) } ?? 0
+    }
+
+    var canCancelRemainingActivity: Bool {
+        state.map { GameRules.canCancelRemainingActivity($0) } ?? false
+    }
+
     func canChallengeLeague(_ event: LeagueEvent) -> Bool {
         state.map { GameRules.canChallengeLeague($0, event: event) } ?? false
     }
@@ -254,18 +270,29 @@ final class GameStore {
     }
 
     @discardableResult
-    func startJob(id: String) -> Bool {
-        mutate { state, now, log in GameRules.startJob(&state, id: id, at: now, log: log) }
+    func startJob(id: String, count: Int = 1) -> Bool {
+        mutate { state, now, log in
+            GameRules.startJob(&state, id: id, at: now, count: count, log: log)
+        }
     }
 
     @discardableResult
-    func startCourse(id: String) -> Bool {
-        mutate { state, now, log in GameRules.startCourse(&state, id: id, at: now, log: log) }
+    func startCourse(id: String, count: Int = 1) -> Bool {
+        mutate { state, now, log in
+            GameRules.startCourse(&state, id: id, at: now, count: count, log: log)
+        }
     }
 
     @discardableResult
-    func startAdventure(id: String) -> Bool {
-        mutate { state, now, log in GameRules.startAdventure(&state, id: id, at: now, log: log) }
+    func startAdventure(id: String, count: Int = 1) -> Bool {
+        mutate { state, now, log in
+            GameRules.startAdventure(&state, id: id, at: now, count: count, log: log)
+        }
+    }
+
+    @discardableResult
+    func cancelRemainingActivity() -> Bool {
+        mutate { state, _, log in GameRules.cancelRemainingActivity(&state, log: log) }
     }
 
     @discardableResult

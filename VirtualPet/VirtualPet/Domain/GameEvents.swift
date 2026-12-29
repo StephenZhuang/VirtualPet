@@ -29,6 +29,7 @@ nonisolated enum GameEvent: Equatable {
     case jobCompleted(jobID: String, shells: Int, growth: Int)
     case courseCompleted(courseID: String, growth: Int)
     case adventureCompleted(locationID: String, shells: Int, growth: Int, dropID: String)
+    case activityRemainingCancelled(title: String, remaining: Int)
     case stageUp(GrowthStage)
     case levelUp(Int)
     case achievementUnlocked(String)
@@ -62,6 +63,8 @@ nonisolated enum GameEvent: Equatable {
                 ?? AdventureCatalog.souvenir(id: dropID)?.name
                 ?? dropID
             return "\(baseText)，带回 \(dropName)"
+        case .activityRemainingCancelled(let title, let remaining):
+            return "已取消剩余 \(remaining) 次「\(title)」"
         case .stageUp(let stage):
             return "成长为\(stage.displayName)！"
         case .levelUp(let level):
@@ -117,7 +120,7 @@ nonisolated enum GameEvent: Equatable {
              .onboardingStepCompleted, .homeUpgraded, .leaguePromoted, .generationBorn,
              .jobCompleted, .courseCompleted, .adventureCompleted:
             return .claim
-        case .codexEntryLit, .jobStarUp:
+        case .codexEntryLit, .jobStarUp, .activityRemainingCancelled:
             return nil
         }
     }

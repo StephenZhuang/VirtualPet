@@ -73,6 +73,9 @@ nonisolated extension GameRules {
                 guard let endAt = state.activityEndAt else {
                     state.activity = .idle
                     state.activityID = nil
+                    state.activityEndAt = nil
+                    state.activityTotalCount = 0
+                    state.activityRemainingCount = 0
                     idleElapsed = 0
                     continue
                 }
@@ -341,6 +344,46 @@ nonisolated extension GameRules {
 
     // MARK: - 活动完成结算
 
+    static let batchSimulationLimit = 100
+
+    static func maxBatchCount(
+        stats: PetStats,
+        homeLevel: Int,
+        costEnergy: Double,
+        costSatiety: Double,
+        costCleanliness: Double,
+        costMood: Double,
+        canStartNext: (PetStats) -> Bool
+    ) -> Int {
+        var simulated = stats
+        var count = 0
+        while count < batchSimulationLimit {
+            guard canStartNext(simulated) else { break }
+            advanceAwakeUnit(&simulated, homeLevel: homeLevel)
+            applyCosts(
+                &simulated,
+                energy: costEnergy, satiety: costSatiety,
+                cleanliness: costCleanliness, mood: costMood
+            )
+            count += 1
+        }
+        return count
+    }
+
+    private static func advanceAwakeUnit(_ stats: inout PetStats, homeLevel: Int) {
+        var remaining = maxActivityDuration
+        var iterations = 0
+        while remaining > 0.000001 && iterations < 1000 {
+            iterations += 1
+            let consumed = advanceAwakeStep(
+                &stats, maxHours: remaining / 3600, floor: 0, homeLevel: homeLevel
+            )
+            let consumedSeconds = min(consumed * 3600, remaining)
+            if consumedSeconds <= 0 { break }
+            remaining -= consumedSeconds
+        }
+    }
+
     private static func completeActivity(
         _ state: inout GameState,
         at now: Date,
@@ -367,10 +410,37 @@ nonisolated extension GameRules {
         case .idle, .sleeping:
             break
         }
-        state.activity = .idle
-        state.activityID = nil
-        state.activityEndAt = nil
+        if canContinueBatch(state, at: now, calendar: calendar) {
+            state.activityRemainingCount -= 1
+            state.activityEndAt = now.addingTimeInterval(maxActivityDuration)
+        } else {
+            state.activity = .idle
+            state.activityID = nil
+            state.activityEndAt = nil
+            state.activityTotalCount = 0
+            state.activityRemainingCount = 0
+        }
         evaluateProgress(&state, at: now, calendar: calendar, log: log)
+    }
+
+    private static func canContinueBatch(_ state: GameState, at now: Date, calendar: Calendar) -> Bool {
+        guard state.activityRemainingCount > 0, !isSick(state), let id = state.activityID else { return false }
+        switch state.activity {
+        case .working:
+            guard let job = JobCatalog.job(id: id) else { return false }
+            return job.requirementMet(by: state) && state.stats.energy >= job.costEnergy
+        case .studying:
+            guard let course = CourseCatalog.course(id: id) else { return false }
+            if course.repeatable {
+                return !hasStudiedRepeatableToday(state, courseID: id, at: now, calendar: calendar)
+            }
+            return !courseAlreadyCompleted(course, state: state)
+        case .adventuring:
+            guard let location = AdventureCatalog.location(id: id) else { return false }
+            return location.requirementMet(by: state) && state.stats.energy >= location.costEnergy
+        case .idle, .sleeping:
+            return false
+        }
     }
 
     private static func completeJob(

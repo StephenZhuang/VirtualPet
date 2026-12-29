@@ -53,6 +53,8 @@ nonisolated struct GameState: Codable, Equatable {
     var activity: ActivityState
     var activityID: String?
     var activityEndAt: Date?
+    var activityTotalCount: Int
+    var activityRemainingCount: Int
     var currency: Int
     var inventory: [String: Int]
     var ownedDecorations: [String]
@@ -79,7 +81,7 @@ nonisolated struct GameState: Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case schemaVersion, createdAt, lastUpdatedAt, petName, stats
-        case activity, activityID, activityEndAt, currency, inventory
+        case activity, activityID, activityEndAt, activityTotalCount, activityRemainingCount, currency, inventory
         case ownedDecorations, growthXp
         case attributes, education, daily, weekly, onboarding, sicknessAidUsed
         case achievements, counters, completedCourses, jobCounts
@@ -97,6 +99,8 @@ nonisolated struct GameState: Codable, Equatable {
         self.activity = .idle
         self.activityID = nil
         self.activityEndAt = nil
+        self.activityTotalCount = 0
+        self.activityRemainingCount = 0
         self.currency = 100
         self.inventory = [:]
         self.ownedDecorations = []
@@ -136,6 +140,16 @@ nonisolated struct GameState: Codable, Equatable {
         activity = try container.decodeIfPresent(ActivityState.self, forKey: .activity) ?? .idle
         activityID = try container.decodeIfPresent(String.self, forKey: .activityID)
         activityEndAt = try container.decodeIfPresent(Date.self, forKey: .activityEndAt)
+        let rawTotal = max(0, try container.decodeIfPresent(Int.self, forKey: .activityTotalCount) ?? 0)
+        let rawRemaining = max(0, try container.decodeIfPresent(Int.self, forKey: .activityRemainingCount) ?? 0)
+        if activity.isOccupied {
+            let total = rawTotal == 0 ? 1 : rawTotal
+            activityTotalCount = total
+            activityRemainingCount = min(rawRemaining, max(0, total - 1))
+        } else {
+            activityTotalCount = 0
+            activityRemainingCount = 0
+        }
         currency = max(0, try container.decodeIfPresent(Int.self, forKey: .currency) ?? 100)
         let rawInventory = try container.decodeIfPresent([String: Int].self, forKey: .inventory) ?? [:]
         inventory = rawInventory.filter { $0.value > 0 }

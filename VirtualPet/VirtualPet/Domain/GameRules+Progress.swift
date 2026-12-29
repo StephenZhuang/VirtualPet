@@ -411,6 +411,8 @@ nonisolated extension GameRules {
         state.activity = .idle
         state.activityID = nil
         state.activityEndAt = nil
+        state.activityTotalCount = 0
+        state.activityRemainingCount = 0
         state.counters = GameCounters()
         state.completedCourses = []
         state.jobCounts = [:]

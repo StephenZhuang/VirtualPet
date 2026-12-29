@@ -9,6 +9,9 @@ nonisolated struct ActiveOccupation: Equatable {
     let sceneName: String?
     let endAt: Date
     let duration: TimeInterval
+    let index: Int
+    let totalCount: Int
+    let remainingCount: Int
 }
 
 /// 活动主题（= 活动 id）→ 活动地点场景 imageset 名；21 个主题按地点归并共用 15 张场景
@@ -46,27 +49,33 @@ extension GameState {
     /// 当前进行中的占用型活动（打工 / 学习 / 冒险）展示信息
     nonisolated var activeOccupation: ActiveOccupation? {
         guard let endAt = activityEndAt, let id = activityID else { return nil }
+        let total = max(1, activityTotalCount)
+        let remaining = min(max(0, activityRemainingCount), max(0, total - 1))
+        let index = total - remaining
         switch activity {
         case .working:
             guard let job = JobCatalog.job(id: id) else { return nil }
             return ActiveOccupation(
                 symbolName: job.symbolName, title: job.name,
                 animationTheme: job.id, sceneName: ActivityStageScenes.sceneName(for: job.id),
-                endAt: endAt, duration: job.duration
+                endAt: endAt, duration: job.duration,
+                index: index, totalCount: total, remainingCount: remaining
             )
         case .studying:
             guard let course = CourseCatalog.course(id: id) else { return nil }
             return ActiveOccupation(
                 symbolName: course.symbolName, title: course.name,
                 animationTheme: course.id, sceneName: ActivityStageScenes.sceneName(for: course.id),
-                endAt: endAt, duration: course.duration
+                endAt: endAt, duration: course.duration,
+                index: index, totalCount: total, remainingCount: remaining
             )
         case .adventuring:
             guard let location = AdventureCatalog.location(id: id) else { return nil }
             return ActiveOccupation(
                 symbolName: location.symbolName, title: location.name,
                 animationTheme: location.id, sceneName: ActivityStageScenes.sceneName(for: location.id),
-                endAt: endAt, duration: location.duration
+                endAt: endAt, duration: location.duration,
+                index: index, totalCount: total, remainingCount: remaining
             )
         case .idle, .sleeping:
             return nil

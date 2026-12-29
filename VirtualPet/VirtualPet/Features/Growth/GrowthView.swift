@@ -3,6 +3,8 @@ import SwiftUI
 struct GrowthView: View {
     let store: GameStore
     @State private var segment = 0
+    @State private var selectedCounts: [String: Int] = [:]
+    @State private var cancelRemainingConfirmation = false
 
     private let segments = [
         GameSegment(id: 0, title: "打工"),
@@ -18,6 +20,10 @@ struct GrowthView: View {
                 content(state)
             }
         }
+        .gameDialog(cancelRemainingDialog)
+        .onChange(of: store.state?.activeOccupation?.remainingCount ?? 0) { _, newValue in
+            if newValue == 0 { cancelRemainingConfirmation = false }
+        }
     }
 
     private func content(_ state: GameState) -> some View {
@@ -30,9 +36,16 @@ struct GrowthView: View {
                     if let occupation = state.activeOccupation {
                         GameSectionTitle(title: "进行中")
                         GameCard(padding: 12) {
-                            ActivityProgressView(occupation: occupation)
+                            ActivityProgressView(
+                                occupation: occupation,
+                                onCancelRemaining: occupation.remainingCount > 0
+                                    ? { cancelRemainingConfirmation = true }
+                                    : nil
+                            )
                         }
-                        .accessibilityElement(children: .combine)
+                        .accessibilityElement(
+                            children: occupation.remainingCount > 0 ? .contain : .combine
+                        )
                     }
                     switch segment {
                     case 0:
@@ -115,8 +128,11 @@ struct GrowthView: View {
                 "收益：\(job.rewardText)",
                 "熟练度：\(GameRules.jobStarText(count: state.jobCounts[job.id] ?? 0))"
             ],
-            status: jobStatus(job, state: state)
-        ) { _ = store.startJob(id: job.id) }
+            status: jobStatus(job, state: state),
+            stepper: CountStepperConfig(
+                key: "job:\(job.id)", maxCount: store.maxJobCount(id: job.id)
+            )
+        ) { count in store.startJob(id: job.id, count: count) }
     }
 
     private func jobStatus(_ job: JobDefinition, state: GameState) -> ActionStatus {
@@ -175,8 +191,11 @@ struct GrowthView: View {
             tint: GameTheme.sky,
             title: course.name,
             details: details,
-            status: courseStatus(course, state: state)
-        ) { _ = store.startCourse(id: course.id) }
+            status: courseStatus(course, state: state),
+            stepper: CountStepperConfig(
+                key: "course:\(course.id)", maxCount: store.maxCourseCount(id: course.id)
+            )
+        ) { count in store.startCourse(id: course.id, count: count) }
     }
 
     private func courseStatus(_ course: CourseDefinition, state: GameState) -> ActionStatus {
@@ -230,7 +249,7 @@ struct GrowthView: View {
             title: event.name,
             details: details,
             status: leagueStatus(event, state: state, next: next)
-        ) { _ = store.challengeLeague(event: event) }
+        ) { _ in store.challengeLeague(event: event) }
     }
 
     private func leagueStatus(_ event: LeagueEvent, state: GameState, next: LeagueTier?) -> ActionStatus {
@@ -264,8 +283,11 @@ struct GrowthView: View {
                 "带回：\(location.rewardText)",
                 "掉落：\(location.dropNames.joined(separator: "、"))（每 \(location.dropInterval) 次必掉 1 件，进度 \(state.adventureDropProgress[location.id] ?? 0)/\(location.dropInterval)）"
             ],
-            status: adventureStatus(location, state: state)
-        ) { _ = store.startAdventure(id: location.id) }
+            status: adventureStatus(location, state: state),
+            stepper: CountStepperConfig(
+                key: "adventure:\(location.id)", maxCount: store.maxAdventureCount(id: location.id)
+            )
+        ) { count in store.startAdventure(id: location.id, count: count) }
     }
 
     private func adventureStatus(_ location: AdventureLocation, state: GameState) -> ActionStatus {
@@ -298,44 +320,149 @@ struct GrowthView: View {
         title: String,
         details: [String],
         status: ActionStatus,
-        action: @escaping () -> Void
+        stepper: CountStepperConfig? = nil,
+        action: @escaping (Int) -> Bool
     ) -> some View {
-        GameCard(padding: 12) {
-            HStack(alignment: .top, spacing: 10) {
-                GameIconBadge(symbol: symbol, tint: tint)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(.game(15, weight: .bold))
-                        .foregroundStyle(GameTheme.textPrimary)
-                    ForEach(Array(details.enumerated()), id: \.offset) { _, line in
-                        Text(line)
-                            .font(.gameCaption)
-                            .foregroundStyle(GameTheme.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
+        let count = stepper.map { selectedCount(for: $0) } ?? 1
+        let buttonTitle = status.enabled && count > 1 ? "\(status.title) ×\(count)" : status.title
+        return GameCard(padding: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 10) {
+                    GameIconBadge(symbol: symbol, tint: tint)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(title)
+                            .font(.game(15, weight: .bold))
+                            .foregroundStyle(GameTheme.textPrimary)
+                        ForEach(Array(details.enumerated()), id: \.offset) { _, line in
+                            Text(line)
+                                .font(.gameCaption)
+                                .foregroundStyle(GameTheme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    Spacer(minLength: 4)
+                    statusButton(title: buttonTitle, enabled: status.enabled) {
+                        if action(count), let stepper {
+                            selectedCounts[stepper.key] = nil
+                        }
                     }
                 }
-                Spacer(minLength: 4)
-                statusButton(status, action: action)
+                if let stepper, status.enabled, stepper.maxCount >= 2 {
+                    countStepper(stepper, count: count)
+                }
             }
         }
     }
 
     @ViewBuilder
-    private func statusButton(_ status: ActionStatus, action: @escaping () -> Void) -> some View {
-        if status.enabled {
-            Button(status.title, action: action)
+    private func statusButton(
+        title: String,
+        enabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        if enabled {
+            Button(title, action: action)
                 .buttonStyle(GamePrimaryButtonStyle(fontSize: 13))
         } else {
-            Button(status.title) {}
+            Button(title) {}
                 .buttonStyle(GameSecondaryButtonStyle(fontSize: 13))
                 .disabled(true)
         }
+    }
+
+    private func countStepper(_ config: CountStepperConfig, count: Int) -> some View {
+        HStack(spacing: 8) {
+            Text("次数")
+                .font(.game(12, weight: .bold))
+                .foregroundStyle(GameTheme.textSecondary)
+            stepperButton("minus", enabled: count > 1) {
+                adjustCount(for: config, count: count, delta: -1)
+            }
+            Text("\(count)")
+                .font(.game(14, weight: .heavy))
+                .foregroundStyle(GameTheme.textPrimary)
+                .monospacedDigit()
+                .frame(minWidth: 18)
+                .accessibilityLabel("已选 \(count) 次")
+            stepperButton("plus", enabled: count < config.maxCount) {
+                adjustCount(for: config, count: count, delta: 1)
+            }
+            Text("最多 \(config.maxCount) 次")
+                .font(.game(11, weight: .bold))
+                .foregroundStyle(GameTheme.textSecondary)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func stepperButton(
+        _ symbol: String,
+        enabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .heavy))
+                .foregroundStyle(
+                    enabled ? GameTheme.primaryDeep : GameTheme.textSecondary.opacity(0.45)
+                )
+                .frame(width: 32, height: 32)
+                .background(
+                    Circle()
+                        .fill(enabled ? GameTheme.card : GameTheme.track)
+                        .shadow(color: enabled ? GameTheme.cardShadow : .clear, radius: 0, x: 0, y: 2)
+                )
+                .overlay(
+                    Circle()
+                        .strokeBorder(GameTheme.cardStroke.opacity(enabled ? 0.6 : 0.3), lineWidth: 1.5)
+                )
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(GamePressStyle(scale: 0.9))
+        .disabled(!enabled)
+        .accessibilityLabel(symbol == "minus" ? "减少次数" : "增加次数")
+    }
+
+    private func selectedCount(for config: CountStepperConfig) -> Int {
+        let stored = selectedCounts[config.key] ?? 1
+        return min(max(1, stored), max(1, config.maxCount))
+    }
+
+    private func adjustCount(for config: CountStepperConfig, count: Int, delta: Int) {
+        selectedCounts[config.key] = min(max(1, count + delta), max(1, config.maxCount))
+    }
+
+    private var cancelRemainingDialog: Binding<GameDialogConfig?> {
+        Binding(
+            get: {
+                guard cancelRemainingConfirmation,
+                      let remaining = store.state?.activeOccupation?.remainingCount,
+                      remaining > 0 else { return nil }
+                return GameDialogConfig(
+                    title: "取消剩余 \(remaining) 次？",
+                    message: "当前正在进行的 1 次会照常完成",
+                    primaryTitle: "确认取消",
+                    primaryIsDestructive: true,
+                    secondaryTitle: "取消",
+                    onPrimary: { _ = store.cancelRemainingActivity() }
+                )
+            },
+            set: { newValue in
+                if newValue == nil { cancelRemainingConfirmation = false }
+            }
+        )
     }
 }
 
 private struct ActionStatus {
     let title: String
     let enabled: Bool
+}
+
+private struct CountStepperConfig {
+    let key: String
+    let maxCount: Int
 }
 
 #Preview {

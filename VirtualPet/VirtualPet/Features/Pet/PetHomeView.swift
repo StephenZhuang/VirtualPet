@@ -18,6 +18,7 @@ struct PetHomeView: View {
     @State private var stageBounceTrigger = 0
     @State private var interactionSuccessTrigger = 0
     @State private var levelPulse = false
+    @State private var cancelRemainingConfirmation = false
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -59,6 +60,10 @@ struct PetHomeView: View {
         .onChange(of: store.state?.growthXp) { oldXp, newXp in
             handleGrowthChange(from: oldXp, to: newXp)
         }
+        .onChange(of: store.state?.activeOccupation?.remainingCount ?? 0) { _, newValue in
+            if newValue == 0 { cancelRemainingConfirmation = false }
+        }
+        .gameDialog(cancelRemainingDialog)
         .sensoryFeedback(.impact(weight: .light), trigger: interactionSuccessTrigger)
     }
 
@@ -442,9 +447,14 @@ struct PetHomeView: View {
     private func actionBar(_ state: GameState) -> some View {
         if let occupation = state.activeOccupation {
             GameCard(padding: 12) {
-                ActivityProgressView(occupation: occupation)
+                ActivityProgressView(
+                    occupation: occupation,
+                    onCancelRemaining: occupation.remainingCount > 0
+                        ? { cancelRemainingConfirmation = true }
+                        : nil
+                )
             }
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: occupation.remainingCount > 0 ? .contain : .combine)
         } else if state.activity == .sleeping {
             Button {
                 let beforeXp = store.state?.growthXp ?? 0
@@ -520,6 +530,27 @@ struct PetHomeView: View {
         .buttonStyle(GamePressStyle(scale: 0.9))
         .disabled(!enabled)
         .accessibilityLabel(title)
+    }
+
+    private var cancelRemainingDialog: Binding<GameDialogConfig?> {
+        Binding(
+            get: {
+                guard cancelRemainingConfirmation,
+                      let remaining = store.state?.activeOccupation?.remainingCount,
+                      remaining > 0 else { return nil }
+                return GameDialogConfig(
+                    title: "取消剩余 \(remaining) 次？",
+                    message: "当前正在进行的 1 次会照常完成",
+                    primaryTitle: "确认取消",
+                    primaryIsDestructive: true,
+                    secondaryTitle: "取消",
+                    onPrimary: { _ = store.cancelRemainingActivity() }
+                )
+            },
+            set: { newValue in
+                if newValue == nil { cancelRemainingConfirmation = false }
+            }
+        )
     }
 
     private func levelProgress(_ state: GameState) -> Double {
