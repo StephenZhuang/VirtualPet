@@ -1,6 +1,6 @@
 # 丸子龟（VirtualPet）数据模型与规则实现事实源（M1–M4 + 节奏校准与轻量玩法）
 
-- 状态：M1–M4 均已实现（M4 设置与音频亦已落地）；本文件记录当前代码的实际实现，以实际代码为准；节奏校准与轻量玩法（岗位熟练度 / 今日潮汐 / 每日委托 / 周常目标 / 复读课每日限次）已实现（2026-12-21）；短时长活动单元（全部活动 30 分钟、学历课短课链、冒险累计必掉、岗位 10 次/星、周常与成就目标按单元计数）已实现（2026-12-28）
+- 状态：M1–M4 均已实现（M4 设置与音频亦已落地）；本文件记录当前代码的实际实现，以实际代码为准；节奏校准与轻量玩法（岗位熟练度 / 今日潮汐 / 每日委托 / 周常目标 / 复读课每日限次）已实现（2026-12-21）；短时长活动单元（全部活动 30 分钟、学历课短课链、冒险累计必掉、岗位 10 次/星、周常与成就目标按单元计数）已实现（2026-12-28）；活动次数选择与取消剩余次数（`activityTotalCount` / `activityRemainingCount`、次数上限模拟、批次续接、取消剩余）已实现（2026-12-29）
 - 适用范围：存档结构 `schemaVersion = 1`（M2/M3 新字段全部按「缺字段补默认」向后兼容，不升级版本号），对应代码 `VirtualPet/VirtualPet/Domain/`、`Services/SaveRepository.swift`、`Services/SettingsRepository.swift`、`Services/AudioController.swift`、`Store/GameStore.swift`、`Store/SettingsStore.swift`
 - 与需求规格的关系：需求（玩法、数值基线、验收标准）的唯一事实源是 `docs/superpowers/specs/2026-12-16-virtualpet-game-design.md`；本文件记录**当前代码的实际实现**（字段、默认值、解码兜底、规则数值、目录表）。字段或结构变更须先更新本文件，再改代码
 - 架构与分层见 `docs/architecture.md`
@@ -26,7 +26,9 @@
 | `stats.health` | `Double` | `100` | 逐字段 `decodeIfPresent ?? 100`，解码钳制到 `0...100` |
 | `activity` | `ActivityState`（`String` 枚举） | `.idle` | 缺失回退 `.idle`；合法值 `idle` / `sleeping` / `working` / `studying` / `adventuring`；非法值判损坏 |
 | `activityID` | `String?` | `nil` | 缺失为 `nil`；`working` = 岗位 ID，`studying` = 课程 ID，`adventuring` = 冒险地点 ID，`idle` / `sleeping` 为空 |
-| `activityEndAt` | `Date?` | `nil` | 缺失为 `nil`；打工 / 学习 / 冒险结束时刻 |
+| `activityEndAt` | `Date?` | `nil` | 缺失为 `nil`；打工 / 学习 / 冒险**当前单元**结束时刻（批次执行时每续接下一单元更新为下一单元结束时刻） |
+| `activityTotalCount` | `Int` | `0` | 缺失回退 `0`；当前活动批次总次数（含进行中的当前单元）；解码兜底：`max(0, …)`；若 `activity.isOccupied` 且值为 0 → 视为 1（旧档进行中活动按单次处理）；`idle` / `sleeping` 时归一为 0；开始打工 / 学习 / 冒险时写入所选次数 N；取消剩余后修正为当前单元序号（`total − remaining`）；回空闲或生蛋传承时清 0（2026-12-29） |
+| `activityRemainingCount` | `Int` | `0` | 缺失回退 `0`；当前活动批次排队未执行的剩余次数（不含进行中的当前单元）；解码兜底：`max(0, …)` 后钳制 `0...max(0, activityTotalCount − 1)`；`idle` / `sleeping` 时归一为 0；开始写入 `N − 1`，每续接下一单元 −1，取消剩余 / 批次结束清 0（2026-12-29） |
 | `currency` | `Int` | `100` | 缺失回退 `100`；解码 `max(0, …)` |
 | `inventory` | `[String: Int]` | `[:]` | 缺失回退 `[:]`；解码丢弃 `value <= 0` 的条目；不校验也不丢弃未知 itemID（原样保留） |
 | `ownedDecorations` | `[String]` | `[]` | 缺失回退 `[]`；按原样保留不去重；未知 ID 保留，UI 查目录时忽略 |
@@ -135,9 +137,10 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
   - `.leaguePromoted(event: LeagueEvent, tier: LeagueTier)`
   - `.generationBorn(Int)`
   - `.sickBegan` / `.cured`
-- `GameEvent.toastText` 为中文提示文案（Domain 内提供，UI 直接展示）。岗位升星 toast「「<岗位名>」升到 <星> 星」且 `soundEffect == nil`；每日委托 / 周常目标领取 toast「领取「<名称>」奖励」且 `.claim`。
+  - `.activityRemainingCancelled(title: String, remaining: Int)`（2026-12-29：取消剩余未执行次数，toast「已取消剩余 N 次「<活动名>」」，`soundEffect == nil`）
+- `GameEvent.toastText` 为中文提示文案（Domain 内提供，UI 直接展示）。岗位升星 toast「「<岗位名>」升到 <星> 星」且 `soundEffect == nil`；每日委托 / 周常目标领取 toast「领取「<名称>」奖励」且 `.claim`；取消剩余次数 toast「已取消剩余 N 次「<活动名>」」且 `soundEffect == nil`。
 - `GameStore` 每次 `mutate` / `tick` / `handleForeground` / `loadInitial` 创建 `GameEventLog` 传入规则层，收集后把事件转为 `GameToast` 追加到 `toasts: [GameToast]`（UI 顶部浮层依次显示，自动消失），并按 `GameEvent.soundEffect` 触发音效（`sickBegan` / `cured` 同样产生 toast 与音效）。事件→toast 与音效映射分别由 `GameEvent.toastText` / `GameEvent.soundEffect` 提供，Store 负责入队与回调 `onSound`。
-- 变更事件由规则层显式记录：活动完成在结算处记录；其余持久化副作用由 `recordProgressEvents(before:after:at:log:)` 对比前后状态生成（阶段、等级、成就、称号、图鉴点亮、图鉴完成、日常领取、新手链步骤、家园升级、段位晋级、世代增加、生病 / 治愈、岗位升星、每日委托领取、周常目标领取）。
+- 变更事件由规则层显式记录：活动完成在结算处记录；取消剩余次数由 `cancelRemainingActivity` 记录；其余持久化副作用由 `recordProgressEvents(before:after:at:log:)` 对比前后状态生成（阶段、等级、成就、称号、图鉴点亮、图鉴完成、日常领取、新手链步骤、家园升级、段位晋级、世代增加、生病 / 治愈、岗位升星、每日委托领取、周常目标领取）。
 
 ---
 
@@ -186,8 +189,10 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
     - 清醒类（idle / working / studying / adventuring）：饱食 / 清洁越过 20 与 floor 边界、精力 / 心情到达 floor、健康恢复到达 30（+1 → +2 切换）或封顶 100、健康衰减到达 floor；打工 / 学习 / 冒险到达 `activityEndAt` 事件点。
     - 睡眠：精力回满 100（非自动入睡时自动醒：`activity = .idle`、`growthXp += 3`，随后剩余时长按清醒规则续算）、健康 30 / 100 边界、饱食 / 清洁越过 20 与 floor 边界。
     - 离线自动入睡（仅 `autoSleepIdleThreshold != nil` 时）：空闲状态累计满阈值（且尚有剩余时长）→ `activity = .sleeping`、`counters.sleep += 1`、首次记回忆录 `first_sleep`（时刻为入睡事件点）；打工 / 学习 / 冒险完成回 `idle` 或手动睡眠醒来后重新从 0 累计空闲时长；该次结算内进入的自动睡眠精力回满后保持 `sleeping` 不醒。
-  - `working` / `studying` / `adventuring`：期间按清醒规则衰减（活动不中断）；到达 `activityEndAt` 时调用活动完成结算（见第 4 节）：发放收益、扣除完成消耗（`max(0, ...)`，不受 Lv3 减免与 floor 影响）、回到 `idle`；若完成时健康 ≤ 30 则派生为生病。
-  - `activityEndAt` 缺失的进行中活动：直接回到 `idle`（防御）。
+  - `working` / `studying` / `adventuring`：期间按清醒规则衰减（活动不中断）；到达 `activityEndAt` 时调用活动完成结算（见第 4 节）：发放收益、扣除完成消耗（`max(0, ...)`，不受 Lv3 减免与 floor 影响）；若完成时健康 ≤ 30 则派生为生病。随后判定批次续接（2026-12-29）：若 `activityRemainingCount > 0` 且下一单元满足续接条件（`working`：未生病且岗位门槛满足且 `energy >= 岗位精力消耗`；`studying`：未生病且课程未结业（非重复课未完成、可重复课当日未达上限）；`adventuring`：未生病且地点门槛满足且 `energy >= 地点精力消耗`）→ `activityRemainingCount -= 1`、`activityEndAt = 完成时刻 + 1800`，保持当前活动状态与 `activityID`（不回到 `idle`、保持专属动画 / 场景）；否则回到 `idle` 并清空 `activityID` / `activityEndAt` / `activityTotalCount` / `activityRemainingCount`。每单元完成各自记录完成事件（`.jobCompleted` / `.courseCompleted` / `.adventureCompleted`），一个批次按单元产生多次完成事件与 toast。
+  - `activityEndAt` 缺失的进行中活动：直接回到 `idle` 并清空批次字段（防御）。
+  - 批次字段（2026-12-29）：`activityTotalCount` = 批次总次数 N（批次期间不变），`activityRemainingCount` = 排队未执行的剩余次数（开始 = N−1，每续接 −1，取消剩余或批次结束清 0）；`activityEndAt` 始终为当前单元结束时刻（≤ 结算时刻 + 1800）；`activity` 为 `idle` / `sleeping` 时两字段恒为 0。
+  - 取消剩余（2026-12-29）：`canCancelRemainingActivity(state) = state.activity.isOccupied && state.activityRemainingCount > 0`；`cancelRemainingActivity(&state, log:)`：不满足 → `.nothingToCancel`；否则 `cancelled = activityRemainingCount`，`activityTotalCount = activityTotalCount - cancelled`（修正为当前单元序号 k），`activityRemainingCount = 0`，记录 `.activityRemainingCancelled(title:remaining:)`（title 按 `activity` + `activityID` 查岗位 / 课程 / 地点名，未知回退 ID）；`activity` / `activityID` / `activityEndAt` 不变（当前单元照常完成并结算后回 `idle`）；不退还任何费用、不追溯已结算单元。
   - 阶段吸附：20 / 30 / floor / 100 边界在计算前与写回后按 `1e-9` 吸附，循环上限 100,000 次迭代。
   - 结束时以 `startingAt + seconds` 调用 `evaluateProgress`；活动完成事件、回忆录等使用**事件发生时刻**（`startingAt + 已处理时长`，活动完成为 `activityEndAt`）。
 - 离线结算 `settleOffline(_ state: inout GameState, at now: Date, calendar: Calendar = .current, random: RandomSource = SystemRandomSource(), log: GameEventLog? = nil)`：
@@ -195,7 +200,8 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
   - `now < lastUpdatedAt`（时钟回退）→ 不结算，仅 `lastUpdatedAt = now` 并以 `at: now` 调用一次 `evaluateProgress` 刷新日常 / 周常；
   - 否则 `elapsed = min(max(0, now - lastUpdatedAt), 7 天)`，`advance(&state, by: elapsed, floor: 10, startingAt: lastUpdatedAt, ..., autoSleepIdleThreshold: offlineAutoSleepIdleThreshold)`；结算末尾若 `activity == .sleeping && energy >= 100`（离线自动入睡睡满，回到 App）则置 `energy = 100` 并 `wakeFromSleep`（`activity = .idle`、`growthXp += 3`）；随后 `lastUpdatedAt = now`，再以 `at: now` 调一次 `evaluateProgress`（保证日常刷新到当前日期）。
   - 手动入睡的离线规则不变（睡满自动醒、剩余按清醒规则续算）；自动入睡精力未满时保持 `sleeping`，回到前台后按在线睡眠规则继续睡到回满自动醒。
-  - 活动在 `now` 时仍未结束则保持进行中（`activityEndAt` 不变）。
+  - 活动在 `now` 时仍未结束则保持进行中（`activityEndAt` 与批次剩余次数不变）。
+  - 批次活动离线时由 `advance` 事件循环逐单元完成结算与续接（每单元独立结算，直至队列耗尽 / 条件不足停止 / 当前单元尚未结束）；离线时长足够时批次可在离线结算内全部完成；旧长时长兼容钳制仅作用于当前单元 `activityEndAt`（≤ `now + 1800`），不影响批次字段。
 - 在线推进（`GameStore.tick()`）与意图时间补齐（`mutate`）沿用 M1 的 `delta` 处理（`delta < 0` 仅重置 `lastUpdatedAt`；`floor = 0`），区别是现在也会传入 `log` 与 `random`；`tick` 的时钟回退分支同样调用 `evaluateProgress` 与 `recordProgressEvents` 并立即落盘。
 
 ### 3.4 日常任务 / 每日委托 / 可重复课 / 周常刷新
@@ -262,8 +268,9 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 
 ### 4.5 打工（5 基础 + 3 专精，`Domain/JobCatalog.swift`）
 
-- 开始条件 `canStartJob`：`idle` 且 未生病 且 满足岗位门槛 且 `energy >= 岗位精力消耗`。
-- `startJob(id:at:log:)`：校验顺序：活动非空闲 → `.notIdle`；生病 → `.conditionNotMet`；岗位不存在 → `.unknownItem`；门槛不满足 → `.requirementNotMet`；精力不足 → `.insufficientEnergy`。成功后 `activity = .working`、`activityID = id`、`activityEndAt = now + 时长`（不立即扣消耗）。
+- 开始条件 `canStartJob`：`idle` 且 未生病 且 满足岗位门槛 且 `energy >= 岗位精力消耗`（单次语义不变；批次上限由 `maxJobCount` 单独计算）。
+- 次数上限 `maxJobCount(_:id:)`（2026-12-29）：岗位不存在或 `!canStartJob` → 0；否则基于当前 `stats` 做确定性模拟：每轮循环用与 `advance` 相同的清醒积分（`advanceAwakeStep`，`floor = 0` 保守、按 `homeLevel` 应用 Lv3 衰减与健康 / 生病规则）走完一个 30 分钟单元，再调用 `applyCosts` 扣该岗位完成消耗（精力 / 饱食 / 清洁 / 心情），累计次数 +1；下一轮前检查 未生病（`health > 30`）、门槛仍满足且 `energy >= 岗位精力消耗`，不满足即停止；循环安全上限 100（实际自然上限约 1–6 次）。
+- `startJob(_:id:at:count:calendar:log:)`（`count: Int = 1`）：校验顺序：活动非空闲 → `.notIdle`；生病 → `.conditionNotMet`；岗位不存在 → `.unknownItem`；门槛不满足 → `.requirementNotMet`；精力不足 → `.insufficientEnergy`；`count` 不在 `1...maxJobCount` → `.invalidCount`。成功后 `activity = .working`、`activityID = id`、`activityEndAt = now + 时长`（不立即扣消耗）、`activityTotalCount = count`、`activityRemainingCount = count - 1`。
 - 完成结算（`advance` 到达结束时刻，按完成时刻本地日期判定今日潮汐）：
   - 岗位熟练度：`jobStars(count:) = min(5, max(0, count) / 10)`（每累计完成 10 次升 1 星，5 星封顶，即 50 次满星；0 星无加成），`jobStarText(count:)` 输出如 `★☆☆☆☆ 10/20` / `★★★★★ 50/50`；本次完成按结算前 `jobCounts[job.id] ?? 0` 推导星级计贝壳，完成后 `jobCounts[job.id] = 完成前次数 + 1`；
   - 贝壳收益：`基础 × (1 + 0.05 × 星级)` → 取整 → 今日潮汐 `.workShells` 时再 ×1.3 → 取整 → `homeLevel >= 5` 时再 ×1.15 → 取整（逐步向下取整；0 星跳过星级步骤）；
@@ -272,7 +279,7 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
   - `currency += 贝壳`、`growthXp += 成长值`、`counters.work += 1`、`jobCounts[job.id] += 1`、`codex.jobs` 点亮岗位 ID、日常 `work_once` 进度 +1（封顶 1）、每日委托（打工动作）与周常 `weekly_work` 进度 +1；
   - 新手链：`job.id == "flyer" && step == 3` → `step = 4` 且贝壳 +20；`job.id == "waiter" && step == 5` → `step = 6` 且贝壳 +50；
   - 首次（`counters.work == 1`）记回忆录 `first_work`；
-  - 回到 `idle`，清空 `activityID` / `activityEndAt`；`evaluateProgress`。
+  - 完成当前单元后按 3.3 批次续接规则：剩余次数 > 0 且 未生病 / 门槛满足 / `energy >= 岗位精力消耗` → `activityRemainingCount -= 1`、`activityEndAt = 完成时刻 + 1800`（保持 `working`）；否则回到 `idle` 并清空 `activityID` / `activityEndAt` / `activityTotalCount` / `activityRemainingCount`；`evaluateProgress`。
 
 | 岗位 ID | 名称 | 类别 | 门槛 | 时长 | 完成消耗 | 贝壳 | 成长值 |
 |---------|------|------|------|------|----------|------|--------|
@@ -290,15 +297,16 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 - 课程字段含 `lessonCount`（短课链节数：小学 / 阅读 / 游泳 / 音乐 1 节、中学 2 节、大学 4 节、3 门进修各 4 节）；全部课程时长 30 分钟；`growth` 为每完成 1 节的成长值（2026-12-28）。
 - `completedLessons(for:state:)`：不可重复课程的已完成节数 = `courseLessonProgress[course.id] ?? 0` 钳制到 `0...(lessonCount - 1)`；可重复课恒为 0；`completedLessons > 0` 即「在学课链」。
 - 开始条件 `canStartCourse(_:id:at:calendar:)`：`idle` 且 未生病；在学课链（`completedLessons > 0`）可继续下一节，不再校验门槛 / 属性 / 今日次数 / 贝壳；否则须 未完成过（`!completedCourses.contains(id)` 且学历未达授予学历）且（可重复课）对应属性 < 100 且今日未上过该课 且 满足学历与属性门槛 且 `currency >= 应缴学费`（今日潮汐为学费优惠时按折后价校验）。
+- 次数上限 `maxCourseCount(_:id:at:calendar:)`（2026-12-29）：课程不存在或 `!canStartCourse` → 0；可重复课 → 1（每日限 1 次）；非重复课 → `course.lessonCount - completedLessons(for: state:)`（新报名 = 总节数：中学 2、大学 / 进修 4；在学课链 = 剩余未完成节数）；不新增学习精力消耗。
 - `tuition(for:at:calendar:)`：今日潮汐为 `.tuition` 时返回 `floor(tuition × 0.75)`，否则原价。
 - `tuitionDue(for:state:at:calendar:)`：在学课链（`completedLessons > 0`）返回 0（学费仅在报名第 1 节时缴纳一次），否则等于 `tuition(for:at:calendar:)`。
 - `hasStudiedRepeatableToday(_:courseID:at:calendar:)`：`daily.date == 当日` 且 `daily.repeatableDone` 含课程 ID；跨日恢复（本地日期变化即清除）。
-- `startCourse(id:at:calendar:log:)`：校验顺序：非空闲 → `.notIdle`；生病 → `.conditionNotMet`；课程不存在 → `.unknownItem`；在学课链续报跳过门槛 / 已完成 / 属性上限 / 今日次数 / 贝壳校验；否则：门槛（学历 / 属性）不满足 → `.requirementNotMet`；不可重复且已完成 / 学历已达 → `.alreadyCompleted`；可重复课属性 ≥ 100 → `.attributeMaxed`；按报名时刻刷新日常；可重复课今日已上过 → `.alreadyStudiedToday`；贝壳不足应缴学费 → `.insufficientShells`。**报名立即扣应缴学费**（在学课链续报扣 0，可重复课把课程 ID 追加到 `daily.repeatableDone`），`activity = .studying`、`activityID = id`、`activityEndAt = now + 30 分钟`。
+- `startCourse(_:id:at:count:calendar:log:)`（`count: Int = 1`，2026-12-29 增加 `count`）：校验顺序：非空闲 → `.notIdle`；生病 → `.conditionNotMet`；课程不存在 → `.unknownItem`；在学课链续报跳过门槛 / 已完成 / 属性上限 / 今日次数 / 贝壳校验；否则：门槛（学历 / 属性）不满足 → `.requirementNotMet`；不可重复且已完成 / 学历已达 → `.alreadyCompleted`；可重复课属性 ≥ 100 → `.attributeMaxed`；按报名时刻刷新日常；可重复课今日已上过 → `.alreadyStudiedToday`；贝壳不足应缴学费 → `.insufficientShells`；`count` 不在 `1...maxCourseCount` → `.invalidCount`。**报名立即扣应缴学费**（在学课链续报扣 0，可重复课把课程 ID 追加到 `daily.repeatableDone`），`activity = .studying`、`activityID = id`、`activityEndAt = now + 30 分钟`、`activityTotalCount = count`、`activityRemainingCount = count - 1`（学费仅首次报名第 1 节缴一次，取消剩余节数或中途生病均不退学费）。
 - 完成结算（按完成时刻本地日期判定今日潮汐）：
   - 成长值 = `floor(growth × (homeLevel >= 4 ? 1.2 : 1))`（不受潮汐影响）；`growthXp += 成长值`；`counters.study += 1`（每完成 1 节计 1 次学习）；日常 `study_once` 进度 +1（封顶 1）、每日委托（学习动作）与周常 `weekly_study` 进度 +1；
   - 可重复课：立即发放属性奖励（在对应复读潮（`.reading` / `.swimming` / `.music`）时翻倍 +4 → +8，封顶 100），不记回忆录、不写 `courseLessonProgress`；
   - 不可重复课（短课链）：`done = completedLessons`；若 `done + 1 < lessonCount` → 记 `courseLessonProgress[id] = done + 1`（仅存进度与已发成长值，不发属性 / 学历 / 毕业奖励）；若 `done + 1 == lessonCount`（最后一节）→ 清除 `courseLessonProgress[id]`、发放属性奖励（不翻倍，封顶 100）、发放学历（取更高等级）、`completedCourses` 追加 ID（去重）、回忆录 `course_<课程ID>`（在完成时刻）、新手链（`course.id == "primary_school" && step == 4` → `step = 5` 且贝壳 +50）；
-  - 回到 `idle`，`evaluateProgress`；每节完成均记录 `.courseCompleted(courseID:growth:)`。
+  - 完成当前节后按 3.3 批次续接规则：剩余节数 > 0 且未生病且课程未结业 → `activityRemainingCount -= 1`、`activityEndAt = 完成时刻 + 1800`（保持 `studying`）；否则回到 `idle` 并清空 `activityID` / `activityEndAt` / `activityTotalCount` / `activityRemainingCount`；`evaluateProgress`；每节完成均记录 `.courseCompleted(courseID:growth:)`。
 
 | 课程 ID | 名称 | 类别 | 门槛 | 时长 | 节数 | 学费 | 奖励 | 可重复 |
 |---------|------|------|------|------|------|------|------|--------|
@@ -332,15 +340,16 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 
 ### 4.8 外出冒险（`Domain/AdventureCatalog.swift`）
 
-- 开始条件 `canStartAdventure`：`idle` 且 未生病 且 满足地点门槛 且 `energy >= 地点精力消耗`。
-- `startAdventure(id:at:log:)`：校验顺序：非空闲 → `.notIdle`；生病 → `.conditionNotMet`；地点不存在 → `.unknownItem`；门槛不满足 → `.requirementNotMet`；精力不足 → `.insufficientEnergy`。`activity = .adventuring`、`activityID = id`、`activityEndAt = now + 时长`。
+- 开始条件 `canStartAdventure`：`idle` 且 未生病 且 满足地点门槛 且 `energy >= 地点精力消耗`（单次语义不变；批次上限由 `maxAdventureCount` 单独计算）。
+- 次数上限 `maxAdventureCount(_:id:)`（2026-12-29）：地点不存在或 `!canStartAdventure` → 0；否则同 `maxJobCount` 的确定性模拟（每单元清醒积分走完 30 分钟 + `applyCosts` 扣地点完成消耗，下一单元前检查 未生病 / 门槛满足 / `energy >= 地点精力消耗`；循环安全上限 100）。
+- `startAdventure(_:id:at:count:calendar:log:)`（`count: Int = 1`，2026-12-29 增加 `count`）：校验顺序：非空闲 → `.notIdle`；生病 → `.conditionNotMet`；地点不存在 → `.unknownItem`；门槛不满足 → `.requirementNotMet`；精力不足 → `.insufficientEnergy`；`count` 不在 `1...maxAdventureCount` → `.invalidCount`。成功后 `activity = .adventuring`、`activityID = id`、`activityEndAt = now + 时长`、`activityTotalCount = count`、`activityRemainingCount = count - 1`。
 - 完成结算：
   1. 基础贝壳 = `random.nextInt(in: shellMin...shellMax)`；今日潮汐为 `.adventureShells` 时 `floor(基础 × 1.5)`；若 `homeLevel >= 5` 再 `floor(前一步结果 × 1.15)`；
   2. 成长值 = `floor(growth × (homeLevel >= 4 ? 1.2 : 1))`（不受潮汐影响）；
   3. 掉落累计（2026-12-28）：`due = (adventureDropProgress[location.id] ?? 0) + 1`；当 `due >= location.dropInterval` 时随机抽取掉落下标 `random.nextInt(in: 0...(dropIDs.count - 1))`（等概率 1 件；**先抽贝壳再抽掉落**，顺序固定以保证同种子可复现）并清除该地点计数；否则 `adventureDropProgress[location.id] = due`，本次无掉落（`dropID = ""`）；掉落表为空的地点不累计不抽取；
   4. 扣除完成消耗（`max(0, ...)`）；
   5. 发放：`currency += 贝壳`、`growthXp += 成长值`、`counters.adventure += 1`、`codex.locations` 点亮地点 ID、每日委托（冒险动作）与周常 `weekly_adventure` 进度 +1；掉落物按原规则入图鉴 / 背包（纪念品 → `codex.souvenirs` 点亮，重复获得忽略、不占背包；普通道具（食品 / 清洁用品 / 玩具 / 药品）→ `inventory[id] += 1`）；
-  6. 首次（`counters.adventure == 1`）记回忆录 `first_adventure`；回到 `idle`，`evaluateProgress`。
+  6. 首次（`counters.adventure == 1`）记回忆录 `first_adventure`；按 3.3 批次续接规则续接下一单元（`activityRemainingCount -= 1`、`activityEndAt = 完成时刻 + 1800`）或回到 `idle` 并清空 `activityID` / `activityEndAt` / `activityTotalCount` / `activityRemainingCount`；`evaluateProgress`。每个单元各自独立判定贝壳随机、今日潮汐、掉落在该单元完成时刻的累计与抽取。
 - 随机源 `Domain/RandomSource.swift`：`nonisolated protocol RandomSource: AnyObject { func nextInt(in range: ClosedRange<Int>) -> Int }`；`SystemRandomSource`（默认，生产用）与 `SeededRandomSource(seed: UInt64)`（SplitMix64 确定性序列，测试与同种子复现用）。
 
 | 地点 ID | 名称 | 门槛 | 时长 | 完成消耗 | 带回贝壳 | 掉落表 | 掉落间隔 | 成长值 |
@@ -481,6 +490,7 @@ M2 起 `SaveRepository` 协议新增 `func clear() throws`：`JSONFileSaveReposi
 既有：`invalidName`、`notIdle`、`conditionNotMet`、`itemMissing`、`insufficientShells`、`alreadyOwned`、`unknownItem`。
 M2/M3 新增：`notSick`、`requirementNotMet`、`insufficientEnergy`、`alreadyCompleted`、`attributeMaxed`、`maxLevel`、`alreadyClaimed`、`taskNotComplete`、`titleLocked`、`nameDuplicate`。
 2026-12-21 新增：`alreadyStudiedToday`（可重复课今日已达 1 次上限）。
+2026-12-29 新增：`invalidCount`（`startJob` / `startCourse` / `startAdventure` 的 `count` 不在 `1...上限`）、`nothingToCancel`（当前无进行中活动或 `activityRemainingCount == 0` 时取消剩余次数）。
 
 ### 4.15 今日潮汐与轻量玩法（2026-12-21 新增）
 
@@ -587,3 +597,4 @@ M2/M3 新增：`notSick`、`requirementNotMet`、`insufficientEnergy`、`already
 - 随机（冒险）在完成时抽取；同一种子 / 同一状态 / 同一时段可复现。
 - 2026-12-21 节奏校准与轻量玩法兼容：新增 `daily.repeatableDone` / `daily.commissionIDs` / `daily.commissionProgress` / `daily.commissionClaimed`、`weekly.weekKey` / `weekly.progress` / `weekly.claimed`、`jobCounts` 均按「缺字段补默认」读取，不判损坏；旧档同日缺 `commissionIDs`（或列表异常：为空 / 重复 / 含未知 ID）时由 `refreshDailyIfNeeded` 按当日日期补齐，不动已有进度；`weekly.weekKey` 为空时首次 `evaluateProgress` 重置为本周；旧档学历 / `completedCourses` / 成就 / 称号 / 图鉴 / 回忆录不回退不补偿，后续课程与岗位按新门槛（学历 + 属性）动态判定，补属性即可继续；`jobCounts` 默认空（熟练度从 0 星累计）。
 - 2026-12-28 短时长活动单元兼容：新增 `courseLessonProgress` / `adventureDropProgress` 缺失按 `[:]` 补齐、解码丢弃 `value <= 0`；旧档正在进行的打工 / 学习 / 冒险（`activityEndAt` 按旧长时长）在首次结算（`settleOffline` 开头，含时钟回退分支前）钳制为 `now + 1800` 秒（`maxActivityDuration`）；已获学历、已完成课程不回退；岗位星级按 `jobCounts` 累计次数 / 10 重算（可能高于旧档星级，`jobStarUp` 事件仅在前后星级变化时产生）；旧档已获得的冒险掉落道具与纪念品不回退，掉落计数从 0 起算；周常目标沿用当周已累计进度，目标值改为 15 / 10 / 3（已超目标的进度按目标值封顶）。
+- 2026-12-29 活动次数选择兼容：新增 `activityTotalCount` / `activityRemainingCount` 缺失按 `0` 补齐；旧档进行中的打工 / 学习 / 冒险若 `activityTotalCount` 为 0 视为 1 次（当前单元照常完成、进度卡按单次显示）；`activityRemainingCount` 钳制为 `0...max(0, activityTotalCount − 1)`；`idle` / `sleeping` 读档归一为 `0` / `0`；旧档完成续接与取消剩余规则同样生效；生蛋传承随空闲清零。
