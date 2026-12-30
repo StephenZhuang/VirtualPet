@@ -413,6 +413,7 @@ nonisolated extension GameRules {
         state.activityEndAt = nil
         state.activityTotalCount = 0
         state.activityRemainingCount = 0
+        state.activityQueue = []
         state.counters = GameCounters()
         state.completedCourses = []
         state.jobCounts = [:]

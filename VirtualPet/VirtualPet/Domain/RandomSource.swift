@@ -11,6 +11,13 @@ nonisolated final class SystemRandomSource: RandomSource {
     }
 }
 
+/// 恒返回区间下限的确定性随机源（预约队列模拟校验用）
+nonisolated final class MinimumRandomSource: RandomSource {
+    func nextInt(in range: ClosedRange<Int>) -> Int {
+        range.lowerBound
+    }
+}
+
 /// 确定性伪随机源（SplitMix64），用于测试与同种子复现
 nonisolated final class SeededRandomSource: RandomSource {
     private var state: UInt64

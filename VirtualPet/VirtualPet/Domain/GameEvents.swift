@@ -30,6 +30,10 @@ nonisolated enum GameEvent: Equatable {
     case courseCompleted(courseID: String, growth: Int)
     case adventureCompleted(locationID: String, shells: Int, growth: Int, dropID: String)
     case activityRemainingCancelled(title: String, remaining: Int)
+    case activityReserved(title: String, count: Int)
+    case activityReservationCancelled(title: String)
+    case activityQueueStarted(title: String)
+    case activityQueueFailed(title: String, reason: String)
     case stageUp(GrowthStage)
     case levelUp(Int)
     case achievementUnlocked(String)
@@ -65,6 +69,14 @@ nonisolated enum GameEvent: Equatable {
             return "\(baseText)，带回 \(dropName)"
         case .activityRemainingCancelled(let title, let remaining):
             return "已取消剩余 \(remaining) 次「\(title)」"
+        case .activityReserved(let title, let count):
+            return count > 1 ? "已预约「\(title)」×\(count)" : "已预约「\(title)」"
+        case .activityReservationCancelled(let title):
+            return "已取消预约「\(title)」"
+        case .activityQueueStarted(let title):
+            return "已开始预约的「\(title)」"
+        case .activityQueueFailed(let title, let reason):
+            return "预约的「\(title)」未能开始（\(reason)），预约已取消"
         case .stageUp(let stage):
             return "成长为\(stage.displayName)！"
         case .levelUp(let level):
@@ -120,7 +132,9 @@ nonisolated enum GameEvent: Equatable {
              .onboardingStepCompleted, .homeUpgraded, .leaguePromoted, .generationBorn,
              .jobCompleted, .courseCompleted, .adventureCompleted:
             return .claim
-        case .codexEntryLit, .jobStarUp, .activityRemainingCancelled:
+        case .codexEntryLit, .jobStarUp, .activityRemainingCancelled,
+             .activityReserved, .activityReservationCancelled,
+             .activityQueueStarted, .activityQueueFailed:
             return nil
         }
     }

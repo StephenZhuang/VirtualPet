@@ -247,12 +247,8 @@ nonisolated extension GameRules {
     private static func activeActivityTitle(_ state: GameState) -> String? {
         guard let id = state.activityID else { return nil }
         switch state.activity {
-        case .working:
-            return JobCatalog.job(id: id)?.name
-        case .studying:
-            return CourseCatalog.course(id: id)?.name
-        case .adventuring:
-            return AdventureCatalog.location(id: id)?.name
+        case .working, .studying, .adventuring:
+            return activityTitle(kind: state.activity, id: id)
         case .idle, .sleeping:
             return nil
         }

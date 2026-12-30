@@ -84,6 +84,19 @@ final class GameStore {
         state.map { GameRules.canCancelRemainingActivity($0) } ?? false
     }
 
+    func reservationStatus(kind: ActivityState, id: String) -> ReservationStatus {
+        guard let state else { return ReservationStatus(maxCount: 0, blockReason: .notBusy) }
+        return GameRules.reservationStatus(kind: kind, id: id, state: state, at: clock.now)
+    }
+
+    func canReserve(kind: ActivityState, id: String) -> Bool {
+        reservationStatus(kind: kind, id: id).blockReason == nil
+    }
+
+    func maxReserveCount(kind: ActivityState, id: String) -> Int {
+        reservationStatus(kind: kind, id: id).maxCount
+    }
+
     func canChallengeLeague(_ event: LeagueEvent) -> Bool {
         state.map { GameRules.canChallengeLeague($0, event: event) } ?? false
     }
@@ -293,6 +306,32 @@ final class GameStore {
     @discardableResult
     func cancelRemainingActivity() -> Bool {
         mutate { state, _, log in GameRules.cancelRemainingActivity(&state, log: log) }
+    }
+
+    @discardableResult
+    func reserveJob(id: String, count: Int = 1) -> Bool {
+        mutate { state, now, log in
+            GameRules.reserveActivity(&state, kind: .working, id: id, at: now, count: count, log: log)
+        }
+    }
+
+    @discardableResult
+    func reserveCourse(id: String, count: Int = 1) -> Bool {
+        mutate { state, now, log in
+            GameRules.reserveActivity(&state, kind: .studying, id: id, at: now, count: count, log: log)
+        }
+    }
+
+    @discardableResult
+    func reserveAdventure(id: String, count: Int = 1) -> Bool {
+        mutate { state, now, log in
+            GameRules.reserveActivity(&state, kind: .adventuring, id: id, at: now, count: count, log: log)
+        }
+    }
+
+    @discardableResult
+    func cancelReservation(at index: Int) -> Bool {
+        mutate { state, _, log in GameRules.cancelReservation(&state, at: index, log: log) }
     }
 
     @discardableResult

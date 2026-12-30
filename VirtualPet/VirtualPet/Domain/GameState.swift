@@ -9,6 +9,43 @@ nonisolated enum ActivityState: String, Codable, Equatable {
     }
 }
 
+nonisolated struct QueuedActivity: Codable, Equatable {
+    var kind: ActivityState
+    var id: String
+    var count: Int
+
+    enum CodingKeys: String, CodingKey {
+        case kind, id, count
+    }
+
+    init(kind: ActivityState, id: String, count: Int) {
+        self.kind = kind
+        self.id = id
+        self.count = count
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let rawKind = try container.decodeIfPresent(String.self, forKey: .kind) ?? ""
+        kind = ActivityState(rawValue: rawKind) ?? .idle
+        id = try container.decodeIfPresent(String.self, forKey: .id) ?? ""
+        count = max(1, try container.decodeIfPresent(Int.self, forKey: .count) ?? 1)
+    }
+
+    var isValid: Bool {
+        switch kind {
+        case .working:
+            return JobCatalog.job(id: id) != nil
+        case .studying:
+            return CourseCatalog.course(id: id) != nil
+        case .adventuring:
+            return AdventureCatalog.location(id: id) != nil
+        case .idle, .sleeping:
+            return false
+        }
+    }
+}
+
 nonisolated struct PetStats: Codable, Equatable {
     var satiety: Double
     var cleanliness: Double
@@ -55,6 +92,7 @@ nonisolated struct GameState: Codable, Equatable {
     var activityEndAt: Date?
     var activityTotalCount: Int
     var activityRemainingCount: Int
+    var activityQueue: [QueuedActivity]
     var currency: Int
     var inventory: [String: Int]
     var ownedDecorations: [String]
@@ -81,7 +119,7 @@ nonisolated struct GameState: Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case schemaVersion, createdAt, lastUpdatedAt, petName, stats
-        case activity, activityID, activityEndAt, activityTotalCount, activityRemainingCount, currency, inventory
+        case activity, activityID, activityEndAt, activityTotalCount, activityRemainingCount, activityQueue, currency, inventory
         case ownedDecorations, growthXp
         case attributes, education, daily, weekly, onboarding, sicknessAidUsed
         case achievements, counters, completedCourses, jobCounts
@@ -101,6 +139,7 @@ nonisolated struct GameState: Codable, Equatable {
         self.activityEndAt = nil
         self.activityTotalCount = 0
         self.activityRemainingCount = 0
+        self.activityQueue = []
         self.currency = 100
         self.inventory = [:]
         self.ownedDecorations = []
@@ -146,9 +185,12 @@ nonisolated struct GameState: Codable, Equatable {
             let total = rawTotal == 0 ? 1 : rawTotal
             activityTotalCount = total
             activityRemainingCount = min(rawRemaining, max(0, total - 1))
+            let rawQueue = try container.decodeIfPresent([QueuedActivity].self, forKey: .activityQueue) ?? []
+            activityQueue = Array(rawQueue.filter(\.isValid).prefix(GameRules.maxQueueSize))
         } else {
             activityTotalCount = 0
             activityRemainingCount = 0
+            activityQueue = []
         }
         currency = max(0, try container.decodeIfPresent(Int.self, forKey: .currency) ?? 100)
         let rawInventory = try container.decodeIfPresent([String: Int].self, forKey: .inventory) ?? [:]

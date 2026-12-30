@@ -21,6 +21,10 @@ nonisolated enum GameRuleError: Error, Equatable {
     case alreadyStudiedToday
     case invalidCount
     case nothingToCancel
+    case queueFull
+    case queueBlocked
+    case notBusy
+    case reservationNotFound
 }
 
 // MARK: - 起名与建档

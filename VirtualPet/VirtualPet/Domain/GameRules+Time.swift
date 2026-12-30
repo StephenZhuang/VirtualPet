@@ -76,6 +76,7 @@ nonisolated extension GameRules {
                     state.activityEndAt = nil
                     state.activityTotalCount = 0
                     state.activityRemainingCount = 0
+                    state.activityQueue = []
                     idleElapsed = 0
                     continue
                 }
@@ -413,14 +414,16 @@ nonisolated extension GameRules {
         if canContinueBatch(state, at: now, calendar: calendar) {
             state.activityRemainingCount -= 1
             state.activityEndAt = now.addingTimeInterval(maxActivityDuration)
+            evaluateProgress(&state, at: now, calendar: calendar, log: log)
         } else {
             state.activity = .idle
             state.activityID = nil
             state.activityEndAt = nil
             state.activityTotalCount = 0
             state.activityRemainingCount = 0
+            evaluateProgress(&state, at: now, calendar: calendar, log: log)
+            startNextQueuedActivity(&state, at: now, calendar: calendar, log: log)
         }
-        evaluateProgress(&state, at: now, calendar: calendar, log: log)
     }
 
     private static func canContinueBatch(_ state: GameState, at now: Date, calendar: Calendar) -> Bool {

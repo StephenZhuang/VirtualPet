@@ -5,6 +5,7 @@ struct GrowthView: View {
     @State private var segment = 0
     @State private var selectedCounts: [String: Int] = [:]
     @State private var cancelRemainingConfirmation = false
+    @State private var pendingQueueCancelIndex: Int?
 
     private let segments = [
         GameSegment(id: 0, title: "打工"),
@@ -20,9 +21,14 @@ struct GrowthView: View {
                 content(state)
             }
         }
-        .gameDialog(cancelRemainingDialog)
+        .gameDialog(activeDialog)
         .onChange(of: store.state?.activeOccupation?.remainingCount ?? 0) { _, newValue in
             if newValue == 0 { cancelRemainingConfirmation = false }
+        }
+        .onChange(of: store.state?.activityQueue.count ?? 0) { _, newCount in
+            if let index = pendingQueueCancelIndex, index >= newCount {
+                pendingQueueCancelIndex = nil
+            }
         }
     }
 
@@ -36,15 +42,21 @@ struct GrowthView: View {
                     if let occupation = state.activeOccupation {
                         GameSectionTitle(title: "进行中")
                         GameCard(padding: 12) {
-                            ActivityProgressView(
-                                occupation: occupation,
-                                onCancelRemaining: occupation.remainingCount > 0
-                                    ? { cancelRemainingConfirmation = true }
-                                    : nil
-                            )
+                            VStack(alignment: .leading, spacing: 10) {
+                                ActivityProgressView(
+                                    occupation: occupation,
+                                    onCancelRemaining: occupation.remainingCount > 0
+                                        ? { cancelRemainingConfirmation = true }
+                                        : nil
+                                )
+                                if !state.activityQueue.isEmpty {
+                                    queueRows(state.activityQueue)
+                                }
+                            }
                         }
                         .accessibilityElement(
-                            children: occupation.remainingCount > 0 ? .contain : .combine
+                            children: occupation.remainingCount > 0 || !state.activityQueue.isEmpty
+                                ? .contain : .combine
                         )
                     }
                     switch segment {
@@ -118,10 +130,12 @@ struct GrowthView: View {
     }
 
     private func jobCard(_ job: JobDefinition, state: GameState) -> some View {
-        itemCard(
+        let busy = state.activity.isOccupied
+        return itemCard(
             symbol: job.symbolName,
             tint: GameTheme.warning,
             title: job.name,
+            isCurrent: state.activity == .working && state.activityID == job.id,
             details: [
                 "门槛：\(job.requirementText)",
                 "时长：\(job.durationText)　消耗：\(job.costText)",
@@ -129,17 +143,17 @@ struct GrowthView: View {
                 "熟练度：\(GameRules.jobStarText(count: state.jobCounts[job.id] ?? 0))"
             ],
             status: jobStatus(job, state: state),
-            stepper: CountStepperConfig(
-                key: "job:\(job.id)", maxCount: store.maxJobCount(id: job.id)
-            )
-        ) { count in store.startJob(id: job.id, count: count) }
+            stepper: countConfig(key: "job:\(job.id)", kind: .working, id: job.id, state: state)
+        ) { count in
+            busy
+                ? store.reserveJob(id: job.id, count: count)
+                : store.startJob(id: job.id, count: count)
+        }
     }
 
     private func jobStatus(_ job: JobDefinition, state: GameState) -> ActionStatus {
-        if state.activity == .working, state.activityID == job.id {
-            return ActionStatus(title: "进行中", enabled: false)
-        }
-        if let busy = busyTitle(state) { return ActionStatus(title: busy, enabled: false) }
+        if state.activity.isOccupied { return reservationAction(kind: .working, id: job.id) }
+        if state.activity == .sleeping { return ActionStatus(title: "睡觉中", enabled: false) }
         if state.isSick { return ActionStatus(title: "生病中", enabled: false) }
         if !job.requirementMet(by: state) { return ActionStatus(title: "未达门槛", enabled: false) }
         if state.stats.energy < job.costEnergy { return ActionStatus(title: "精力不足", enabled: false) }
@@ -186,27 +200,29 @@ struct GrowthView: View {
         if course.repeatable {
             details.append("每日 1 次上限")
         }
+        let busy = state.activity.isOccupied
         return itemCard(
             symbol: course.symbolName,
             tint: GameTheme.sky,
             title: course.name,
+            isCurrent: state.activity == .studying && state.activityID == course.id,
             details: details,
             status: courseStatus(course, state: state),
-            stepper: CountStepperConfig(
-                key: "course:\(course.id)", maxCount: store.maxCourseCount(id: course.id)
-            )
-        ) { count in store.startCourse(id: course.id, count: count) }
+            stepper: countConfig(key: "course:\(course.id)", kind: .studying, id: course.id, state: state)
+        ) { count in
+            busy
+                ? store.reserveCourse(id: course.id, count: count)
+                : store.startCourse(id: course.id, count: count)
+        }
     }
 
     private func courseStatus(_ course: CourseDefinition, state: GameState) -> ActionStatus {
-        if state.activity == .studying, state.activityID == course.id {
-            return ActionStatus(title: "进行中", enabled: false)
-        }
+        if state.activity.isOccupied { return reservationAction(kind: .studying, id: course.id) }
+        if state.activity == .sleeping { return ActionStatus(title: "睡觉中", enabled: false) }
         if GameRules.courseAlreadyCompleted(course, state: state) {
             return ActionStatus(title: "已完成", enabled: false)
         }
         if GameRules.completedLessons(for: course, state: state) > 0 {
-            if let busy = busyTitle(state) { return ActionStatus(title: busy, enabled: false) }
             if state.isSick { return ActionStatus(title: "生病中", enabled: false) }
             return ActionStatus(title: "继续", enabled: true)
         }
@@ -216,7 +232,6 @@ struct GrowthView: View {
         if course.repeatable, store.hasStudiedToday(courseID: course.id) {
             return ActionStatus(title: "今日已上", enabled: false)
         }
-        if let busy = busyTitle(state) { return ActionStatus(title: busy, enabled: false) }
         if state.isSick { return ActionStatus(title: "生病中", enabled: false) }
         if !course.requirementMet(by: state) { return ActionStatus(title: "未达门槛", enabled: false) }
         if state.currency < store.payableTuition(for: course) { return ActionStatus(title: "贝壳不足", enabled: false) }
@@ -273,10 +288,12 @@ struct GrowthView: View {
     }
 
     private func adventureCard(_ location: AdventureLocation, state: GameState) -> some View {
-        itemCard(
+        let busy = state.activity.isOccupied
+        return itemCard(
             symbol: location.symbolName,
             tint: GameTheme.leaf,
             title: location.name,
+            isCurrent: state.activity == .adventuring && state.activityID == location.id,
             details: [
                 "门槛：\(location.requirementText)",
                 "时长：\(location.durationText)　消耗：\(location.costText)",
@@ -284,17 +301,17 @@ struct GrowthView: View {
                 "掉落：\(location.dropNames.joined(separator: "、"))（每 \(location.dropInterval) 次必掉 1 件，进度 \(state.adventureDropProgress[location.id] ?? 0)/\(location.dropInterval)）"
             ],
             status: adventureStatus(location, state: state),
-            stepper: CountStepperConfig(
-                key: "adventure:\(location.id)", maxCount: store.maxAdventureCount(id: location.id)
-            )
-        ) { count in store.startAdventure(id: location.id, count: count) }
+            stepper: countConfig(key: "adventure:\(location.id)", kind: .adventuring, id: location.id, state: state)
+        ) { count in
+            busy
+                ? store.reserveAdventure(id: location.id, count: count)
+                : store.startAdventure(id: location.id, count: count)
+        }
     }
 
     private func adventureStatus(_ location: AdventureLocation, state: GameState) -> ActionStatus {
-        if state.activity == .adventuring, state.activityID == location.id {
-            return ActionStatus(title: "进行中", enabled: false)
-        }
-        if let busy = busyTitle(state) { return ActionStatus(title: busy, enabled: false) }
+        if state.activity.isOccupied { return reservationAction(kind: .adventuring, id: location.id) }
+        if state.activity == .sleeping { return ActionStatus(title: "睡觉中", enabled: false) }
         if state.isSick { return ActionStatus(title: "生病中", enabled: false) }
         if !location.requirementMet(by: state) { return ActionStatus(title: "未达门槛", enabled: false) }
         if state.stats.energy < location.costEnergy { return ActionStatus(title: "精力不足", enabled: false) }
@@ -318,6 +335,7 @@ struct GrowthView: View {
         symbol: String,
         tint: Color,
         title: String,
+        isCurrent: Bool = false,
         details: [String],
         status: ActionStatus,
         stepper: CountStepperConfig? = nil,
@@ -330,9 +348,19 @@ struct GrowthView: View {
                 HStack(alignment: .top, spacing: 10) {
                     GameIconBadge(symbol: symbol, tint: tint)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(title)
-                            .font(.game(15, weight: .bold))
-                            .foregroundStyle(GameTheme.textPrimary)
+                        HStack(spacing: 6) {
+                            Text(title)
+                                .font(.game(15, weight: .bold))
+                                .foregroundStyle(GameTheme.textPrimary)
+                            if isCurrent {
+                                Text("进行中")
+                                    .font(.game(10, weight: .bold))
+                                    .foregroundStyle(GameTheme.primaryDeep)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Capsule().fill(GameTheme.primary.opacity(0.16)))
+                            }
+                        }
                         ForEach(Array(details.enumerated()), id: \.offset) { _, line in
                             Text(line)
                                 .font(.gameCaption)
@@ -433,23 +461,103 @@ struct GrowthView: View {
         selectedCounts[config.key] = min(max(1, count + delta), max(1, config.maxCount))
     }
 
-    private var cancelRemainingDialog: Binding<GameDialogConfig?> {
+    private func reservationAction(kind: ActivityState, id: String) -> ActionStatus {
+        let status = store.reservationStatus(kind: kind, id: id)
+        if let reason = status.blockReason {
+            return ActionStatus(title: reason.title, enabled: false)
+        }
+        return ActionStatus(title: "预约", enabled: true)
+    }
+
+    private func countConfig(
+        key: String,
+        kind: ActivityState,
+        id: String,
+        state: GameState
+    ) -> CountStepperConfig {
+        let maxCount: Int
+        if state.activity.isOccupied {
+            maxCount = store.reservationStatus(kind: kind, id: id).maxCount
+        } else {
+            switch kind {
+            case .working: maxCount = store.maxJobCount(id: id)
+            case .studying: maxCount = store.maxCourseCount(id: id)
+            case .adventuring: maxCount = store.maxAdventureCount(id: id)
+            case .idle, .sleeping: maxCount = 0
+            }
+        }
+        return CountStepperConfig(key: key, maxCount: maxCount)
+    }
+
+    // MARK: - 预约队列行
+
+    private func queueRows(_ queue: [QueuedActivity]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Rectangle()
+                .fill(GameTheme.cardStroke.opacity(0.35))
+                .frame(height: 1)
+            ForEach(Array(queue.enumerated()), id: \.offset) { index, item in
+                HStack(spacing: 8) {
+                    Text("\(index + 1)")
+                        .font(.game(11, weight: .heavy))
+                        .foregroundStyle(GameTheme.textSecondary)
+                        .frame(width: 18)
+                    Text(GameRules.activityTitle(kind: item.kind, id: item.id))
+                        .font(.game(13, weight: .bold))
+                        .foregroundStyle(GameTheme.textPrimary)
+                        .lineLimit(1)
+                    if item.count > 1 {
+                        Text("×\(item.count)")
+                            .font(.game(12, weight: .heavy))
+                            .foregroundStyle(GameTheme.primaryDeep)
+                    }
+                    Spacer(minLength: 4)
+                    Button("取消") {
+                        pendingQueueCancelIndex = index
+                    }
+                    .buttonStyle(GameSecondaryButtonStyle(fontSize: 12))
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    private var activeDialog: Binding<GameDialogConfig?> {
         Binding(
             get: {
-                guard cancelRemainingConfirmation,
-                      let remaining = store.state?.activeOccupation?.remainingCount,
-                      remaining > 0 else { return nil }
-                return GameDialogConfig(
-                    title: "取消剩余 \(remaining) 次？",
-                    message: "当前正在进行的 1 次会照常完成",
-                    primaryTitle: "确认取消",
-                    primaryIsDestructive: true,
-                    secondaryTitle: "取消",
-                    onPrimary: { _ = store.cancelRemainingActivity() }
-                )
+                if cancelRemainingConfirmation,
+                   let remaining = store.state?.activeOccupation?.remainingCount,
+                   remaining > 0 {
+                    return GameDialogConfig(
+                        title: "取消剩余 \(remaining) 次？",
+                        message: "当前正在进行的 1 次会照常完成",
+                        primaryTitle: "确认取消",
+                        primaryIsDestructive: true,
+                        secondaryTitle: "取消",
+                        onPrimary: { _ = store.cancelRemainingActivity() }
+                    )
+                }
+                if let index = pendingQueueCancelIndex,
+                   let state = store.state,
+                   state.activityQueue.indices.contains(index) {
+                    let item = state.activityQueue[index]
+                    let title = GameRules.activityTitle(kind: item.kind, id: item.id)
+                    return GameDialogConfig(
+                        title: "取消预约「\(title)」？",
+                        message: "进行中的活动不受影响",
+                        primaryTitle: "确认取消",
+                        primaryIsDestructive: true,
+                        secondaryTitle: "取消",
+                        onPrimary: { _ = store.cancelReservation(at: index) }
+                    )
+                }
+                return nil
             },
             set: { newValue in
-                if newValue == nil { cancelRemainingConfirmation = false }
+                if newValue == nil {
+                    cancelRemainingConfirmation = false
+                    pendingQueueCancelIndex = nil
+                }
             }
         )
     }
